@@ -116,11 +116,11 @@ const UNO_SYM={S:'⊘',R:'⇄','+2':'+2',W:'★','+4':'+4'};
 const UNO_BOTCOL=['#8b6bff','#5ee6c8','#ffb347'];
 const UNO_BOTN=['Ola','Kuba','Zosia'];
 const UNO_LAST_KEY='dgw_uno_last';
-let UNO={screen:'start',ref:null,listener:null,code:'',host:null,players:[],status:null,msg:'',ok:'',nick:'',col:'',joinCode:'',game:null,test:false,local:false,wild:null,topKey:'',bt:null,nbots:2,leftCode:'',busy:false};
+let UNO={screen:'start',ref:null,listener:null,code:'',host:null,players:[],status:null,msg:'',ok:'',nick:'',joinCode:'',game:null,test:false,local:false,wild:null,topKey:'',bt:null,nbots:2,leftCode:'',busy:false};
 const unoNet=()=>typeof fbDB!=='undefined'&&!!fbDB&&typeof onlineEnsureAuth==='function';
 const unoMyId=()=>UNO.local?'me':(typeof onlinePlayerId!=='undefined'?onlinePlayerId:null);
 const unoHex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'';
-const unoColor=()=>unoHex(UNO.col)||unoHex(typeof ACC!=='undefined'&&ACC.col)||'#ff5fa2';
+const unoColor=()=>unoHex(typeof ACC!=='undefined'&&ACC.col)||'#ff5fa2';
 const unoClean=s=>String(s||'').replace(/[<>&]/g,'').trim().slice(0,14);
 const unoNickVal=()=>unoClean(UNO.nick)||unoClean(typeof ACC!=='undefined'&&ACC.nick)||'Gracz';
 const unoPl=id=>UNO.players.find(p=>p.id===id)||{id,name:'Gracz',color:'#888888'};
@@ -218,10 +218,9 @@ function unoStartHTML(m){
   ${obRules('<p>Do 6 graczy w pokoju online albo solo z botami. Zagrywasz kartę w tym samym kolorze lub z tym samym symbolem/liczbą co karta na stosie. Karty specjalne: ⊘ stop, ⇄ zmiana kierunku, +2, ★ zmiana koloru i +4 (zmiana koloru + 4 karty). Stackowanie: gdy ktoś rzuci +2 lub +4, możesz dołożyć własne +2 lub +4 (kara rośnie) — kto nie ma, bierze całą karę. Kilka kart o tym samym znaku (np. dwie piątki w różnych kolorach) możesz zagrać w jednym ruchu: pierwsza musi pasować, ostatnia zostaje na wierzchu i wyznacza kolor. Nie masz co zagrać? Dobierz kartę — jeśli pasuje, możesz ją od razu zagrać, jeśli nie, tracisz kolejkę. Kto pierwszy pozbędzie się wszystkich kart, wygrywa. Rewers kart każdego gracza ma jego kolor.</p>')}`});
 }
 function unoLobbyHTML(m){
-  const me=unoMyId(),isHost=UNO.host===me,n=UNO.players.length,mine=UNO.players.find(p=>p.id===me);
+  const me=unoMyId(),isHost=UNO.host===me,n=UNO.players.length;
   return obShell({key:'uno-lobby',host:'#uno',theme:'uno',words:['UNO'],compact:true,msg:m,
   body:obRoom({code:UNO.code,copy:'UNO.code',max:6,players:UNO.players.map(p=>({name:p.name,color:p.color,host:p.id===UNO.host,me:p.id===me})),
-    extra:mine?`<div class="ob-pane"><div class="ob-opt" style="margin:0"><span>Twój kolor</span><input type="color" value="${lgEsc(mine.color)}" onchange="unoSetColor(this.value)"></div></div>`:'',
     test:tgBox('UNO.ref',UNO.test),
     note:isHost?(n>=2?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy co najmniej jeden gracz.'):'Czekaj, aż host rozpocznie grę.',
     start:isHost?{onclick:'unoHostStart()',disabled:n<2}:null,leave:{onclick:'unoLeave()'}})});
@@ -356,7 +355,9 @@ async function unoResume(code,silent){
     const uid=await onlineEnsureAuth(),ref=fbDB.ref('unoRooms/'+code),room=(await ref.once('value')).val();
     if(!room||!(room.players&&room.players[uid])){unoLastSet('');if(!silent)UNO.msg='Ten pokój już nie istnieje.';unoRefresh();return}
     if(UNO.ref||UNO.local)return;
-    UNO.leftCode='';unoAttach(ref,code);
+    UNO.leftCode='';
+    if(room.status==='lobby'&&unoHex(room.players[uid].color)!==unoColor())ref.child('players/'+uid+'/color').set(unoColor()).catch(()=>{});
+    unoAttach(ref,code);
   }catch(e){if(!silent){UNO.msg='Nie udało się wrócić do gry: '+e.message;unoRefresh()}}
 }
 function unoDetach(){try{if(UNO.ref&&UNO.listener)UNO.ref.off('value',UNO.listener)}catch(e){}UNO.ref=null;UNO.listener=null}
@@ -373,7 +374,6 @@ function unoOnRoom(room){
   if(UNO.game&&UNO.game.done)unoStats();
   unoRefresh();
 }
-function unoSetColor(v){const me=unoMyId();if(!UNO.ref||!me||!unoHex(v))return;UNO.col=v;UNO.ref.child('players/'+me+'/color').set(v).catch(e=>{UNO.msg='Nie udało się zmienić koloru: '+e.message;unoRefresh()})}
 function unoHostStart(){
   if(UNO.host!==unoMyId()||!UNO.ref||UNO.players.length<2||UNO.players.length>6)return;
   const g=unoNew(UNO.players.map(p=>p.id),unoNm);
