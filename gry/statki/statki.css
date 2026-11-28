@@ -473,3 +473,14 @@ body.stkdragging #stk{overflow:hidden}
 .stkmissile{z-index:30000!important;filter:drop-shadow(0 0 6px #ffb347) drop-shadow(0 3px 4px #0008)}
 /* wybuch / plusk na własnej planszy czeka, aż rakieta przeciwnika doleci */
 .stkcell.fxin.fxhit:before,.stkcell.fxin.fxmiss:before{animation-delay:.7s;animation-fill-mode:both}
+
+/* ===== flota przeciwnika: statki na wodzie / zatopione ===== */
+.stkfleet{--tc:22px;width:min(92vw,410px);margin:4px auto 0;padding:10px 12px 12px;text-align:center;
+  background:linear-gradient(180deg,#ffffff24,#ffffff0d);border:2px solid #ffffff33;border-radius:18px;
+  box-shadow:0 8px 20px #0005,inset 0 1px 0 #ffffff33}
+.stkfleet h4{margin:0 0 8px;font-size:clamp(14px,3.6vw,16px);font-weight:700;letter-spacing:.03em;color:#ffd23f;text-shadow:0 2px 0 #06223d}
+.stkfleet-list{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;margin-bottom:8px}
+.stkfs{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:10px;background:#04182e66;border:2px solid #ffffff2e}
+.stkfs.sunk{border-color:#ffffff1f;background:#04182e40;opacity:.45;filter:grayscale(1)}
+.stkfs-ship{flex:none;position:relative;width:calc(var(--n)*var(--tc));height:var(--tc)}
+@media(max-width:600px){.stkfleet{--tc:18px}}

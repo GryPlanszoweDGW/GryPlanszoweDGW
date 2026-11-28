@@ -145,7 +145,7 @@ function stkRender(){const el=document.getElementById('stkcontent');if(!el)retur
    else h+=`<div class="stkbox"><h3>Twoja flota jest gotowa ✓</h3><p>Czekaj, aż drugi gracz również zatwierdzi ustawienie.</p>${stkGridHTML('own')}</div>`;
    if(STK.host===stkMe())h+=`<div class="stkbox"><button class="stkbtn" onclick="stkStart()" ${STK.players.length===2&&STK.players.every(p=>p.ready)?'':'disabled'}>Rozpocznij bitwę</button><div class="stkmuted">Rozpocząć można, gdy obaj gracze zatwierdzą flotę.</div></div>`;
  }else if(STK.status==='play'){
-   const myTurn=STK.turn===stkMe();h+=`<div class="stkbox"><h2>${myTurn?'Twoja tura — wybierz pole do ostrzału':'Ruch przeciwnika'}</h2><p class="stkmuted">${myTurn?'Kliknij pole na planszy przeciwnika. Trafienie daje kolejny strzał.':'Przeciwnik wykonuje strzał. Poczekaj na wynik.'}</p><div class="stkboards"><div class="stkboardwrap"><h3>Twoja flota</h3>${stkGridHTML('own')}</div><div class="stkboardwrap"><h3>Plansza przeciwnika</h3>${stkGridHTML('enemy')}</div></div><div class="stklegend"><span><i class="stkdot" style="background:#607d9b"></i>Twój statek</span><span><i class="stkdot" style="background:#e45d57"></i>Trafienie</span><span><i class="stkdot" style="background:#eaf3fa"></i>Pudło</span></div></div>`;
+   const myTurn=STK.turn===stkMe();h+=`<div class="stkbox"><h2>${myTurn?'Twoja tura — wybierz pole do ostrzału':'Ruch przeciwnika'}</h2><p class="stkmuted">${myTurn?'Kliknij pole na planszy przeciwnika. Trafienie daje kolejny strzał.':'Przeciwnik wykonuje strzał. Poczekaj na wynik.'}</p><div class="stkboards"><div class="stkboardwrap"><h3>Twoja flota</h3>${stkGridHTML('own')}</div><div class="stkboardwrap"><h3>Plansza przeciwnika</h3>${stkGridHTML('enemy')}${stkEnemyFleetHTML()}</div></div><div class="stklegend"><span><i class="stkdot" style="background:#607d9b"></i>Twój statek</span><span><i class="stkdot" style="background:#e45d57"></i>Trafienie</span><span><i class="stkdot" style="background:#eaf3fa"></i>Pudło</span></div></div>`;
  }else if(STK.status==='end'){
    const won=STK.winner===stkMe();h+=`<div class="stkbox"><h2>${won?'🏆 Zwycięstwo!':'Koniec gry'}</h2><p>${won?'Zatopiłeś całą flotę przeciwnika!':'Przeciwnik zatopił całą Twoją flotę.'}</p><button class="stkbtn" onclick="stkLeave()">Wróć</button></div>`;
  }
@@ -181,6 +181,18 @@ function stkSunkOverlay(shots,local){
  };
  Object.values(shots||{}).forEach(x=>x&&add(x.sk));(local||[]).forEach(add);
  return out.join('');
+}
+/* Flota przeciwnika: które statki jeszcze pływają, a które już zatopiono (na podstawie pól „sk" z moich strzałów) */
+function stkEnemyFleetHTML(){
+ const myShots=STK.shots?.[stkMe()]||{},seen=new Set();
+ Object.values(myShots).forEach(r=>{if(r&&r.sk)seen.add(String(r.sk))});(STK.skLocal||[]).forEach(sk=>{if(sk)seen.add(String(sk))});
+ const sunkBy={};seen.forEach(sk=>{const n=sk.split(',').length;sunkBy[n]=(sunkBy[n]||0)+1});
+ const lens=[...new Set(STK_FLEET)].sort((a,b)=>b-a);let items='',sunkTotal=0;
+ lens.forEach(l=>{const total=STK_FLEET.filter(x=>x===l).length,sunk=Math.min(sunkBy[l]||0,total);sunkTotal+=sunk;
+  for(let i=0;i<total;i++){const dead=i<sunk;
+   items+=`<div class="stkfs${dead?' sunk':''}" title="${l}-polowy: ${dead?'zatopiony':'na wodzie'}"><div class="stkfs-ship ${dead?'stksunk':'stksh'}" style="--n:${l};--d:-${((l+i)*.7).toFixed(1)}s">${dead?stkSunkSVG(l,'H'):stkShipSVG(l,'H',STK_PALBY[l])}</div></div>`}
+ });
+ return `<div class="stkfleet" aria-label="Flota przeciwnika"><h4>${STK.bot?"Flota bota":"Flota przeciwnika"} · zatopione ${sunkTotal}/${STK_N}</h4><div class="stkfleet-list">${items}</div><div class="stkmuted">Pozostało na wodzie: ${STK_N-sunkTotal}</div></div>`;
 }
 /* dir 'out': z mojej planszy w pole planszy przeciwnika; 'in': z planszy przeciwnika w pole mojej */
 function stkFly(k,dir){
@@ -404,7 +416,7 @@ function stkBotApply(B,p){
 function stkBotRender(el){
  const lv=['Łatwy','Normalny','Trudny'][STK.bot.lvl];let h='';
  h+=`<div class="stkbox"><div class="stkrow"><b>🤖 Gra z botem · ${lv}</b><span class="stkmuted">offline</span><button class="stkbtn" onclick="stkBotLeave()">Wyjdź</button></div></div>`;
- const boards=`<div class="stkboards"><div class="stkboardwrap"><h3>Twoja flota</h3>${stkGridHTML('own')}</div><div class="stkboardwrap"><h3>Plansza bota</h3>${stkGridHTML('enemy')}</div></div><div class="stklegend"><span><i class="stkdot" style="background:#607d9b"></i>Twój statek</span><span><i class="stkdot" style="background:#e45d57"></i>Trafienie</span><span><i class="stkdot" style="background:#eaf3fa"></i>Pudło</span></div>`;
+ const boards=`<div class="stkboards"><div class="stkboardwrap"><h3>Twoja flota</h3>${stkGridHTML('own')}</div><div class="stkboardwrap"><h3>Plansza bota</h3>${stkGridHTML('enemy')}${stkEnemyFleetHTML()}</div></div><div class="stklegend"><span><i class="stkdot" style="background:#607d9b"></i>Twój statek</span><span><i class="stkdot" style="background:#e45d57"></i>Trafienie</span><span><i class="stkdot" style="background:#eaf3fa"></i>Pudło</span></div>`;
  if(STK.status==='lobby'){
   h+=stkPlaceBox(`<button class="stkbtn" onclick="stkBotBegin()" ${STK.ships.length===STK_N?'':'disabled'}>Rozpocznij bitwę</button>`);
  }else if(STK.status==='play'){
