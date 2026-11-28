@@ -238,7 +238,9 @@ function accAvatarHTML(src,color,size,name){
     +'#achievements .ach-item{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:13px;border-radius:17px;border:1px solid var(--ach-edge);background:linear-gradient(145deg,var(--ach-bg),#160d2b 82%);box-shadow:inset 0 1px #ffffff18,0 5px 14px #0003;overflow:hidden}'
     +'#achievements .ach-item.earned{border-color:var(--ach-edge);box-shadow:inset 0 1px #ffffff28,0 0 18px var(--ach-glow),0 5px 14px #0003}'
     +'#achievements .ach-statue{width:88px;height:136px;flex:none;display:grid;place-items:center;filter:drop-shadow(0 7px 5px #0007)}'
-    +'#achievements .ach-statue img,#frprofile .ach-statue img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none}'
+    +'.frhero-row{display:flex;align-items:center;justify-content:center;gap:14px}.frhero-slot{width:92px;height:140px;flex:none;display:flex;align-items:center;justify-content:center}.frhero-troph{width:100%;height:100%;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;cursor:pointer;filter:drop-shadow(0 6px 5px #0008);transition:transform .18s,filter .18s}.frhero-troph:hover{transform:translateY(-3px) scale(1.06);filter:brightness(1.1) drop-shadow(0 8px 6px #000a)}.frhero-troph img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none}@media(max-width:520px){.frhero-row{gap:6px}.frhero-slot{width:68px;height:104px}}'
+    +'.ach-sep{height:2px;margin:22px 0;border-radius:2px;background:linear-gradient(90deg,transparent,#ffffff30,transparent)}'
+    +'#achievements .ach-statue img,#frprofile .ach-statue img,#frtrophies .ach-statue img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none}'
     +'#achievements .ach-info{min-width:0;flex:1}'
     +'#achievements .ach-name{font-weight:900;font-size:16px;color:#fff;line-height:1.2}'
     +'#achievements .ach-threshold{font-size:12px;color:#e8ddff;margin-top:4px}'
@@ -333,8 +335,21 @@ const ACH_LEVELS=[
   {n:1000,name:'Diamentowa statuetka',short:'Diament',metal:'#8eddf2',light:'#ffffff',dark:'#367caa',edge:'#b8f1ff',glow:'#8ce8ff88',diamond:true}
 ];
 const ACH_IMG={'Drewno':'drewniana','Brąz':'brazowa','Srebro':'srebrna','Złoto':'zlota','Fiolet':'fioletowa','Szmaragd':'szmaragdowa','Diament':'diamentowa'};
+const ACH_WIN_NAMES={'Drewno':'Drewniany puchar','Brąz':'Brązowy puchar','Srebro':'Srebrny puchar','Złoto':'Złoty puchar','Fiolet':'Fioletowy puchar','Szmaragd':'Szmaragdowy puchar','Diament':'Diamentowy puchar'};
+const ACH_WINS=ACH_LEVELS.map(x=>Object.assign({},x,{name:ACH_WIN_NAMES[x.short],kind:'win'}));
 function achStatueSVG(level,i){
-  return '<img src="assets/statuetki/'+(ACH_IMG[level.short]||'drewniana')+'.webp" alt="'+level.name+'" loading="lazy" draggable="false">';
+  const folder=level.kind==='win'?'puchary':'statuetki';
+  return '<img src="assets/'+folder+'/'+(ACH_IMG[level.short]||'drewniana')+'.webp" alt="'+level.name+'" loading="lazy" draggable="false">';
+}
+function achSectionHTML(levels,count,title,unit,label){
+  const earned=levels.filter(x=>count>=x.n).length;
+  return '<div class="ach-summary"><div><div class="frprofile-eyebrow">'+title+'</div><div class="ach-total">'+count+'</div><div class="ach-threshold">'+earned+' z '+levels.length+' '+label+' zdobytych</div></div><div style="font-size:38px" aria-hidden="true">🏆</div></div>'
+    +'<div class="ach-grid">'+levels.map((x,i)=>{
+      const done=count>=x.n,prev=i?levels[i-1].n:0,progress=done?100:Math.max(0,Math.min(100,(count-prev)/(x.n-prev)*100));
+      return '<article class="ach-item '+(done?'earned':'locked')+'" style="--ach-bg:'+x.dark+'55;--ach-edge:'+x.edge+';--ach-glow:'+x.glow+'">'
+        +'<div class="ach-statue">'+achStatueSVG(x,i)+'</div><div class="ach-info"><div class="ach-name">'+x.name+'</div><div class="ach-threshold">'+x.n+' '+unit+'</div>'
+        +'<div class="ach-status">'+(done?'✓ ZDOBYTA':('🔒 '+Math.min(count,x.n)+' / '+x.n))+'</div><div class="ach-progress"><i style="width:'+progress+'%"></i></div></div></article>';
+    }).join('')+'</div>';
 }
 function achOpen(){
   const old=document.getElementById('achievements');if(old)old.remove();
@@ -349,22 +364,17 @@ function achOpen(){
   const onKey=e=>{if(e.key==='Escape'&&document.getElementById('achievements')){d.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
   const content=d.querySelector('.ach-content');
-  const render=count=>{
+  const render=(count,wins)=>{
     if(!document.getElementById('achievements'))return;
-    const earned=ACH_LEVELS.filter(x=>count>=x.n).length;
-    content.innerHTML='<div class="ach-summary"><div><div class="frprofile-eyebrow">ROZEGRANE GRY</div><div class="ach-total">'+count+'</div><div class="ach-threshold">'+earned+' z 7 statuetek zdobytych</div></div><div style="font-size:38px" aria-hidden="true">🏆</div></div>'
-      +'<div class="ach-grid">'+ACH_LEVELS.map((x,i)=>{
-        const done=count>=x.n,prev=i?ACH_LEVELS[i-1].n:0,progress=done?100:Math.max(0,Math.min(100,(count-prev)/(x.n-prev)*100));
-        return '<article class="ach-item '+(done?'earned':'locked')+'" style="--ach-bg:'+x.dark+'55;--ach-edge:'+x.edge+';--ach-glow:'+x.glow+'">'
-          +'<div class="ach-statue">'+achStatueSVG(x,i)+'</div><div class="ach-info"><div class="ach-name">'+x.name+'</div><div class="ach-threshold">'+x.n+' rozegranych gier</div>'
-          +'<div class="ach-status">'+(done?'✓ ZDOBYTA':('🔒 '+Math.min(count,x.n)+' / '+x.n))+'</div><div class="ach-progress"><i style="width:'+progress+'%"></i></div></div></article>';
-      }).join('')+'</div>';
+    content.innerHTML=achSectionHTML(ACH_LEVELS,count,'ROZEGRANE GRY','rozegranych gier','statuetek')
+      +'<div class="ach-sep"></div>'
+      +achSectionHTML(ACH_WINS,wins,'WYGRANE GRY','wygranych gier','pucharów');
   };
   if(!ACC.user||!fbDB){content.innerHTML='<p class="lgnote">Zaloguj się, aby zobaczyć swoje osiągnięcia.</p>';return}
   fbDB.ref('stats/'+ACC.user.uid).once('value').then(snap=>{
     const raw=snap.val()||{};
-    const count=Object.values(raw).filter(x=>x&&typeof x==='object'&&['w','l','d'].includes(x.r)).length;
-    render(count);
+    const games=Object.values(raw).filter(x=>x&&typeof x==='object'&&['w','l','d'].includes(x.r));
+    render(games.length,games.filter(x=>x.r==='w').length);
   }).catch(e=>{content.innerHTML='<p class="lgnote">Nie udało się wczytać osiągnięć: '+lgEsc(e.message||'błąd')+'</p>'});
 }
 const accGenderOk=g=>g==='f'||g==='m'?g:'';
@@ -590,16 +600,21 @@ function frRow(id,nick,color,actions,seen,avatar){
   const online=!!(PRES.map[id]&&PRES.map[id].state==='online');
   return `<div class="lghist frrow"><i class="fronline ${online?'on':''}" title="${online?'Online':'Offline'}"></i>${accAvatarOk(avatar||(FR.names[id]||{}).avatar)?accAvatarHTML(avatar||(FR.names[id]||{}).avatar,color,26):lgDot(color||'#888')}<span class="frprofilelink" role="button" tabindex="0" onclick="frProfile('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();frProfile('${id}')}" title="Zobacz profil gracza">${lgEsc(nick)}</span> <small>${lgEsc(frTag(id))}</small><span class="frb">${actions}</span>${seen?`<span class="frseen">${lgEsc(frSeen(id))}</span>`:''}</div>`;
 }
-function frTrophiesOpen(id,nick,total){
+function frTrophiesOpen(id,nick,total,wins){
+  wins=+wins||0;
   const old=document.getElementById('frtrophies');if(old)old.remove();
-  const earned=ACH_LEVELS.filter(x=>total>=x.n);
-  const best=earned.length?earned[earned.length-1]:null;
+  const bestOf=(levels,n)=>{const e=levels.filter(x=>n>=x.n);return e.length?e[e.length-1]:null};
+  const block=(levels,n,title,unit,empty)=>{
+    const best=bestOf(levels,n);
+    return '<div class="ach-summary"><div><div class="frprofile-eyebrow">'+title+'</div><div class="ach-total">'+(best?best.name:empty)+'</div><div class="ach-threshold">'+n+' '+unit+'</div></div><div style="font-size:38px" aria-hidden="true">🏆</div></div>'
+      +(best?'<div class="ach-grid" style="grid-template-columns:1fr"><article class="ach-item earned" style="--ach-bg:'+best.dark+'55;--ach-edge:'+best.edge+';--ach-glow:'+best.glow+'"><div class="ach-statue">'+achStatueSVG(best,levels.indexOf(best))+'</div><div class="ach-info"><div class="ach-name">'+best.name+'</div><div class="ach-threshold">'+best.n+' '+unit+'</div><div class="ach-status">✓ NAJWYŻSZY POZIOM</div></div></article></div>':'');
+  };
   const d=document.createElement('div');d.id='frtrophies';d.className='frprofile-overlay';
   d.innerHTML='<section class="accbox frprofile-card ach-card" role="dialog" aria-modal="true" aria-labelledby="frtrophies-title">'
     +'<header class="frprofile-head"><div><small class="frprofile-eyebrow">KOLEKCJA GRACZA</small><h2 id="frtrophies-title">🏆 Trofea · '+nick+'</h2></div>'
     +'<button type="button" class="lgbtn frprofile-close" aria-label="Zamknij trofea">✕</button></header>'
-    +'<div class="frprofile-content"><div class="ach-summary"><div><div class="frprofile-eyebrow">NAJWYŻSZY ZDOBYTY POZIOM</div><div class="ach-total">'+(best?best.name:'Brak statuetki')+'</div><div class="ach-threshold">'+total+' rozegranych gier</div></div><div style="font-size:38px" aria-hidden="true">🏆</div></div>'
-    +(best?'<div class="ach-grid" style="grid-template-columns:1fr"><article class="ach-item earned" style="--ach-bg:'+best.dark+'55;--ach-edge:'+best.edge+';--ach-glow:'+best.glow+'"><div class="ach-statue">'+achStatueSVG(best,ACH_LEVELS.indexOf(best))+'</div><div class="ach-info"><div class="ach-name">'+best.name+'</div><div class="ach-threshold">'+best.n+' rozegranych gier</div><div class="ach-status">✓ NAJWYŻSZY POZIOM</div></div></article></div>':'<p class="lgnote frprofile-empty">Ten gracz nie zdobył jeszcze żadnej statuetki.</p>')+'</div></section>';
+    +'<div class="frprofile-content">'+block(ACH_LEVELS,total,'ROZEGRANE · NAJWYŻSZA STATUETKA','rozegranych gier','Brak statuetki')
+    +'<div class="ach-sep"></div>'+block(ACH_WINS,wins,'WYGRANE · NAJWYŻSZY PUCHAR','wygranych gier','Brak pucharu')+'</div></section>';
   d.addEventListener('click',e=>{if(e.target===d)d.remove()});document.body.appendChild(d);
   d.querySelector('.frprofile-close').addEventListener('click',()=>d.remove());
   const key=e=>{if(e.key==='Escape'&&document.getElementById('frtrophies')){d.remove();document.removeEventListener('keydown',key)}};
@@ -644,7 +659,9 @@ async function frProfile(id){
         +(w?'<i class="win" style="width:'+(w/gameTotal*100)+'%"></i>':'')+(dr?'<i class="draw" style="width:'+(dr/gameTotal*100)+'%"></i>':'')+(l?'<i class="loss" style="width:'+(l/gameTotal*100)+'%"></i>':'')
         +'</div><div class="frprofile-legend frprofile-game-legend"><span><i class="win-dot"></i><b>'+w+'</b> wygrane</span><span><i class="draw-dot"></i><b>'+dr+'</b> remisy</span><span><i class="loss-dot"></i><b>'+l+'</b> przegrane</span></div></div>';
     }).join('');
-    content.innerHTML='<div class="frprofile-hero"><div style="display:flex;align-items:center;justify-content:center;gap:14px"><div class="frprofile-avatar">'+avatar+'</div><button type="button" class="ach-launch" id="frTrophiesLaunch" aria-label="Trofea gracza" title="Trofea"><img src="assets/achievements-icon.webp" alt="" aria-hidden="true" draggable="false"></button></div>'
+    const heroBest=(lv,n)=>{const e=lv.filter(x=>n>=x.n);return e.length?e[e.length-1]:null};
+    const heroSlot=lv=>{const b=heroBest(lv,lv===ACH_WINS?wins:total);return '<div class="frhero-slot">'+(b?'<button type="button" class="frhero-troph" title="'+b.name+'" aria-label="'+b.name+' – pokaż trofea gracza">'+achStatueSVG(b,lv.indexOf(b))+'</button>':'')+'</div>'};
+    content.innerHTML='<div class="frprofile-hero"><div class="frhero-row">'+heroSlot(ACH_LEVELS)+'<div class="frprofile-avatar">'+avatar+'</div>'+heroSlot(ACH_WINS)+'</div>'
       +'<h2 class="frprofile-name" style="--player-color:'+color+'">'+nick+'</h2>'
       +'<p class="frprofile-id">Gracz <b>'+lgEsc(frTag(id))+'</b></p></div>'
       +'<div class="frprofile-section-title"><span>📊</span> Podsumowanie</div>'
@@ -655,10 +672,10 @@ async function frProfile(id){
       +'<div class="frprofile-section-title"><span>🎮</span> Statystyki gier</div>'
       +'<div class="frprofile-games">'+(byGame||'<p class="lgnote frprofile-empty">Brak dostępnych statystyk gier.</p>')+'</div>';
     content.addEventListener('click',e=>{
-      const trophyBtn=e.target.closest('#frTrophiesLaunch');
+      const trophyBtn=e.target.closest('.frhero-troph');
       if(!trophyBtn)return;
       e.preventDefault();e.stopPropagation();
-      try{frTrophiesOpen(id,nick,total)}
+      try{frTrophiesOpen(id,nick,total,wins)}
       catch(err){console.error('Nie udało się otworzyć trofeów gracza:',err);alert('Nie udało się otworzyć trofeów. Odśwież stronę i spróbuj ponownie.')}
     });
   }catch(e){
