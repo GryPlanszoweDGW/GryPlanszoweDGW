@@ -75,7 +75,7 @@ var L_SELF = {atk:'atak', def:'obrona', hp:'HP', dmg:'obrażenia', mov:'ruch w b
 var L_AURA = {atk:'atak', def:'obrona'};
 var L_GLOB = {loot:'złota za każdą zabitą jednostkę wroga', inc:'złota na turę', vis:'do zasięgu widzenia', fort:'do obrony, gdy się bronisz',
   amb:'do ataku w 1. turze bitwy (gdy atakujesz)', bmov:'do ruchu jednostek w bitwie', disc:'taniej wszystkie jednostki', wall:'osłony murów miast'};
-function plus(o, L){ return Object.keys(o).map(function(k){ return '+' + o[k] + ' ' + L[k]; }).join(', '); }
+function plus(o, L){ return Object.keys(o).map(function(k){ var v = o[k]; if (L === L_SELF && k === 'hp') v *= HP_PT; else if (L === L_SELF && k === 'dmg') v *= DMG_PT; return '+' + v + ' ' + L[k]; }).join(', '); }
 function short(d){
   var a = [];
   a.push(plus(d.self, L_SELF));
@@ -146,7 +146,7 @@ if (typeof _ustat === 'function'){
         if (e.u.side !== u.side) return;
         if (e.u.id === u.id){
           var s = e.d.self;
-          if (s.atk) st.atk += s.atk; if (s.def) st.def += s.def; if (s.hp) st.hp += s.hp; if (s.dmg) st.db += s.dmg;
+          if (s.atk) st.atk += s.atk; if (s.def) st.def += s.def; if (s.hp) st.hp += s.hp * HP_PT; if (s.dmg) st.db += s.dmg * DMG_PT;
           if (s.mov) st.mov += s.mov; if (s.rng && u.k === 'A') st.rng += s.rng;
         } else if (cl && me && cl[e.u.cell] && hd(cl[e.u.cell], me) <= 2){
           if (e.d.aura.atk) ad.atk += e.d.aura.atk; if (e.d.aura.def) ad.def += e.d.aura.def;
@@ -761,7 +761,7 @@ window.start = function(){
 (function(){
 'use strict';
 
-var PORT_COST = 60, FLEET_PRICE = 35, FLEET_SHIPS = 5, FLEET_CAP = 1, FLEET_UPKEEP_EXTRA = 1;
+var PORT_COST = 60, FLEET_PRICE = 25, FLEET_SHIPS = 5, FLEET_CAP = 1, FLEET_UPKEEP_EXTRA = 1;
 var SHIP = [
   {n:'Flota kog',            s:'kogi',            port:'Port Gdański'},
   {n:'Flota drakarów',       s:'drakary',         port:'Port Drakarów'},
@@ -820,9 +820,19 @@ function boardable(u, mi){
   NB(u.r).forEach(function(d){
     var q = u.q + d[0], r = u.r + d[1];
     if (q < 0 || r < 0 || q >= S.w || r >= S.h || tt(q, r) >= 2) return;
-    if (S.units.some(function(f){ return f.k === 'F' && f.o === mi && f.q === q && f.r === r && cargoOf(f).length < FLEET_CAP; })) out.push([q, r]);
+    if (S.units.some(function(f){ return f.k === 'F' && f.o === mi && f.q === q && f.r === r && cargoOf(f).length < FLEET_CAP; }) || enemyEmptyFleets(mi, q, r).length) out.push([q, r]);
   });
   return out;
+}
+/* wrogie, PUSTE floty na polu wody (bez załogi i bez innych wrogich jednostek) – można je przejąć, wchodząc do nich z brzegu */
+function enemyEmptyFleets(mi, q, r){
+  if (q < 0 || r < 0 || q >= S.w || r >= S.h || tt(q, r) >= 2) return [];
+  var fl = S.units.filter(function(f){ return f.k === 'F' && f.o !== mi && f.q === q && f.r === r && !f.emb; });
+  if (!fl.length) return [];
+  if (fl.some(function(f){ return cargoOf(f).length; })) return [];
+  if (S.units.some(function(x){ return x.o !== mi && x.k !== 'F' && x.q === q && x.r === r; })) return [];
+  if (fl.some(function(f){ return f.o !== fl[0].o; })) return [];
+  return fl;
 }
 function cargoOf(f){ return S.units.filter(function(x){ return x.emb === f.id; }); }
 function adjXY(a, q, r){ return NB(a.r).some(function(d){ return a.q + d[0] === q && a.r + d[1] === r; }); }
@@ -963,6 +973,18 @@ function portTap(q, r){
   if (su && su.emb) su = null;
   var here = S.units.filter(function(u){ return u.o === mi && u.k === 'F' && u.q === q && u.r === r }), my = mineTurn();
   if (su && su.o === mi && su.k === 'F' && my && !(su.q === q && su.r === r) && adjXY(su, q, r)) return fleetGo(su, q, r);
+  if (su && su.o === mi && su.k !== 'F' && su.k !== 'K' && my && su.mp > 0 && !here.length && adjXY(su, q, r)){
+    /* pusta wroga flota – wchodzimy na pokład i przejmujemy ją */
+    var ef = enemyEmptyFleets(mi, q, r);
+    if (ef.length){
+      ef.forEach(function(f){ f.o = mi; f.mp = 0; });
+      var gotF = ef.slice();
+      msg = '🏴‍☠️ Przejęto pustą wrogą flotę! ';
+      var rr = boardTo(su, gotF, q, r);
+      msg = '🏴‍☠️ Przejęto pustą wrogą flotę!' + (msg ? ' ' + msg.replace(/^⚓ /, '') : '');
+      render(); return rr;
+    }
+  }
   if (su && su.o === mi && su.k !== 'F' && my && here.length && adjXY(su, q, r)) return boardTo(su, here, q, r);
   if (here.length){
     var i = (su && su.k === 'F') ? here.findIndex(function(f){ return f.id === su.id; }) : -1;

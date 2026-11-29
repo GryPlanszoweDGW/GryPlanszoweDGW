@@ -171,8 +171,11 @@ function hash(n){ var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - M
 var lastDraw = 0, inDraw = false;
 
 /* pary wrogich jednostek stojących obok siebie (liczone raz na klatkę) */
+var CLASH_FX = false;
 function prepare(){
-  /* ścieranie się sąsiednich jednostek: wypady, odskoki, iskry (wersja lekka) */
+  /* ścieranie się sąsiednich jednostek (wypady, odskoki, iskry) – WYŁĄCZONE.
+     Żeby przywrócić, ustaw CLASH_FX = true. */
+  if (!CLASH_FX){ if (FZ) FZ._eng = null; return; }
   var B = FZ && FZ.battle;
   if (!B || B.phase !== 'play'){ if (FZ) FZ._eng = null; return; }
   var cells = FZ.cells, now = performance.now(), U = (typeof vUn === 'function') ? vUn(B) : B.units, m = {}, pairs = [], i, j, a, b, ca, cb, dx, dy, L, S0 = [], S1 = [];
@@ -354,7 +357,7 @@ if (typeof _gfxCastle === 'function'){
 var WALLK = {mur: 1, brama: 1, wieza: 1, palisada: 1};
 var WNAME = {mur: 'Mur', brama: 'Brama', wieza: 'Wieża muru', palisada: 'Palisada'};
 function cityLv(Bt){ var c = S.cities.find(function(c){ return c.q == Bt.q && c.r == Bt.r; }); return c ? (c.lv || 1) : 1; }
-function wallHp(k, lv){ var b = Math.max(0, lv - 2); return k === 'mur' ? 16 + 8 * b : k === 'wieza' ? 22 + 8 * b : k === 'brama' ? 10 + 6 * b : 7; }
+function wallHp(k, lv){ var b = Math.max(0, lv - 2), v = k === 'mur' ? 16 + 8 * b : k === 'wieza' ? 22 + 8 * b : k === 'brama' ? 10 + 6 * b : 7; return Math.round(v * DMG_SCALE); }   /* skala jak obrażenia jednostek (liczba uderzeń do zburzenia bez zmian) */
 function alive(Bt, ci){ var w = Bt && Bt.walls && Bt.walls[ci]; return !!(w && w.h > 0); }
 function wallIds(Bt){ return Bt && Bt.walls ? Object.keys(Bt.walls).map(Number).filter(function(ci){ return Bt.walls[ci].h > 0; }) : []; }
 
@@ -499,7 +502,7 @@ window.aiAct = async function(Bt, u){
             wallIds(Bt).forEach(function(wc){
               var d = hd(cells[o[0]], cells[wc]); if (d < 1 || d > st.rng) return;
               var near = Math.min.apply(null, foes.map(function(e){ return hd(cells[wc], cells[e.cell]); }));
-              var sc = -Bt.walls[wc].h * .3 - near * 1.2 - o[1] * .05 + (st.rng > 1 && d > 1 ? 1 : 0);
+              var sc = -(Bt.walls[wc].h / DMG_SCALE) * .3 - near * 1.2 - o[1] * .05 + (st.rng > 1 && d > 1 ? 1 : 0);
               if (!best || sc > best.sc) best = {sc: sc, ci: o[0], cost: o[1], wc: wc};
             });
           });

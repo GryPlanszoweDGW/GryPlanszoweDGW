@@ -99,7 +99,7 @@ const mvB=k=>k=='C'?2:k=='K'?1:0;   /* bonus ruchu na mapie: zwiadowca +2, kawal
 function milCount(i,withQ=true){return S.units.filter(u=>u.o==i&&MIL(u.k)).length+(withQ?(S.q||[]).filter(x=>x.o==i&&MIL(x.k)).length:0)}
 function armyUpkeep(m){let s=0;for(let n=1;n<=m;n++)s+=1+Math.floor((n-1)/4);return s}
 function upkeep(i){return S.units.filter(u=>u.o==i&&!MIL(u.k)).length+(S.q||[]).filter(x=>x.o==i&&!MIL(x.k)).length+armyUpkeep(milCount(i))}
-function unitPrice(i,k){const b={W:15,A:15,S:15,C:8,K:25}[k];return Math.max(5,(MIL(k)?b+2*Math.floor(milCount(i)/4):b)-skB(i,'disc'))}
+function unitPrice(i,k){const b={W:15,A:15,S:15,C:8,K:15}[k];return Math.max(5,(MIL(k)?b+2*Math.floor(milCount(i)/4):b)-skB(i,'disc'))}
 function add(s,o,k,q,r){s.units.push({id:s.nid++,o,k,q,r,mp:mx(s,o)+mvB(k)})}
 
 /* ===== IMPERIA w DGW: nick/kolor z konta + multiplayer przez Firebase Realtime Database ===== */
@@ -1438,7 +1438,7 @@ function fzDraw(){
       const pr_=u=>cells[u.cell].uy+Math.hypot(...curOff(u.id,now))/s*2,order=vUn(Bt).slice().sort((a,b)=>pr_(a)-pr_(b));
       order.forEach(u=>{const[x,y]=upos(u,now),o_=curOff(u.id,now),hx=x-o_[0],hy=y-o_[1],col=Bt.col[u.side],st=ustat(Bt,u),done=u.side===Bt.turnSide&&Bt.phase==='play'&&u.attacked&&u.mvLeft<=0;
         hexPath(g,hx,hy,s-2);g.save();g.globalAlpha=.3;g.fillStyle=col;g.fill();g.restore();g.strokeStyle=u.id===Bt.sel?'#fff':col;g.lineWidth=u.id===Bt.sel?3.2:2;g.stroke();
-        g.save();g.globalAlpha=done?.55:1;g.translate(x,y);g.scale(s/15,s/15);drawAny(u,0,0,col,u.id===Bt.sel,Math.max(0,u.hp/st.hp),Bt.civ[u.side]);g.restore();if(MIL(u.k)){g.save();g.font='bold '+Math.round(s*.5)+'px system-ui';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.8)';g.fillStyle='#fff';const tx=String(Math.max(1,Math.ceil(u.hp/st.hp*100)));g.strokeText(tx,hx,hy+s*.78);g.fillText(tx,hx,hy+s*.78);g.restore()}
+        g.save();g.globalAlpha=done?.55:1;g.translate(x,y);g.scale(s/15,s/15);drawAny(u,0,0,col,u.id===Bt.sel,Math.max(0,u.hp/st.hp),Bt.civ[u.side]);g.restore();if(MIL(u.k)){g.save();g.font='bold '+Math.round(s*.5)+'px system-ui';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.8)';g.fillStyle='#fff';const tx=String(Math.max(1,Math.ceil(u.hp)));g.strokeText(tx,hx,hy+s*.78);g.fillText(tx,hx,hy+s*.78);g.restore()}
         const bw=s*1.5,bh=Math.max(4,s*.2),bx=hx-bw/2,by=hy-s*1.05;/* pasek HP nad jednostką usunięty – liczba żołnierzy jest pod jednostką, HP w panelu */if(u.cut){g.save();g.beginPath();g.arc(bx-s*.2,by+bh/2,s*.42,0,7);g.fillStyle='#d62d20';g.fill();g.strokeStyle='#fff';g.lineWidth=1.6;g.stroke();g.font='bold '+Math.round(s*.6)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('!',bx-s*.2,by+bh/2+1);g.restore()}});
       vUn(Bt).forEach(u=>{const tp=formBonus(Bt,u).tp;if(!tp.length)return;const[x,y]=upos(u,now),isP=partner.has(u.id)||(selU&&selU.id===u.id);g.save();
         tp.forEach((f,i)=>{hexPath(g,x,y,s-3-i*s*.13);g.strokeStyle=FC[f.k][0];g.lineWidth=Math.max(1.3,s*(isP?.1:.06));g.stroke()});
@@ -1520,7 +1520,14 @@ fzc.addEventListener('click',e=>{
 /* ================= BITWA TAKTYCZNA ================= */
 /* Zasady (szkic): k20 + atak ≥ 10 + obrona + osłona pola. 20 = trafienie krytyczne (×2 obrażeń), 1 = pudło.
    Wysokość: +1 do ataku za każdy poziom przewagi. Okrążenie: +1, gdy sojusznik stoi przy celu. Kontratak w zwarciu: −2. */
-const BU={W:{n:'Wojownik',hp:12,atk:3,def:2,die:6,db:1,mov:3,rng:1},A:{n:'Łucznik',hp:9,atk:2,def:1,die:6,db:0,mov:3,rng:3},C:{n:'Zwiadowca',hp:7,atk:1,def:1,die:4,db:0,mov:5,rng:2},K:{n:'Kawaleria',hp:10,atk:3,def:1,die:6,db:1,mov:4,rng:1},S:{n:'Osadnik',hp:5,atk:0,def:0,die:3,db:0,mov:2,rng:1}};
+/* ===== SKALA WALKI (rework) =====
+   Oddział bojowy = 100 żołnierzy = 100 HP. Jedno trafienie zabija ok. 15–30 żołnierzy (obrażenia = k + stała, krytyk ×2).
+   Bonusy z drzewek umiejętności / bohaterów / awansów są zapisane w „starych punktach” (+1 HP, +1 obr.) i przeliczane tu:
+     +1 punkt HP  = +HP_PT HP   (dawniej +1 z 12 ≈ +8%)
+     +1 punkt obr = +DMG_PT obrażeń (dawniej +1 ze średniej 4,5 ≈ +22%)
+   DMG_SCALE – o tyle większe są teraz obrażenia niż w starej skali (używane przez AI i mury). */
+const HP_PT=8,DMG_PT=6,DMG_SCALE=5.7;
+const BU={W:{n:'Wojownik',hp:100,atk:3,def:2,die:12,db:19,mov:3,rng:1},A:{n:'Łucznik',hp:100,atk:2,def:1,die:10,db:13,mov:3,rng:3},C:{n:'Zwiadowca',hp:60,atk:1,def:1,die:8,db:10,mov:5,rng:2},K:{n:'Kawaleria',hp:100,atk:3,def:1,die:12,db:20,mov:4,rng:1},S:{n:'Osadnik',hp:40,atk:0,def:0,die:6,db:8,mov:2,rng:1}};
 const FC={mur:['#ffd34d','🛡','Mur tarcz'],wsp:['#ff8a3d','🏹','Wsparcie łuczników'],osl:['#4dd0e1','🔰','Osłona wojowników'],sal:['#ff6bb5','🎯','Salwa']},FCK=Object.keys(FC);
 /* Formacje: bonusy za ustawienie wojsk (liczone na bieżąco z pozycji jednostek) */
 function formBonus(Bt,u){const r={atk:0,def:0,names:[],links:[],tp:[]};if(!FZ||!FZ.cells)return r;const cl=FZ.cells,me=cl[u.cell];if(!me)return r;
@@ -1530,7 +1537,7 @@ function formBonus(Bt,u){const r={atk:0,def:0,names:[],links:[],tp:[]};if(!FZ||!
   if(u.k==='A'){const w=adj.filter(x=>x.k==='W');if(w.length){r.def++;r.names.push('Osłona wojowników (+1 obrona)');r.tp.push({k:'osl',ids:w.map(x=>x.id)});r.links.push(...w.map(x=>x.id))}
     const a=near(2).filter(x=>x.k==='A');if(a.length){r.atk++;r.names.push('Salwa (+1 atak)');r.tp.push({k:'sal',ids:a.map(x=>x.id)});r.links.push(...a.map(x=>x.id))}}
   return r}
-function ustat(Bt,u){const b=BU[u.k],ni=Bt.civ[u.side],fb=formBonus(Bt,u),dbt=((S.pl[u.side?Bt.defP:Bt.atkP]||{}).g||0)<0?2:0;const pl_=u.side?Bt.defP:Bt.atkP;return{hp:b.hp+skB(pl_,'hp'),atk:b.atk-dbt+fb.atk+skB(pl_,'atk')+(u.side===0&&Bt.round<=1?skB(pl_,'amb'):0)+(ni==1?1:0)-([0,2,4].includes(ni)?1:0)-(u.cut?1:0)-(Bt.rvx&&u.side===0&&u.rv?1:0),def:b.def-dbt+fb.def+skB(u.side?Bt.defP:Bt.atkP,'def')+(u.side===1?skB(Bt.defP,'fort'):0)+(ni==4?1:0)-([1,3,5].includes(ni)?1:0)-(u.cut?1:0)+(u.side===1?(Bt.defB||0):0),die:b.die,db:b.db+skB(pl_,'dmg'),mov:b.mov+(ni==3?1:0)+skB(pl_,'bmov'),rng:b.rng+(u.k==='A'?skB(pl_,'rng'):0)}}
+function ustat(Bt,u){const b=BU[u.k],ni=Bt.civ[u.side],fb=formBonus(Bt,u),dbt=((S.pl[u.side?Bt.defP:Bt.atkP]||{}).g||0)<0?2:0;const pl_=u.side?Bt.defP:Bt.atkP;return{hp:b.hp+HP_PT*skB(pl_,'hp'),atk:b.atk-dbt+fb.atk+skB(pl_,'atk')+(u.side===0&&Bt.round<=1?skB(pl_,'amb'):0)+(ni==1?1:0)-([0,2,4].includes(ni)?1:0)-(u.cut?1:0)-(Bt.rvx&&u.side===0&&u.rv?1:0),def:b.def-dbt+fb.def+skB(u.side?Bt.defP:Bt.atkP,'def')+(u.side===1?skB(Bt.defP,'fort'):0)+(ni==4?1:0)-([1,3,5].includes(ni)?1:0)-(u.cut?1:0)+(u.side===1?(Bt.defB||0):0),die:b.die,db:b.db+DMG_PT*skB(pl_,'dmg'),mov:b.mov+(ni==3?1:0)+skB(pl_,'bmov'),rng:b.rng+(u.k==='A'?skB(pl_,'rng'):0)}}
 const nmU=(B,u)=>BU[u.k].n+' ('+sideLabel(B,u.side)+')';
 function hitProb(mod,need){let c=0;for(let r=2;r<=19;r++)if(r+mod>=need)c++;return(c+1)/20}
 function calcHit(Bt,att,def,from,pen){
@@ -1646,7 +1653,7 @@ function battleHook(){
   if(!isPart(B))return;
   if(cur&&cur.id===B.id){if(needBR){needBR=false;fzHud();fzRedraw()}tryFinalize(cur);battleAIRun(cur);return}
   if(cur)closeBattleView();openBattleView(B)}
-const UPRICE={W:15,A:15,S:15,C:8,K:25};
+const UPRICE={W:15,A:15,S:15,C:8,K:15};
 function battleLosses(Bt){const alive=new Set(Bt.units.map(u=>u.gid));return[Bt.atkIds,Bt.defIds].map(ids=>{const L={W:0,A:0,S:0,C:0,K:0};ids.forEach(id=>{if(alive.has(id))return;const u=S.units.find(x=>x.id==id);if(u&&L[u.k]!=null)L[u.k]++});const gold=Object.keys(L).reduce((a,k)=>a+L[k]*UPRICE[k],0),n=Object.values(L).reduce((a,b)=>a+b,0);return{L,gold,n}})}
 function battleSummaryHtml(Bt){const NM={W:'Wojownik',A:'Łucznik',S:'Osadnik',C:'Zwiadowca',K:'Kawaleria'},R=battleLosses(Bt);let h='<h4>Podsumowanie strat</h4>';[0,1].forEach(s=>{const r=R[s];h+=`<div class="sd" style="border-left-color:${Bt.col[s]}"><b>${s?'🛡':'⚔'} ${esc(sideLabel(Bt,s))}</b>: `+(r.n?Object.keys(r.L).filter(k=>r.L[k]).map(k=>`${NM[k]} ×${r.L[k]}`).join(', ')+` · <b>${r.n}</b> jedn. (~${r.n*100} żołn.) · wartość <b>${r.gold} <i class="coin"></i></b>`:'brak strat')+'</div>'});return h}
 function ackBattle(){const B=FZ&&FZ.battle;if(!B||B.phase!=='over')return;
@@ -1712,10 +1719,10 @@ async function battleClick(px,py){
 async function aiAct(Bt,u){
   const cells=FZ.cells,st=ustat(Bt,u);u.mvLeft=st.mov;u.attacked=false;
   const foes=Bt.units.filter(x=>x.side!==u.side);if(!foes.length)return;
-  const R_=getReach(Bt,u),opts=[[u.cell,0],...R_];let best=null;const ff=ci=>{const f=formBonus(Bt,Object.assign({},u,{cell:ci}));return(f.atk+f.def)*.9};const avg=(st.die+1)/2+st.db;
+  const R_=getReach(Bt,u),opts=[[u.cell,0],...R_];let best=null;const ff=ci=>{const f=formBonus(Bt,Object.assign({},u,{cell:ci}));return(f.atk+f.def)*.9};const avgR=(st.die+1)/2+st.db,avg=avgR/DMG_SCALE;
   opts.forEach(([ci,cost])=>foes.forEach(e=>{const d=hd(cells[ci],cells[e.cell]);if(d>st.rng||d<1)return;
     const h=calcHit(Bt,Object.assign({},u,{cell:ci}),e,ci,0),p=hitProb(h.mod,h.need);
-    const sc=p*avg+(e.hp<=avg?3:0)+cells[ci].sub.cov*.7+cells[ci].sub.hgt*.6-cost*.05+(st.rng>1&&d>1?1.2:0)+ff(ci);
+    const sc=p*avg+(e.hp<=avgR?3:0)+cells[ci].sub.cov*.7+cells[ci].sub.hgt*.6-cost*.05+(st.rng>1&&d>1?1.2:0)+ff(ci);
     if(!best||sc>best.sc)best={sc,ci,cost,e}}));
   if(best){if(best.ci!==u.cell){await moveUnit(Bt,u,best.ci,best.cost);if(!FZ||FZ.battle!==Bt)return}await doAttack(Bt,u,best.e,false);return}
   let bc=null;const near=ci=>Math.min(...foes.map(e=>hd(cells[ci],cells[e.cell])));
@@ -1739,7 +1746,7 @@ function hudBattle(){
   const dep=Bt.phase==='deploy',cDep=dep&&canDeploy(Bt);
   const stt=Bt.phase==='over'?resultInfo(Bt)[0].toLowerCase():dep?(cDep?'<b style="color:#f0d9ad">ustaw swoje wojska</b>':'obrońca ustawia wojska…'):act?'<b style="color:#f0d9ad">twój ruch'+(both?' – '+esc(sideLabel(Bt,Bt.turnSide)):'')+'</b>':aiSide(Bt,Bt.turnSide)?'ruch przeciwnika (AI)…':'ruch gracza '+esc(sideLabel(Bt,Bt.turnSide))+' – czekaj…';
   let h=`<h3>${esc(Bt.name)}</h3><small>Tura ${Bt.round} · ${stt}</small>`;
-  h+=[0,1].map(s=>`<div class="sd" style="border-left-color:${Bt.col[s]}"><b>${s?'🛡':'⚔'} ${esc(sideLabel(Bt,s))}${!both&&s===vs?' (Ty)':''}</b>${!both&&s===vs?' ('+N[Bt.civ[s]].n+')':''}${Bt.units.some(u=>u.side===s&&u.cut)?' <b style="color:#ff8a7a">⚠ OKRĄŻENI (−1 atak/obr.)</b>':''}: ${cntS(s).length} jedn. (~${sol(s)} żołn.) · ${hp(s)} HP</div>`).join('');
+  h+=[0,1].map(s=>`<div class="sd" style="border-left-color:${Bt.col[s]}"><b>${s?'🛡':'⚔'} ${esc(sideLabel(Bt,s))}${!both&&s===vs?' (Ty)':''}</b>${!both&&s===vs?' ('+N[Bt.civ[s]].n+')':''}${Bt.units.some(u=>u.side===s&&u.cut)?' <b style="color:#ff8a7a">⚠ OKRĄŻENI (−1 atak/obr.)</b>':''}: ${cntS(s).length} jedn. · ${hp(s)} HP</div>`).join('');
   if(Bt.rvx)h+=`<div class="sd" style="border-left-color:#3f9fd8;background:rgba(63,159,216,.16)"><b>🌊 Atak przez rzekę</b><br><small>Napastnicy: <b>−1 do ataku</b> · Obrońcy: <b>+1 do obrony</b></small></div>`;
   if(!both)h+=`<small>${vs===0?'Atakujesz to pole.':'Bronisz tego pola.'}</small>`;
   {const fl=s=>{const m={};cntS(s).forEach(u=>formBonus(Bt,u).tp.forEach(f=>m[f.k]=(m[f.k]||0)+1));return Object.entries(m).map(([k,n])=>`<span style="color:${FC[k][0]}">${FC[k][1]} ${FC[k][2]} ×${n}</span>`).join('<br>')||'<small>brak</small>'};
@@ -1747,7 +1754,7 @@ function hudBattle(){
   if(dep)h+=`<div class="sd" style="border-left-color:#f0d9ad;background:rgba(240,217,173,.12)"><b>🛡 Faza ustawiania</b><br><small>${cDep?'Kliknij swoją jednostkę, potem puste pole w <b>zielonej strefie</b>, żeby ją tam postawić (kliknięcie innej swojej jednostki zamienia je miejscami). Kółkiem myszy możesz bardzo przybliżyć pole i ustawić wojska co do jednego pola – wykorzystaj teren, mury i formacje (złote linie). Gdy skończysz, kliknij „Gotowe”.':'Obrońca ustawia teraz swoje wojska – jego jednostki są przed Tobą ukryte.'}</small></div>`;
   h+=`<h4>Wybrana jednostka</h4>`;
   if(su){const st=ustat(Bt,su),c=cells[su.cell];
-    h+=`<b>${BU[su.k].n}</b> · HP ${su.hp}/${st.hp}${MIL(su.k)?' · ~'+Math.ceil(su.hp/st.hp*100)+' żołnierzy':''}<br><small>${su.k==='K'?'🐎 Szarża: cios przebija się przez linię – trafia też do 2 jednostek za celem (słabiej); po zabiciu celu wdziera się na jego pole.<br>':''}atak +${st.atk}${Bt.rvx&&su.side===0&&su.rv?' (rzeka −1)':''} · obrona ${st.def}${Bt.rvx&&su.side===1?' (rzeka +1)':''} · obr. k${st.die}${st.db?'+'+st.db:''} · zasięg ${st.rng} · ruch ${su.mvLeft}/${st.mov}${su.attacked?' · atak wykonany':''}</small><br><small>Stoi na: ${c.sub.n} (${fxText(c.sub)})</small>${(()=>{const f=formBonus(Bt,su);return f.names.length?'<br><small style="color:#f0cc83">⚜ Formacja: '+f.names.join(', ')+'</small>':'<br><small>Brak formacji – ustaw wojska obok siebie.</small>'})()}`}
+    h+=`<b>${BU[su.k].n}</b> · HP ${su.hp}/${st.hp}<br><small>${su.k==='K'?'🐎 Szarża: cios przebija się przez linię – trafia też do 2 jednostek za celem (słabiej); po zabiciu celu wdziera się na jego pole.<br>':''}atak +${st.atk}${Bt.rvx&&su.side===0&&su.rv?' (rzeka −1)':''} · obrona ${st.def}${Bt.rvx&&su.side===1?' (rzeka +1)':''} · obr. ${1+st.db}–${st.die+st.db} · zasięg ${st.rng} · ruch ${su.mvLeft}/${st.mov}${su.attacked?' · atak wykonany':''}</small><br><small>Stoi na: ${c.sub.n} (${fxText(c.sub)})</small>${(()=>{const f=formBonus(Bt,su);return f.names.length?'<br><small style="color:#f0cc83">⚜ Formacja: '+f.names.join(', ')+'</small>':'<br><small>Brak formacji – ustaw wojska obok siebie.</small>'})()}`}
   else h+='<small>Kliknij swoją jednostkę. Niebieskie pola = ruch, czerwone = cele w zasięgu.</small>';
   if(Bt.phase==='over')h+=battleSummaryHtml(Bt);
   h+=`<h4>Dziennik</h4><div class="blog">`+Bt.log.slice(-9).map(l=>`<div class="${l.cls||''}">${esc(l.t)}</div>`).join('')+`</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">`;
@@ -1757,7 +1764,7 @@ function hudBattle(){
     if(cDep)h+=`<button class="p" style="flex:1" onclick="deployDone()">✔ Gotowe – start bitwy</button><button style="flex:1" onclick="deployReset()">↺ Układ domyślny</button>`;
     else{const w=Math.max(0,60000-(Date.now()-(Bt.t0||0)));if(w>0){setTimeout(()=>{if(FZ&&FZ.battle===Bt&&Bt.phase==='deploy')fzHud()},w+60);h+=`<button class="p" style="flex:1" disabled>Czekanie na obrońcę…</button>`}else h+=`<button class="p" style="flex:1" onclick="deployDone(true)">Start bez czekania</button>`}}
   else h+=`<button class="p" style="flex:1" ${act&&!Bt.busy?'':'disabled'} onclick="endBattleTurn()">Zakończ turę</button>`+(!aiSide(Bt,0)&&(hot||vs===0)?`<button style="flex:1" ${act&&!Bt.busy&&Bt.turnSide===0?'':'disabled'} onclick="retreatBattle()">Wycofaj się</button>`:'');
-  h+=`</div><p><small>Zasady: k20 + atak ≥ 10 + obrona + osłona pola. 20 = krytyk (×2), 1 = pudło. Wysokość i okrążenie dają +1. Kontratak −2 (tylko gdy cel sięga napastnika). Łucznik strzela z odległości do 3 pól (z bliska −2). <b>Rzeki:</b> przeprawa kosztuje +2 ruchu, a atak przez rzekę daje napastnikom −1 do ataku i obrońcom +1 do obrony. <b>Formacje</b> (złote linie): Mur tarcz – wojownik z 2+ wojownikami obok +1 obrona; Wsparcie łuczników – wojownik z łucznikiem w zasięgu 2 pól +1 atak; Osłona – łucznik obok wojownika +1 obrona; Salwa – łucznicy w odległości 2 pól +1 atak. Atakujący i obrońca grają naprzemiennie; AI steruje się samo. Wynik trafia do gry: polegli znikają, zwycięzca atakujący zajmuje pole.</small></p>`;
+  h+=`</div><p><small>Zasady: oddział = 100 żołnierzy = 100 HP; trafienie zabiera kilkanaście–kilkadziesiąt HP. k20 + atak ≥ 10 + obrona + osłona pola. 20 = krytyk (×2), 1 = pudło. Wysokość i okrążenie dają +1. Kontratak −2 (tylko gdy cel sięga napastnika). Łucznik strzela z odległości do 3 pól (z bliska −2). <b>Rzeki:</b> przeprawa kosztuje +2 ruchu, a atak przez rzekę daje napastnikom −1 do ataku i obrońcom +1 do obrony. <b>Formacje</b> (złote linie): Mur tarcz – wojownik z 2+ wojownikami obok +1 obrona; Wsparcie łuczników – wojownik z łucznikiem w zasięgu 2 pól +1 atak; Osłona – łucznik obok wojownika +1 obrona; Salwa – łucznicy w odległości 2 pól +1 atak. Atakujący i obrońca grają naprzemiennie; AI steruje się samo. Wynik trafia do gry: polegli znikają, zwycięzca atakujący zajmuje pole.</small></p>`;
   fzhud.innerHTML=h}
 
 /* ---------- przeciąganie mapy myszą ---------- */

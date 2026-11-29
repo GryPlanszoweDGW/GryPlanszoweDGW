@@ -102,10 +102,10 @@ function skDesc(n){
   if(e.inc) return '+' + e.inc + ' złota na turę';
   if(e.vis) return '+' + e.vis + ' do zasięgu widzenia';
   if(e.mov) return '+' + e.mov + ' do ruchu jednostek';
-  if(e.hp) return '+' + e.hp + ' HP każdej jednostki w bitwie';
+  if(e.hp) return '+' + (e.hp * HP_PT) + ' HP każdej jednostki w bitwie';
   if(e.rng) return 'Łucznicy strzelają o ' + e.rng + ' pole dalej';
   if(e.crit) return 'Trafienie krytyczne wypada już od ' + (20 - e.crit) + ' na k20';
-  if(e.dmg) return '+' + e.dmg + ' do obrażeń Twoich jednostek';
+  if(e.dmg) return '+' + (e.dmg * DMG_PT) + ' do obrażeń Twoich jednostek';
   if(e.bmov) return '+' + e.bmov + ' do ruchu jednostek w bitwie';
   if(e.loot) return '+' + e.loot + ' złota za każdą zabitą jednostkę wroga';
   if(e.amb) return '+' + e.amb + ' do ataku w pierwszej turze bitwy (gdy atakujesz)';

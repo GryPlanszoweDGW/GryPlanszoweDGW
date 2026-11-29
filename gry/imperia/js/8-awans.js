@@ -17,11 +17,11 @@ var MAXLV = XP_AT.length;                                 /* 9 poziomów → 8 p
 var TREE = [
   {k:'a', n:'Szarża', ic:'⚔️', nodes:[
     {id:'a1', n:'Ostre Miecze',   ic:'🗡️', self:{atk:1}, d:'+1 atak dowódcy'},
-    {id:'a2', n:'Cios Zabójcy',   ic:'💥', self:{dmg:1}, d:'+1 obrażenia dowódcy', req:'a1'},
+    {id:'a2', n:'Cios Zabójcy',   ic:'💥', self:{dmg:1}, d:'+6 obrażeń dowódcy', req:'a1'},
     {id:'a3', n:'Okrzyk Bojowy',  ic:'📯', aura:{atk:1}, d:'+1 atak sojuszników w promieniu 2 pól', req:'a2'}]},
   {k:'b', n:'Bastion', ic:'🛡️', nodes:[
     {id:'b1', n:'Hartowana Zbroja', ic:'🛡️', self:{def:1}, d:'+1 obrona dowódcy'},
-    {id:'b2', n:'Twardy Żołnierz',  ic:'❤️', self:{hp:3},  d:'+3 HP dowódcy', req:'b1'},
+    {id:'b2', n:'Twardy Żołnierz',  ic:'❤️', self:{hp:3},  d:'+24 HP dowódcy', req:'b1'},
     {id:'b3', n:'Mur Tarcz',        ic:'🏰', aura:{def:1}, d:'+1 obrona sojuszników w promieniu 2 pól', req:'b2'}]},
   {k:'c', n:'Strateg', ic:'🧭', nodes:[
     {id:'c1', n:'Szybki Marsz',   ic:'👟', self:{mov:1}, d:'+1 ruch dowódcy w bitwie'},
@@ -109,8 +109,8 @@ if (typeof _ustat === 'function'){
         if (!g || !g.cm || !g.csk || !g.csk.length) return;
         if (e.id === u.id){
           var s = bonus(g, 'self');
-          if (s.atk) st.atk += s.atk; if (s.def) st.def += s.def; if (s.hp) st.hp += s.hp;
-          if (s.dmg) st.db += s.dmg; if (s.mov) st.mov += s.mov;
+          if (s.atk) st.atk += s.atk; if (s.def) st.def += s.def; if (s.hp) st.hp += s.hp * HP_PT;
+          if (s.dmg) st.db += s.dmg * DMG_PT; if (s.mov) st.mov += s.mov;
         } else if (cl && me && cl[e.cell] && hd(cl[e.cell], me) <= 2){
           var a = bonus(g, 'aura'); ad.atk += a.atk || 0; ad.def += a.def || 0;
         }
