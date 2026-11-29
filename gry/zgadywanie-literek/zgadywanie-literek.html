@@ -262,7 +262,7 @@ function lgPlayHTML(){
   if(!g)return '<h2>Przygotowanie gry…</h2>';
   const act=g.done?-1:g.turn,tgt=act>=0?(act+1)%n:-1;
   const my=LG.mode==='local'?act:v.me;
-  let h=lgCatBanner()+`<div class="lgh"><span>Runda ${g.round}</span>${g.rev?'<span>⏪ Tryb: od tyłu</span>':''}${g.done?'<b>Koniec gry</b>':''}</div>`;
+  let h='<button class="lgmenu" onclick="lgExit()">← Menu główne</button><div style="height:44px"></div>'+lgCatBanner()+`<div class="lgh"><span>Runda ${g.round}</span>${g.rev?'<span>⏪ Tryb: od tyłu</span>':''}${g.done?'<b>Koniec gry</b>':''}</div>`;
   if(g.done){
     const w=g.winners.map(i=>lgEsc(pl[i].name));
     h+=`<div class="lgwin">${w.length>1?'Remis! Zgadli w tej samej rundzie: <b>'+w.join(', ')+'</b>':'Wygrywa <b>'+w[0]+'</b>!'}<small>Liczba prób: ${g.round}</small></div>`;
@@ -270,10 +270,13 @@ function lgPlayHTML(){
     h+=`<div class="lgturn">${lgDot(pl[act].color)}<b>${lgEsc(pl[act].name)}</b> zgaduje hasło gracza <b>${lgEsc(pl[tgt].name)}</b></div>`;
     if(my===act)h+=`<div class="lgrow"><input id="lgin"  autocomplete="off" value="${lgEsc(LG.draft)}" placeholder="Twoja propozycja" oninput="LG.draft=this.value" onkeydown="if(event.key==='Enter')lgSubmitGuess()" aria-label="Propozycja hasła"><button class="lgbtn go" onclick="lgSubmitGuess()">Zgaduj</button></div>`;
     else h+=`<div class="lgnote">Czekaj na ruch gracza ${lgEsc(pl[act].name)}…</div>`;
-    const kn=lgKnow(g,act),mine=my===act;
-    h+=`<div class="lgal"><div class="lgalh">Litera nr ${kn.k+1}${g.rev?' od końca':''} w haśle gracza ${lgEsc(pl[tgt].name)} — możliwe są jasne litery${kn.k?' (poprzednie trafione: <b>'+lgEsc((g.rev?lgRevStr(kn.pre):kn.pre).toUpperCase())+'</b>)':''}:</div><div class="lgalb">`+
-      [...LG_ALPHA].map(c=>{const ok=(kn.lo==null||lgRank(c)>lgRank(kn.lo))&&(kn.hi==null||lgRank(c)<lgRank(kn.hi));
-        return ok&&mine?`<button class="lgl" onclick="lgAddLetter('${c}')">${c.toUpperCase()}</button>`:`<span class="lgl ${ok?'':'no'}">${c.toUpperCase()}</span>`}).join('')+'</div></div>';
+    const own=LG.mode==='local'?act:v.me;
+    if(own>=0){
+      const ot=(own+1)%n,kn=lgKnow(g,own),mine=(own===act);
+      h+=`<div class="lgal"><div class="lgalh">${LG.mode==='online'?'Twój alfabet: l':'L'}itera nr ${kn.k+1}${g.rev?' od końca':''} w haśle gracza ${lgEsc(pl[ot].name)} — możliwe są jasne litery${kn.k?' (poprzednie trafione: <b>'+lgEsc((g.rev?lgRevStr(kn.pre):kn.pre).toUpperCase())+'</b>)':''}:</div><div class="lgalb">`+
+        [...LG_ALPHA].map(c=>{const ok=(kn.lo==null||lgRank(c)>lgRank(kn.lo))&&(kn.hi==null||lgRank(c)<lgRank(kn.hi));
+          return ok&&mine?`<button class="lgl" onclick="lgAddLetter('${c}')">${c.toUpperCase()}</button>`:`<span class="lgl ${ok?'':'no'}">${c.toUpperCase()}</span>`}).join('')+'</div></div>';
+    }
   }
   h+='<div class="lgcards">'+pl.map((p,i)=>{
     const t=pl[(i+1)%n],k=lgKnow(g,i);
@@ -298,6 +301,13 @@ function lgPlayHTML(){
     h+=`<div class="lgrow">${canAgain?'<button class="lgbtn go" onclick="lgRematch()">Zagraj ponownie</button>':'<span class="lgnote">Host może rozpocząć kolejną grę.</span>'}<button class="lgbtn" onclick="lgExit()">Menu główne</button></div>`;
   }
   return h;
+}
+function lgExit(){
+  const g=LG.game;
+  if(g&&!g.done&&!confirm('Wyjść z gry? Rozgrywka zostanie przerwana.'))return;
+  lgLeaveRoom();
+  LG=Object.assign(LG,{screen:'start',pane:'',mode:null,draft:'',msg:'',players:[],words:{},game:null,status:null,showHistory:false});
+  lgRefresh();
 }
 /* przełączanie paneli bez przerysowania ekranu (jak w Monopoly) */
 const LG_PANES={create:'lgpCreate',join:'lgpJoin',local:'lgpLocal'};
