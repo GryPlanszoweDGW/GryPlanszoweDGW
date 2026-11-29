@@ -89,11 +89,21 @@ const PV={
  s+=`<g ${FL}>`+K(262,46,10,'#d83a3a','stroke="#ff2020" stroke-width="3"')+R(244,44,14,4,'#2b2b2b',2)+`</g>`;
  [[160,150,'#4cc9f0'],[118,124,'#ef476f'],[204,118,'#06d6a0']].forEach(([x,y,c],i)=>{s+=K(x,y,10,c,'stroke="#3dff7a" stroke-opacity=".6" stroke-width="2"')+R(x+2,y-2,20,4,'#2b2b2b',2)+R(x-14,y-20,28,3,'#3dff7a',1)});
  s+=L(172,146,238,70,'#ffe066',2,F2)+K(176,142,5,'#fff3c4',FL);
- return s+T(160,24,16,'#ff2d8a','DARK SWEEP')+R(12,170,92,22,'#0009',11)+T(58,186,13,'#3dff7a','25 : 21')}]
+ return s+T(160,24,16,'#ff2d8a','DARK SWEEP')+R(12,170,92,22,'#0009',11)+T(58,186,13,'#3dff7a','25 : 21')}],
+30:['#2a1b52',()=>{let s=R(20,18,120,164,'#3b2575',12,'stroke="#fff" stroke-width="3"')+K(80,80,26,'#12082a')+'<ellipse cx="80" cy="150" rx="44" ry="32" fill="#12082a"/>'+T(80,96,40,Y,'?',FL);
+ s+=R(156,22,144,28,P,10)+T(228,42,14,W,'Aktor · Polska')+R(156,56,144,28,S,10)+T(228,76,14,D,'Rok ur.: 1975')+R(156,90,144,28,'#3b2575',10,'stroke="#ffd23f" stroke-width="2" stroke-dasharray="5 5"')+T(228,110,14,Y,'Wskazówka 3…',F2);
+ s+=R(156,130,144,26,C,13)+T(228,148,14,D,'Twój strzał…')+R(156,162,144,24,M,12)+T(228,179,14,D,'ZGADUJĘ ▶');return s}],
+33:['#2a1b52',()=>{let s='',c=(x,y,l,h)=>R(x,y,30,30,h?Y:C,5,ST)+(l?T(x+15,y+22,20,D,l):''),X=i=>30+i*32,Yy=j=>30+j*32;
+ [...'KOTEK'].forEach((l,i)=>{s+=c(X(i),Yy(1),l,i==2)});
+ [...'ATLAS'].forEach((l,i)=>{if(i!=1)s+=c(X(2),Yy(i),i==2?'':l,i==2)});
+ [...'OKO'].forEach((l,i)=>{if(i!=1)s+=c(X(4),Yy(i),l,0)});
+ s+=R(206,30,104,104,'#3b2575',10)+T(258,52,14,Y,'HASŁA')+T(258,76,11,W,'1↓ Zbiór map')+T(258,96,11,W,'2↓ Narząd wzroku')+T(258,116,11,W,'3→ Mały kot')+T(258,170,34,Y,'✏️',FL);return s}],
+34:['#3a1230',()=>{let s='<g transform="rotate(-3 160 100)">'+R(80,14,160,172,C,14,'stroke="#fff" stroke-width="3"')+R(88,22,144,40,P,10)+T(160,50,24,W,'ROWER');
+ ['PEDAŁY','KIEROWNICA','JAZDA','KOŁA','SIODEŁKO'].forEach((w,i)=>{const y=88+i*22;s+=T(106,y,13,'#e53935','✖')+T(166,y,15,D,w)+(i<4?L(96,y+8,224,y+8,'#1a1033',1.5,'stroke-opacity=".18"'):'')});
+ s+='</g>'+R(10,20,60,22,'#0009',11)+T(40,36,13,Y,'⏳ 0:42')+R(250,20,60,22,M,11)+T(280,36,13,D,'3 : 2')+T(40,150,28,O,'🔔',F2);return s}]
 };
 const NAMES={};
-/* gry ze zdjęciem zamiast miniatury SVG: GuessR, Krzyżówka, Tabu */
-const IMG={30:['assets/guessr-card.webp','GuessR'],33:['assets/krzyzowka-card.webp','Krzyżówka'],34:['assets/tabu-card.webp','Tabu']};
+const IMG={};
 function svg(n){const im=IMG[n];if(im)return `<img class="pv-img" src="${im[0]}" alt="${im[1]}" draggable="false">`;const p=PV[n];if(!p)return '';return `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" font-family="Fredoka,system-ui,sans-serif" aria-hidden="true">${R(0,0,320,200,p[0])}${K(280,10,60,'#ffffff0d')}${K(20,200,70,'#ffffff0a')}${p[1]()}</svg>`}
 function init(){
   const sg=document.getElementById('hubsubg');if(!sg||sg.dataset.v2)return;sg.dataset.v2=1;
