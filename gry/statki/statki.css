@@ -484,3 +484,12 @@ body.stkdragging #stk{overflow:hidden}
 .stkfs.sunk{border-color:#ffffff1f;background:#04182e40;opacity:.45;filter:grayscale(1)}
 .stkfs-ship{flex:none;position:relative;width:calc(var(--n)*var(--tc));height:var(--tc)}
 @media(max-width:600px){.stkfleet{--tc:18px}}
+
+/* baner wyniku na końcu gry */
+.stkresult{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto 12px;padding:12px 22px;border-radius:16px;border:2px solid;max-width:520px;text-align:center}
+.stkresult b{font-family:"Bowlby One","Fredoka",sans-serif;font-weight:400;font-size:clamp(26px,7vw,40px);letter-spacing:.03em;text-shadow:0 3px 0 #0007}
+.stkresult span{font-size:clamp(14px,3.6vw,17px);color:#e6f2ff}
+.stkresult.win{background:linear-gradient(180deg,#2ecc7133,#2ecc7114);border-color:#6df0a8aa}
+.stkresult.win b{color:#8dffbf}
+.stkresult.lose{background:linear-gradient(180deg,#ff6b6b33,#ff6b6b14);border-color:#ff9a9a99}
+.stkresult.lose b{color:#ff9a9a}
