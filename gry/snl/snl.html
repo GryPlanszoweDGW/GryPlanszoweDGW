@@ -124,18 +124,35 @@ const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&
 const DLAD={4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100}, DSNK={17:7,54:34,62:19,64:60,87:24,93:73,95:75,98:79};
 let LAD=DLAD,SNK=DSNK;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-/* losowa plansza: każde pole jest początkiem/końcem co najwyżej jednego węża lub drabiny */
+/* odległość między dwoma odcinkami (0 gdy się przecinają) – do wykrywania nachodzących drabin */
+function segDist(a,b,c,d){
+  const cross=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  const d1=cross(a,b,c),d2=cross(a,b,d),d3=cross(c,d,a),d4=cross(c,d,b);
+  if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return 0;
+  const pt=(p,u,v)=>{const dx=v[0]-u[0],dy=v[1]-u[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-u[0])*dx+(p[1]-u[1])*dy)/L)):0;return Math.hypot(p[0]-u[0]-t*dx,p[1]-u[1]-t*dy)};
+  return Math.min(pt(a,c,d),pt(b,c,d),pt(c,a,b),pt(d,a,b))}
+const LAD_GAP=46; /* min. odstęp osi drabin (px na planszy 1000×1000); drabina ma szerokość ok. 38 */
+const SNK_OVERLAP=1; /* ile par węży na całej planszy może na siebie nachodzić (1 para = 2 węże) */
+const SNK_GAP=70; /* min. odstęp osi węży (wąż faluje ±30 i ma grubość 22); wąż z drabiną może się przecinać */
+/* losowa plansza: każde pole jest początkiem/końcem co najwyżej jednego węża lub drabiny; drabiny nie nachodzą na siebie, węże też, ale wąż z drabiną może się przecinać */
 function genMap(){
-  for(let attempt=0;attempt<200;attempt++){
-    const used=new Set([1,100]),lad={},snk={},nl=rnd(7,9),ns=rnd(7,9);let ok=true,toTop=false;
+  for(let attempt=0;attempt<500;attempt++){
+    const used=new Set([1,100]),lad={},snk={},nl=rnd(7,9),ns=rnd(7,9),segs=[],ssegs=[];let sx=0,ok=true,toTop=false;
     for(let i=0;i<nl&&ok;i++){let done=false;
       for(let t=0;t<300&&!done;t++){const b=rnd(2,88),e=Math.min(100,b+rnd(10,55));
         if(e-b<10||used.has(b)||used.has(e)||(e===100&&toTop))continue;
+        const A=ctr(b),Z=ctr(e);
+        if(segs.some(g=>segDist(A,Z,g[0],g[1])<LAD_GAP))continue;
+        segs.push([A,Z]);
         used.add(b);used.add(e);lad[b]=e;if(e===100)toTop=true;done=true}
       if(!done)ok=false}
     for(let i=0;i<ns&&ok;i++){let done=false;
       for(let t=0;t<300&&!done;t++){const h=rnd(14,99),e=Math.max(2,h-rnd(10,60));
         if(h-e<10||used.has(h)||used.has(e))continue;
+        const A=ctr(h),Z=ctr(e);
+        const cf=ssegs.filter(g=>segDist(A,Z,g[0],g[1])<SNK_GAP).length;
+        if(sx+cf>SNK_OVERLAP)continue;
+        sx+=cf;ssegs.push([A,Z]);
         used.add(h);used.add(e);snk[h]=e;done=true}
       if(!done)ok=false}
     if(ok)return{lad,snk}}
