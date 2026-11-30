@@ -34,18 +34,19 @@ st.textContent=`#walletbar{display:none;flex-direction:column;align-items:stretc
 @keyframes wpulse{from{transform:scale(1)}to{transform:scale(1.05)}}
 /* tablet i telefon: mały portfel pod głównym napisem, po prawej; wisi nad układem (absolute), więc nic nie przesuwa */
 #walletanchor{position:relative;align-self:stretch;height:0;margin:-22px 0;z-index:6}
-#walletbar[data-mob]{position:absolute;top:4px;right:0;margin:0;width:150px;min-width:0;gap:4px}
+#walletbar[data-mob]{position:absolute;top:2px;right:-14px;margin:0;width:112px;min-width:0;gap:3px}
 #walletbar[data-mob].on{display:grid;grid-template-columns:1fr 1fr}
-#walletbar[data-mob] .wchip{font-size:.78rem;padding:2px 7px 2px 3px;gap:4px;min-width:0;border-width:1.5px}
-#walletbar[data-mob] .wchip img{width:18px;height:18px}
+#walletbar[data-mob] .wchip{font-size:.66rem;padding:1px 5px 1px 2px;gap:3px;min-width:0;border-width:1px}
+#walletbar[data-mob] .wchip.prem{box-shadow:none}
+#walletbar[data-mob] .wchip img{width:14px;height:14px}
 #walletbar[data-mob] .wchip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #walletbar[data-mob] .wxch,#walletbar[data-mob] .wclaim{grid-column:1/-1}
-#walletbar[data-mob] .wxch{font-size:.6rem;padding:3px 5px;gap:3px;border-radius:10px;border-width:1.5px}
-#walletbar[data-mob] .wxch img{width:11px;height:11px}
-#walletbar[data-mob] .wclaim{font-size:.66rem;padding:5px 6px;border-radius:10px}
+#walletbar[data-mob] .wxch{font-size:.5rem;padding:2px 4px;gap:2px;border-radius:8px;border-width:1px}
+#walletbar[data-mob] .wxch img{width:9px;height:9px}
+#walletbar[data-mob] .wclaim{font-size:.54rem;padding:3px 4px;border-radius:8px}
 #walletbar[data-mob] .wnext{display:none}
-@media(min-width:601px){#walletbar[data-mob]{width:170px}#walletbar[data-mob] .wchip{font-size:.85rem}#walletbar[data-mob] .wchip img{width:20px;height:20px}#walletbar[data-mob] .wxch{font-size:.66rem}#walletbar[data-mob] .wclaim{font-size:.72rem}}
-@media(max-width:380px){#walletbar[data-mob]{width:136px}}
+@media(min-width:601px){#walletbar[data-mob]{width:128px}#walletbar[data-mob] .wchip{font-size:.72rem}#walletbar[data-mob] .wchip img{width:16px;height:16px}#walletbar[data-mob] .wxch{font-size:.54rem}#walletbar[data-mob] .wclaim{font-size:.58rem}}
+@media(max-width:380px){#walletbar[data-mob]{width:104px;right:-16px}}
 #econToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;transition:.3s;z-index:9999;background:#222;color:#fff;border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.1rem;pointer-events:none}
 #econToast.on{opacity:1;transform:translate(-50%,0)}`;
 document.head.appendChild(st);
