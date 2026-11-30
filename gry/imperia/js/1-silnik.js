@@ -1102,6 +1102,9 @@ function draw(V){
     DR(r).forEach(([a,b],k)=>{const nq=q+a,nr=r+b,no=nq>=0&&nr>=0&&nq<S.w&&nr<S.h?+S.own[nr*S.w+nq]:0;if(no==ow)return;
      const a1=Math.PI/180*(60*k-30),a2=a1+Math.PI/3,rr=R-1.5;cx.beginPath();cx.moveTo(x+rr*Math.cos(a1),y+rr*Math.sin(a1));cx.lineTo(x+rr*Math.cos(a2),y+rr*Math.sin(a2));cx.strokeStyle=N[S.pl[ow-1].ni].c;cx.stroke()})}
    cx.lineCap='butt'}
+  /* rzeki płyną na poziomie terenu – pod wystającymi szczytami wysokich gór, budynkami i jednostkami */
+  {const d=rvData();if(d.segs.length){const vis=[],dim=[],id=(x,y)=>[x,y];d.segs.forEach(s=>{const sn=(s.ia>=0&&seen[s.ia]=='1')||(s.ib>=0&&seen[s.ib]=='1');if(!sn)return;((s.ia>=0&&V[s.ia])||(s.ib>=0&&V[s.ib])?vis:dim).push(s)});riverStroke(cx,dim,id,1,.5);riverStroke(cx,vis,id,1,1)}}
+  if(typeof window.gfxPeakOverlay==='function'){for(let r=0;r<S.h;r++)for(let q=0;q<S.w;q++){const i=r*S.w+q;if(seen[i]!='1'||!hmAt(q,r))continue;const[x,y]=C(q,r);window.gfxPeakOverlay(q,r,x,y,pixelRatio,!V[i])}}
       }finally{cx=main}
       if(!big){BL.sg=sg;BL.V=Uint8Array.from(V);
         cx.save();cx.setTransform(1,0,0,1,0,0);cx.drawImage(BL.c,0,0);cx.restore()}
@@ -1115,7 +1118,6 @@ function draw(V){
     const[x,y]=C(q,r),col=foe?'#e74c3c':'#ffffff';hex(x,y,R-2);cx.globalAlpha=foe?.4:.3;cx.fillStyle=col;cx.fill();cx.globalAlpha=1;
     cx.setLineDash([5,3]);cx.strokeStyle=col;cx.lineWidth=2.5;cx.stroke();cx.setLineDash([]);
     if(!foe){cx.beginPath();cx.arc(x,y+8,3,0,7);cx.fillStyle='#fff';cx.fill()}})}
-  {const d=rvData();if(d.segs.length){const vis=[],dim=[],id=(x,y)=>[x,y];d.segs.forEach(s=>{const sn=(s.ia>=0&&seen[s.ia]=='1')||(s.ib>=0&&seen[s.ib]=='1');if(!sn)return;((s.ia>=0&&V[s.ia])||(s.ib>=0&&V[s.ib])?vis:dim).push(s)});riverStroke(cx,dim,id,1,.5);riverStroke(cx,vis,id,1,1)}}
   // Budynki rysuje imperia-gfx.js
   (S.hs||[]).forEach(i=>{if(!V[i])return;const[x,y]=C(i%S.w,Math.floor(i/S.w)),ow=+S.own[i];gfxHouse(cx,x,y,ow?N[S.pl[ow-1].ni].c:'#9b9b9b',(S.hup||[]).includes(i))});
   (S.tw||[]).forEach(i=>{if(!V[i])return;const[x,y]=C(i%S.w,Math.floor(i/S.w)),ow=+S.own[i];gfxTower(cx,x,y,ow?N[S.pl[ow-1].ni].c:'#888')});
@@ -1633,15 +1635,20 @@ function buildBg(){
       g.save();g.globalAlpha=.34;g.fillStyle=ty===0?'#153d64':ty===1?'#82c9df':ty===2?'#f3d68b':ty===3?'#153e2c':ty===4?'#c0cbd0':ty===6?'#f7efc4':ty===7?'#2e4a33':'#b5d88b';hexPath(g,px,py,Rb-1.5);g.fill();g.restore();
       g.save();g.translate(px,py);g.scale(k,k);terrainArt(ty,0,0,qq,rr);g.restore();
       const ow=S.own?+S.own[i]:0;if(ow){g.save();g.globalAlpha=.23;g.fillStyle=N[S.pl[ow-1].ni].c;hexPath(g,px,py,Rb-1.5);g.fill();g.restore()}
-      if(V[i]){
-        g.font=(Rb*.55)+'px system-ui';
-        const c=S.cities.find(c=>c.q==qq&&c.r==rr);if(c)g.fillText('🏰',px,py);else if((S.hs||[]).includes(i))g.fillText('🏠',px,py);else if((S.tw||[]).includes(i))g.fillText('🗼',px,py);
-        const us=S.units.filter(u=>u.q==qq&&u.r==rr);
-        us.forEach((u,j)=>{g.save();g.translate(px+(j-(us.length-1)/2)*Rb*.35,py+(c?Rb*.45:0));g.scale(k*.8,k*.8);drawAny(u,0,0,N[S.pl[u.o].ni].c,false,1);g.restore()});
-      }else{g.save();g.globalAlpha=.55;g.fillStyle='#000';hexPath(g,px,py,Rb-1.5);g.fill();g.restore()}
+      if(!V[i]){g.save();g.globalAlpha=.55;g.fillStyle='#000';hexPath(g,px,py,Rb-1.5);g.fill();g.restore()}
       g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=2;hexPath(g,px,py,Rb-1.5);g.stroke();
     }
     {const d=rvData();if(d.segs.length)riverStroke(g,d.segs.filter(s=>(s.ia>=0&&seen[s.ia]=='1')||(s.ib>=0&&seen[s.ib]=='1')),(x,y)=>[ccx+(x-x0)*k,ccy+(y-y0)*k],k,1)}
+    for(let rr=Math.max(0,r-rad);rr<=Math.min(S.h-1,r+rad);rr++)for(let qq=Math.max(0,q-rad-1);qq<=Math.min(S.w-1,q+rad+1);qq++){
+      if(qq==q&&rr==r)continue;
+      const i=rr*S.w+qq;if(seen[i]!='1'||!V[i])continue;
+      const[x,y]=C(qq,rr),px=ccx+(x-x0)*k,py=ccy+(y-y0)*k;
+      if(px<-Rb||py<-Rb||px>Wd+Rb||py>Ht+Rb)continue;
+      g.font=(Rb*.55)+'px system-ui';
+      const c=S.cities.find(c=>c.q==qq&&c.r==rr);if(c)g.fillText('🏰',px,py);else if((S.hs||[]).includes(i))g.fillText('🏠',px,py);else if((S.tw||[]).includes(i))g.fillText('🗼',px,py);
+      const us=S.units.filter(u=>u.q==qq&&u.r==rr);
+      us.forEach((u,j)=>{g.save();g.translate(px+(j-(us.length-1)/2)*Rb*.35,py+(c?Rb*.45:0));g.scale(k*.8,k*.8);drawAny(u,0,0,N[S.pl[u.o].ni].c,false,1);g.restore()});
+    }
     g.fillStyle='rgba(8,14,24,.38)';g.fillRect(0,0,Wd,Ht);
     // wybrane pole: mozaika podterenów
     const ow=FZ.ow,ty=FZ.ty;

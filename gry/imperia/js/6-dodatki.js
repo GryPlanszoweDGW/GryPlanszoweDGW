@@ -794,15 +794,23 @@ window.genPeaks = function(t, w, h){
 
 /* ---------- grafika ---------- */
 var PAD = 0.75;                            /* ile promienia szczyt może wystawać ponad górną krawędź pola */
-window.gfxPeak = function(g, v, se){
-  var rn = gRng(8888 + v * 61 + se * 7), snowy = se === 3, i;
+window.gfxPeakBase = function(g, v, se){
+  var i;
   gfxTerrain(g, 4, v, se);
   g.save(); gHexPath(g, R + .6); g.clip(); g.fillStyle = 'rgba(16,22,38,.42)'; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6); g.restore();
-  gEll(g, 0, R * .58, W * .46, R * .2, 'rgba(0,0,0,.4)');
+  gEll(g, 0, R * .56, W * .38, R * .18, 'rgba(0,0,0,.4)');
+  /* ciemna obwódka – pole „zamknięte” */
+  g.strokeStyle = 'rgba(8,12,22,.6)'; g.lineWidth = 1.6; g.beginPath();
+  for (i = 0; i < 6; i++){ var a = Math.PI / 180 * (60 * i - 30), px = (R - .8) * Math.cos(a), py = (R - .8) * Math.sin(a); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.closePath(); g.stroke();
+};
+
+window.gfxPeakTop = function(g, v, se){
+  var rn = gRng(8888 + v * 61 + se * 7), snowy = se === 3, i;
   var peaks = [
-    {x: -W * .30, b: R * .50, h: R * 1.05, w: W * .30},
-    {x:  W * .31, b: R * .55, h: R * 1.20, w: W * .32},
-    {x:  0,       b: R * .62, h: R * 2.05, w: W * .46}
+    {x: -W * .22, b: R * .48, h: R * 1.05, w: W * .21},
+    {x:  W * .22, b: R * .52, h: R * 1.18, w: W * .22},
+    {x:  0,       b: R * .58, h: R * 2.05, w: W * .34}
   ];
   peaks.forEach(function(p){
     var ax = p.x + (rn() - .5) * W * .08, ay = p.b - p.h, lx = p.x - p.w, rx = p.x + p.w;
@@ -824,27 +832,47 @@ window.gfxPeak = function(g, v, se){
     g.fillStyle = 'rgba(120,150,175,.45)';
     g.beginPath(); g.moveTo(ax, ay); g.lineTo(zr, sy); g.lineTo(ax + p.w * .26, sy + p.h * .04); g.lineTo(ax + p.w * .12, sy - p.h * .05); g.closePath(); g.fill();
   });
-  /* ciemna obwódka – pole „zamknięte” */
-  g.strokeStyle = 'rgba(8,12,22,.6)'; g.lineWidth = 1.6; g.beginPath();
-  for (i = 0; i < 6; i++){ var a = Math.PI / 180 * (60 * i - 30), px = (R - .8) * Math.cos(a), py = (R - .8) * Math.sin(a); i ? g.lineTo(px, py) : g.moveTo(px, py); }
-  g.closePath(); g.stroke();
 };
 
-var PK = {pr: 0, cache: {}};
+window.gfxPeak = function(g, v, se){
+  window.gfxPeakBase(g, v, se);
+  window.gfxPeakTop(g, v, se);
+};
+
+var PK = {pr: 0, base: {}, top: {}};
+function peakSprite(kind, q, r, pr){
+  var se = (typeof wxSeasonIdx === 'function') ? wxSeasonIdx(S.round) : 1, v = Math.floor(seeded(q, r) * 8) % 8, prk = Math.round(pr * 40);
+  if (PK.pr !== prk){ PK.base = {}; PK.top = {}; PK.pr = prk; }
+  var bag = PK[kind], key = v + '|' + se, sp = bag[key], SW = W + 4, up = Math.ceil(R * PAD) + 2, SH = 2 * R + 4 + up;
+  if (!sp){
+    var cw = Math.ceil(SW * pr), ch = Math.ceil(SH * pr);
+    sp = document.createElement('canvas'); sp.width = cw; sp.height = ch;
+    var g = sp.getContext('2d'); g.setTransform(cw / SW, 0, 0, ch / SH, cw / 2, (up + (2 * R + 4) / 2) * ch / SH);
+    if (kind === 'base') window.gfxPeakBase(g, v, se); else window.gfxPeakTop(g, v, se);
+    bag[key] = sp;
+  }
+  return {sp: sp, SW: SW, SH: SH, up: up};
+}
+
+window.gfxPeakOverlay = function(q, r, x, y, pr, dim){
+  if (!(S && typeof hmAt === 'function' && hmAt(q, r))) return;
+  var p = peakSprite('top', q, r, pr);
+  if (dim){
+    cx.save();
+    try { cx.filter = 'brightness(0.45)'; } catch (e) {}
+    cx.drawImage(p.sp, x - p.SW / 2, y - (R + 2) - p.up, p.SW, p.SH);
+    cx.restore();
+  } else {
+    cx.drawImage(p.sp, x - p.SW / 2, y - (R + 2) - p.up, p.SW, p.SH);
+  }
+};
+
 var origTile = window.gfxTile;
 if (typeof origTile === 'function'){
   window.gfxTile = function(ty, q, r, x, y, pr){
     if (!(S && typeof hmAt === 'function' && hmAt(q, r))) return origTile.apply(this, arguments);
-    var se = (typeof wxSeasonIdx === 'function') ? wxSeasonIdx(S.round) : 1, v = Math.floor(seeded(q, r) * 8) % 8, prk = Math.round(pr * 40);
-    if (PK.pr !== prk){ PK.cache = {}; PK.pr = prk; }
-    var key = v + '|' + se, sp = PK.cache[key], SW = W + 4, up = Math.ceil(R * PAD) + 2, SH = 2 * R + 4 + up;
-    if (!sp){
-      var cw = Math.ceil(SW * pr), ch = Math.ceil(SH * pr);
-      sp = document.createElement('canvas'); sp.width = cw; sp.height = ch;
-      var g = sp.getContext('2d'); g.setTransform(cw / SW, 0, 0, ch / SH, cw / 2, (up + (2 * R + 4) / 2) * ch / SH);
-      gfxPeak(g, v, se); PK.cache[key] = sp;
-    }
-    cx.drawImage(sp, x - SW / 2, y - (R + 2) - up, SW, SH);
+    var p = peakSprite('base', q, r, pr);
+    cx.drawImage(p.sp, x - p.SW / 2, y - (R + 2) - p.up, p.SW, p.SH);
   };
 }
 

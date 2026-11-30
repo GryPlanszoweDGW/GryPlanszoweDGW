@@ -702,8 +702,8 @@ function buildRivers(){
   if (!FX.gl || !S) return;
   var key = (S.rv || null);
   var kb = (S.rb || null);
-  if (FX.rivKey === key && FX.rivKB === kb && FX.rivW === S.w && FX.rivH === S.h && (key !== null || kb !== null)) return;
-  if (FX.rivKey === key && FX.rivKB === kb && key === null && kb === null && FX.rivW === S.w && FX.rivH === S.h) return;
+  var khm = (S.hm || null);
+  if (FX.rivKey === key && FX.rivKB === kb && FX.rivHM === khm && FX.rivW === S.w && FX.rivH === S.h) return;
   var gl = FX.gl, bw = Math.ceil(W * (S.w + .5) + 10), bh = Math.ceil(R * 1.5 * S.h + R * .5 + 10);
   var mx = gl.getParameter(gl.MAX_TEXTURE_SIZE), k = Math.min(1, mx / Math.max(bw, bh), 2048 / Math.max(bw, bh) * 1.6);
   var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bw * k)); c.height = Math.max(1, Math.round(bh * k));
@@ -757,9 +757,19 @@ function buildRivers(){
       });
     });
   }
+  /* zamaskuj szczyty Wysokich Gór, żeby shader rzeki nie rysował blasku na wystających szczytach */
+  if (typeof hmAt === 'function' && typeof window.gfxPeakTop === 'function'){
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    for (var rr = 0; rr < S.h; rr++) for (var qq = 0; qq < S.w; qq++){
+      if (!hmAt(qq, rr)) continue;
+      var pc = C(qq, rr), pv = Math.floor(seeded(qq, rr) * 8) % 8;
+      g.save(); g.translate(pc[0], pc[1]); window.gfxPeakTop(g, pv, 1); g.restore();
+    }
+    g.restore();
+  }
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FX.rivTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-  FX.rivKey = key; FX.rivKB = kb; FX.rivW = S.w; FX.rivH = S.h; FX.rivSize = [bw, bh];
+  FX.rivKey = key; FX.rivKB = kb; FX.rivHM = khm; FX.rivW = S.w; FX.rivH = S.h; FX.rivSize = [bw, bh];
 }
 
 /* tekstura odległości od brzegu: dla każdego punktu wody – odległość (px mapy) do najbliższego odkrytego lądu.
@@ -1013,32 +1023,45 @@ function build(){
     var rad = Math.ceil(Math.max(Wd, Ht) / (W * k)) + 2, rr, qq;
 
     /* ---- sąsiednie pola: ta sama grafika co na głównej mapie ---- */
+    var bgTiles = [];
     for (rr = Math.max(0, r - rad); rr <= Math.min(S.h - 1, r + rad); rr++) for (qq = Math.max(0, q - rad - 1); qq <= Math.min(S.w - 1, q + rad + 1); qq++){
       if (qq == q && rr == r) continue;
       var i = rr * S.w + qq;
       var p = C(qq, rr), px = ccx + (p[0] - x0) * k, py = ccy + (p[1] - y0) * k;
       if (px < -Rb || py < -Rb || px > Wd + Rb || py > Ht + Rb) continue;
       if (seen[i] != '1'){ if (window.IFOG && !spec) window.IFOG.cell(g, px, py, Rb, qq, rr, i); continue; }
-      var ty = tt(qq, rr), v = Math.floor(seeded(qq, rr) * 8) % 8, vis = !!V[i];
+      var ty = tt(qq, rr), v = Math.floor(seeded(qq, rr) * 8) % 8, vis = !!V[i], isHm = typeof hmAt === 'function' && hmAt(qq, rr);
       g.save(); g.translate(px, py); g.scale(k, k);
-      if (typeof hmAt === 'function' && hmAt(qq, rr) && window.gfxPeak) gfxPeak(g, v, se); else { var sm = gfxShoreMask(qq, rr, ty); gfxTerrain(g, ty, v, se, sm[0], sm[1]); gfxBlend(ty, qq, rr, 0, 0, se); }
+      if (isHm && window.gfxPeakBase) window.gfxPeakBase(g, v, se);
+      else if (isHm && window.gfxPeak) gfxPeak(g, v, se);
+      else { var sm = gfxShoreMask(qq, rr, ty); gfxTerrain(g, ty, v, se, sm[0], sm[1]); gfxBlend(ty, qq, rr, 0, 0, se); }
       g.restore();
       var ow = S.own ? +S.own[i] : 0;
       if (ow){ g.save(); g.globalAlpha = .23; g.fillStyle = N[S.pl[ow - 1].ni].c; hexPath(g, px, py, Rb); g.fill(); g.restore(); }
-      if (vis){
-        var c = S.cities.find(function(c){ return c.q == qq && c.r == rr; });
-        g.save(); g.translate(px, py); g.scale(k, k);
-        if (c) gfxCastle(g, 0, 0, N[S.pl[c.o].ni].c, c.lv || 1, false);
-        else if ((S.hs || []).includes(i)) gfxHouse(g, 0, 0, ow ? N[S.pl[ow - 1].ni].c : '#9b9b9b', (S.hup || []).includes(i));
-        else if ((S.tw || []).includes(i)) gfxTower(g, 0, 0, ow ? N[S.pl[ow - 1].ni].c : '#888');
-        g.restore();
-        var us = S.units.filter(function(u){ return u.q == qq && u.r == rr; });
-        us.forEach(function(u, j){ g.save(); g.translate(px + (j - (us.length - 1) / 2) * Rb * .35, py + (c ? Rb * .45 : 0)); g.scale(k * .8, k * .8); drawAny(u, 0, 0, N[S.pl[u.o].ni].c, false, 1); g.restore(); });
-      } else { g.save(); g.globalAlpha = .55; g.fillStyle = '#000'; hexPath(g, px, py, Rb); g.fill(); g.restore(); }
+      if (!vis){ g.save(); g.globalAlpha = .55; g.fillStyle = '#000'; hexPath(g, px, py, Rb); g.fill(); g.restore(); }
       if (ty < 2) FZ.bgWater.push({x: px, y: py, r: Rb, lake: ty === 1, vis: vis, h: hash(qq * 31 + rr)});
+      bgTiles.push({qq: qq, rr: rr, i: i, px: px, py: py, v: v, vis: vis, ow: ow, isHm: isHm});
     }
+    /* rzeki pod wystającymi szczytami wysokich gór, budynkami i jednostkami */
     { var d = rvData(); if (d.segs.length) riverStroke(g, d.segs.filter(function(s){ return (s.ia >= 0 && seen[s.ia] == '1') || (s.ib >= 0 && seen[s.ib] == '1'); }),
         function(x, y){ return [ccx + (x - x0) * k, ccy + (y - y0) * k]; }, k, 1); }
+    bgTiles.forEach(function(t){
+      if (t.isHm && window.gfxPeakTop){
+        g.save(); g.translate(t.px, t.py); g.scale(k, k);
+        if (!t.vis){ try { g.filter = 'brightness(0.45)'; } catch (e) {} }
+        window.gfxPeakTop(g, t.v, se);
+        g.restore();
+      }
+      if (!t.vis) return;
+      var c = S.cities.find(function(c){ return c.q == t.qq && c.r == t.rr; });
+      g.save(); g.translate(t.px, t.py); g.scale(k, k);
+      if (c) gfxCastle(g, 0, 0, N[S.pl[c.o].ni].c, c.lv || 1, false);
+      else if ((S.hs || []).includes(t.i)) gfxHouse(g, 0, 0, t.ow ? N[S.pl[t.ow - 1].ni].c : '#9b9b9b', (S.hup || []).includes(t.i));
+      else if ((S.tw || []).includes(t.i)) gfxTower(g, 0, 0, t.ow ? N[S.pl[t.ow - 1].ni].c : '#888');
+      g.restore();
+      var us = S.units.filter(function(u){ return u.q == t.qq && u.r == t.rr; });
+      us.forEach(function(u, j){ g.save(); g.translate(t.px + (j - (us.length - 1) / 2) * Rb * .35, t.py + (c ? Rb * .45 : 0)); g.scale(k * .8, k * .8); drawAny(u, 0, 0, N[S.pl[u.o].ni].c, false, 1); g.restore(); });
+    });
     g.fillStyle = 'rgba(8,14,24,.34)'; g.fillRect(0, 0, Wd, Ht);
 
     /* ---- wybrane pole ---- */
