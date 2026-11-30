@@ -34,7 +34,10 @@ st.textContent=`#walletbar{display:none;flex-direction:column;align-items:stretc
 @keyframes wpulse{from{transform:scale(1)}to{transform:scale(1.05)}}
 /* tablet i telefon: mały portfel pod głównym napisem, po prawej; wisi nad układem (absolute), więc nic nie przesuwa */
 #walletanchor{position:relative;align-self:stretch;height:0;margin:-22px 0;z-index:6}
-#walletbar[data-mob]{position:absolute;top:2px;right:-14px;margin:0;width:112px;min-width:0;gap:3px}
+#walletstack{position:absolute;top:2px;right:-14px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#walletstack .acc-actions{display:flex;flex-direction:column;align-items:flex-end;gap:0}
+#walletstack .ach-launch{width:38px;height:38px}
+#walletbar[data-mob]{position:static;margin:0;width:112px;min-width:0;gap:3px}
 #walletbar[data-mob].on{display:grid;grid-template-columns:1fr 1fr}
 #walletbar[data-mob] .wchip{font-size:.66rem;padding:1px 5px 1px 2px;gap:3px;min-width:0;border-width:1px}
 #walletbar[data-mob] .wchip.prem{box-shadow:none}
@@ -45,8 +48,8 @@ st.textContent=`#walletbar{display:none;flex-direction:column;align-items:stretc
 #walletbar[data-mob] .wxch img{width:9px;height:9px}
 #walletbar[data-mob] .wclaim{font-size:.54rem;padding:3px 4px;border-radius:8px}
 #walletbar[data-mob] .wnext{display:none}
-@media(min-width:601px){#walletbar[data-mob]{width:128px}#walletbar[data-mob] .wchip{font-size:.72rem}#walletbar[data-mob] .wchip img{width:16px;height:16px}#walletbar[data-mob] .wxch{font-size:.54rem}#walletbar[data-mob] .wclaim{font-size:.58rem}}
-@media(max-width:380px){#walletbar[data-mob]{width:104px;right:-16px}}
+@media(min-width:601px){#walletstack .ach-launch{width:44px;height:44px}#walletbar[data-mob]{width:128px}#walletbar[data-mob] .wchip{font-size:.72rem}#walletbar[data-mob] .wchip img{width:16px;height:16px}#walletbar[data-mob] .wxch{font-size:.54rem}#walletbar[data-mob] .wclaim{font-size:.58rem}}
+@media(max-width:380px){#walletbar[data-mob]{width:104px}#walletstack{right:-16px}}
 #econToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;transition:.3s;z-index:9999;background:#222;color:#fff;border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.1rem;pointer-events:none}
 #econToast.on{opacity:1;transform:translate(-50%,0)}`;
 document.head.appendChild(st);
@@ -62,21 +65,31 @@ const gainHTML=(d,c,why)=>(d?`+${fmt(d)} ${icon('d',26)}`:'')+(d&&c?' ':'')+(c?`
 const mq=window.matchMedia?window.matchMedia('(max-width:900px)'):{matches:false};
 function bar(){
   const mob=mq.matches,h1=mob?document.querySelector('#hub>h1'):null;
-  const host=h1?null:document.querySelector('#accbar .acc-actions');
-  if(!h1&&!host){const old=document.getElementById('walletanchor');if(old&&!document.getElementById('walletbar'))old.remove();return null}
+  const acc=document.getElementById('accbar');
+  let an=document.getElementById('walletanchor'),stack=document.getElementById('walletstack');
+  const inAcc=acc&&acc.querySelector(':scope>.acc-actions');
+  const inStack=stack&&stack.querySelector(':scope>.acc-actions');
   let el=document.getElementById('walletbar');
-  if(!el){el=document.createElement('div');el.id='walletbar'}
-  let an=document.getElementById('walletanchor');
-  if(h1){ /* pod głównym napisem, po prawej, bez zajmowania miejsca w układzie */
+  if(h1){ /* tablet/telefon: pod głównym napisem, po prawej – portfel, pod nim przycisk osiągnięć; wszystko nad układem */
     if(!an){an=document.createElement('div');an.id='walletanchor'}
     if(h1.nextElementSibling!==an)h1.after(an);
-    if(el.parentNode!==an)an.appendChild(el);
+    if(!stack){stack=document.createElement('div');stack.id='walletstack'}
+    if(stack.parentNode!==an)an.appendChild(stack);
+    if(!el){el=document.createElement('div');el.id='walletbar'}
+    if(el.parentNode!==stack)stack.insertBefore(el,stack.firstChild);
     el.setAttribute('data-mob','');
-  }else{ /* komputer: pod przyciskiem osiągnięć */
-    if(el.parentNode!==host)host.appendChild(el);
-    el.removeAttribute('data-mob');
-    if(an)an.remove();
+    if(inAcc){if(inStack)inStack.remove();stack.appendChild(inAcc)} /* świeży przycisk z accBar() zastępuje stary */
+    else if(inStack&&!uid)inStack.remove();
+    return el;
   }
+  /* komputer: portfel pod przyciskiem osiągnięć w pasku konta */
+  if(inStack){if(inAcc)inStack.remove();else if(acc)acc.appendChild(inStack)}
+  const host=acc&&acc.querySelector(':scope>.acc-actions');
+  if(!host){if(an&&!el)an.remove();return null}
+  if(!el){el=document.createElement('div');el.id='walletbar'}
+  if(el.parentNode!==host)host.appendChild(el);
+  el.removeAttribute('data-mob');
+  if(an)an.remove();
   return el;
 }
 /* „Zalogowany: Nick” (i avatar) na górę, równo z przyciskiem Konto, a nie na środek wysokiej kolumny */
