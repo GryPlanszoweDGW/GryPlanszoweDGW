@@ -22,7 +22,7 @@
 })();
 
 
-const T=['Woda','Jezioro','Pustynia','Las','Góry','Nizina','Wybrzeże','Bagna'],TC=['#2d6a9f','#5aa9d6','#e0c36a','#2f7d3e','#8a8a8a','#9ccc65','#e6d9a2','#4f6339'],GL=['','','','♣','▲','','',''],COST=[9,9,1,2,2,1,1,3];
+const T=['Woda','Jezioro','Pustynia','Las','Góry','Nizina','Wybrzeże','Bagna'],TC=['#2d6a9f','#5aa9d6','#e0c36a','#2f7d3e','#8a8a8a','#9ccc65','#e6d9a2','#63805a'],GL=['','','','♣','▲','','',''],COST=[9,9,1,2,2,1,1,3];
 const N=[{n:'Polanie',c:'#d94f4f',b:'Wzrok +1',d:'Atak −1'},{n:'Wikingowie',c:'#4f7fd9',b:'Atak +1',d:'Obrona −1'},{n:'Rzymianie',c:'#a24fd9',b:'Dochód +1',d:'Atak −1'},{n:'Mongołowie',c:'#e08a2c',b:'Ruch 3',d:'Obrona −1'},{n:'Egipcjanie',c:'#e0457b',b:'Obrona +1',d:'Atak −1'},{n:'Inkowie',c:'#2fa59a',b:'Start z 2 osadnikami',d:'Obrona −1'}];
 const PAL=[['Czerwony','#d94f4f'],['Niebieski','#4f7fd9'],['Fiolet','#a24fd9'],['Pomarańczowy','#e08a2c'],['Różowy','#e0457b'],['Turkusowy','#2fa59a'],['Żółty','#d4b800'],['Brązowy','#8b5a2b'],['Biały','#eeeeee'],['Czarny','#333333']],N0=N.map(n=>n.c);
 function applyCols(list){N.forEach((n,i)=>n.c=N0[i]);list.forEach(p=>{if(p.ni>=0&&p.col)N[p.ni].c=p.col})}
@@ -1116,10 +1116,6 @@ function draw(V){
     cx.setLineDash([5,3]);cx.strokeStyle=col;cx.lineWidth=2.5;cx.stroke();cx.setLineDash([]);
     if(!foe){cx.beginPath();cx.arc(x,y+8,3,0,7);cx.fillStyle='#fff';cx.fill()}})}
   {const d=rvData();if(d.segs.length){const vis=[],dim=[],id=(x,y)=>[x,y];d.segs.forEach(s=>{const sn=(s.ia>=0&&seen[s.ia]=='1')||(s.ib>=0&&seen[s.ib]=='1');if(!sn)return;((s.ia>=0&&V[s.ia])||(s.ib>=0&&V[s.ib])?vis:dim).push(s)});riverStroke(cx,dim,id,1,.5);riverStroke(cx,vis,id,1,1)}}
-  /* rzeki leżą POD górami: wysokie szczyty (wystają ponad pole) rysujemy jeszcze raz na wierzchu rzeki */
-  if(window.gfxPeak&&S.hm&&rvData().segs.length){for(let r=0;r<S.h;r++)for(let q=0;q<S.w;q++){const i=r*S.w+q;if(S.hm[i]!='1'||seen[i]!='1')continue;const[x,y]=C(q,r);
-    gfxTile(4,q,r,x,y,pixelRatio);
-    if(!V[i]){cx.fillStyle='rgba(0,0,0,.55)';cx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);cx[k?'lineTo':'moveTo'](x+(R+.4)*Math.cos(a),y+(R+.4)*Math.sin(a))}cx.closePath();cx.fill()}}}
   // Budynki rysuje imperia-gfx.js
   (S.hs||[]).forEach(i=>{if(!V[i])return;const[x,y]=C(i%S.w,Math.floor(i/S.w)),ow=+S.own[i];gfxHouse(cx,x,y,ow?N[S.pl[ow-1].ni].c:'#9b9b9b',(S.hup||[]).includes(i))});
   (S.tw||[]).forEach(i=>{if(!V[i])return;const[x,y]=C(i%S.w,Math.floor(i/S.w)),ow=+S.own[i];gfxTower(cx,x,y,ow?N[S.pl[ow-1].ni].c:'#888')});

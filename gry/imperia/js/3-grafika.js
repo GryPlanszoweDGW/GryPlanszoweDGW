@@ -25,7 +25,7 @@ function gPal(ty, se){
     case 3: return [['#52a455', '#357f3f'], ['#459049', '#2c6c36'], ['#98863f', '#756230'], ['#e6eef1', '#c3d3da']][se];
     case 4: return se === 3 ? ['#d3dde2', '#a9b8bf'] : ['#8e9aa0', '#6b777d'];
     case 6: return ['#f3e6b6', '#dcc78a'];
-    case 7: return se === 3 ? ['#8fa3a4', '#6c8183'] : se === 2 ? ['#5d5a36', '#443f26'] : ['#56673a', '#3a4a2a'];
+    case 7: return se === 3 ? ['#a3b1a8', '#808f87'] : se === 2 ? ['#6f8456', '#566a42'] : ['#6e9060', '#52744a'];
     default: return [['#aedb74', '#8bc25a'], ['#a2d068', '#80b84e'], ['#cbb865', '#a8943f'], ['#f1f6f8', '#d5e3ea']][se];
   }
 }
@@ -199,28 +199,33 @@ function gArtCoast(g, rn, v, se){
   }
 }
 function gArtSwamp(g, rn, v, se){
-  var i, win = se === 3, wc = win ? '#7f9aa0' : '#2f6468';
-  /* ciemne błoto i mech – bagno ma być wyraźnie odróżnialne od łąk i lasów */
-  for (i = 0; i < 8; i++) gBlot(g, (rn() - .5) * 40, (rn() - .5) * 40, 8 + rn() * 9, i % 2 ? (win ? '210,225,225' : '98,130,62') : (win ? '110,130,135' : '40,30,16'), i % 2 ? .3 : .42);
-  /* rozlewiska: ciemne, mętne oczka wody z jasnym brzegiem */
-  for (i = 0; i < 4; i++){
-    var x = (rn() - .5) * 24, y = (rn() - .5) * 24, rx = 8 + rn() * 4, ry = 4.2 + rn() * 1.8;
-    gEll(g, x, y + .8, rx + 2.2, ry + 1.7, 'rgba(30,24,12,.5)');
+  var i, win = se === 3, wc = win ? '#8aa6ac' : '#3f6b70';
+  /* błoto, mech i trzcinowiska jako miękkie plamy */
+  for (i = 0; i < 7; i++) gBlot(g, (rn() - .5) * 38, (rn() - .5) * 38, 7 + rn() * 9, i % 2 ? (win ? '210,225,225' : '120,165,80') : (win ? '120,140,145' : '62,46,26'), i % 2 ? .22 : .26);
+  for (i = 0; i < 3; i++){
+    var x = (rn() - .5) * 22, y = (rn() - .5) * 22, rx = 7 + rn() * 3, ry = 3.6 + rn() * 1.5;
+    gEll(g, x, y + .8, rx + 1.8, ry + 1.4, 'rgba(40,35,20,.34)');
     var pg = g.createRadialGradient(x - 1, y - 1, 1, x, y, rx);
-    pg.addColorStop(0, win ? '#a9c3c8' : '#4f9a96'); pg.addColorStop(.6, wc); pg.addColorStop(1, win ? '#6a858b' : '#1f4548');
+    pg.addColorStop(0, win ? '#b5c9cd' : '#5f938c'); pg.addColorStop(.65, wc); pg.addColorStop(1, win ? '#7a949a' : '#2e5558');
     g.fillStyle = pg; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
-    gEll(g, x - 2, y - 1.2, rx * .5, ry * .3, 'rgba(255,255,255,.24)');
-    g.strokeStyle = 'rgba(200,235,215,.45)'; g.lineWidth = .9; g.beginPath(); g.ellipse(x + 1, y + .6, rx * .62, ry * .58, 0, 0, 7); g.stroke();
+    gEll(g, x - 2, y - 1.2, rx * .5, ry * .3, 'rgba(255,255,255,.2)');
+    g.strokeStyle = 'rgba(215,238,228,.32)'; g.lineWidth = .7; g.beginPath(); g.ellipse(x + 1, y + .6, rx * .58, ry * .55, 0, 0, 7); g.stroke();
   }
-  /* liście grzybieni */
-  for (i = 0; i < 4; i++){ var lx = (rn() - .5) * 24, ly = (rn() - .5) * 22; g.fillStyle = win ? '#bfcfc6' : '#6bb552'; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, 2.6, .4, 5.9); g.closePath(); g.fill(); if (!win) gEll(g, lx - .6, ly - .5, 1.1, .7, 'rgba(255,235,245,.85)'); }
-  /* trzciny i pałki */
-  for (i = 0; i < 5; i++) gReed(g, -15 + i * 7.5 + (rn() - .5) * 4, 11 + (rn() - .5) * 5);
-  /* martwe, powykręcane drzewo – charakterystyczny znak bagna */
-  var dx = (v % 2 ? -1 : 1) * 9;
-  g.strokeStyle = win ? '#7d8a8c' : '#3b2d1c'; g.lineWidth = 2.2; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(dx, 9); g.quadraticCurveTo(dx + 2, 0, dx - 1, -8); g.stroke();
-  g.lineWidth = 1.3; g.beginPath(); g.moveTo(dx, -1); g.lineTo(dx + 5, -6); g.moveTo(dx - .5, -5); g.lineTo(dx - 5, -9); g.stroke();
+  for (i = 0; i < 3; i++){ var lx = (rn() - .5) * 22, ly = (rn() - .5) * 20; g.fillStyle = win ? '#bfcfc6' : '#4f9a46'; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, 2.4, .4, 5.9); g.closePath(); g.fill(); if (!win) gEll(g, lx - .6, ly - .5, 1.1, .7, 'rgba(255,255,255,.25)'); }
+  for (i = 0; i < 3; i++) gReed(g, -12 + i * 11 + (rn() - .5) * 4, 11 + (rn() - .5) * 4);
+  if (v % 3 === 1){ g.fillStyle = '#5a4630'; g.fillRect(8, -10, 3, 8); g.fillStyle = '#6e5a40'; g.fillRect(7, -11, 5, 2.5); }
+}
+function gArtWater(g, rn, v, se, lake){
+  var i;
+  for (i = 0; i < 4; i++){ rn(); rn(); rn(); rn(); }   /* dawne ciemne plamy (koła) usunięte – zachowana sekwencja losowań */
+  g.lineCap = 'round'; g.lineWidth = 1.2;
+  for (i = 0; i < 6; i++){
+    var x = (rn() - .5) * 28, y = (rn() - .5) * 30, w = 4 + rn() * 5;
+    g.strokeStyle = i % 3 === 0 ? 'rgba(0,30,80,.25)' : (lake ? 'rgba(255,255,255,.42)' : 'rgba(200,235,255,.34)');
+    g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w / 2, y - 2.4, x, y); g.quadraticCurveTo(x + w / 2, y + 2.4, x + w, y); g.stroke();
+  }
+  g.fillStyle = 'rgba(255,255,255,.75)';
+  for (i = 0; i < 3; i++){ var sx = (rn() - .5) * 26, sy = (rn() - .5) * 26; g.fillRect(sx - 1.4, sy - .4, 2.8, .8); g.fillRect(sx - .4, sy - 1.4, .8, 2.8); }
   g.lineCap = 'butt';
 }
 
@@ -564,13 +569,19 @@ function fsSource(){
 '  float ea=smoothstep(-.5,1.,shore);',
 '  return vec4(col,ea);}',
 
+/* widoczność wygładzona między polami: woda poza zasięgiem wzroku ściemnia się płynnie, bez ostrej krawędzi heksów */
+'float visS(vec2 p,vec2 cr,float own){',
+'  float odd=mod(cr.y,2.);',
+'  float w0=1.-smoothstep(0.,1.,length(p-hexCenter(cr))/HW);float s=w0*own,ws=w0;',
+'  for(int k=0;k<6;k++){vec2 nc=cr+nbOff(k,odd);vec4 nt=tileAt(nc);float nb=nt.g>.5?nt.b:own;float wk=1.-smoothstep(0.,1.,length(p-hexCenter(nc))/HW);s+=wk*nb;ws+=wk;}',
+'  return s/ws;}',
 'void main(){',
 '  vec2 css=vec2(gl_FragCoord.x,uSize.y*uPx-gl_FragCoord.y)/uPx;',
 '  vec2 p=(css-uOrg)/uS;',
 '  vec3 P=vec3(0.);float A=0.;',
 '  vec2 cr=hexOf(p);vec4 t=tileAt(cr);',
 '  if(t.g>.5){',
-'    float ty=tyOf(t),dim=1.;',
+'    float ty=tyOf(t),dim=mix(.45,1.,visS(p,cr,t.b));',
 '    vec3 sc=vec3(.03,.07,.14);',
 /* cienie + cienie chmur */
 '    float sh=uS>.7?shadowAt(p)*.2*uShade:0.;',
