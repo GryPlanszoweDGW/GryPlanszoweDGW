@@ -32,7 +32,26 @@ st.textContent=`#walletbar{display:none;flex-direction:column;align-items:stretc
 #walletbar .wxch img{display:block}
 #walletbar .wnext{font-size:.9rem;opacity:.8;text-align:center}
 @keyframes wpulse{from{transform:scale(1)}to{transform:scale(1.05)}}
-@media(max-width:520px){#walletbar{min-width:160px}#walletbar .wchip{font-size:1.35rem}}
+/* tablet i telefon: pasek konta przestaje wisieć nad treścią (wchodzi w układ), portfel się zmniejsza */
+@media(max-width:900px){
+#accbar:has(#walletbar.on){position:static!important;align-self:flex-end;max-width:100%}
+#walletbar{min-width:170px}
+#walletbar .wchip{font-size:1.3rem;padding:5px 14px 5px 6px;gap:10px}
+#walletbar .wchip img{width:36px;height:36px}
+#walletbar .wclaim{padding:10px 14px}
+}
+@media(max-width:600px){
+#walletbar.on{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(82vw,250px);min-width:0}
+#walletbar .wchip{font-size:1.05rem;padding:4px 10px 4px 5px;gap:6px;min-width:0}
+#walletbar .wchip img{width:26px;height:26px}
+#walletbar .wchip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#walletbar .wxch,#walletbar .wclaim,#walletbar .wnext{grid-column:1/-1}
+#walletbar .wxch{font-size:.8rem;padding:6px 8px;gap:4px}
+#walletbar .wxch img{width:16px;height:16px}
+#walletbar .wclaim{font-size:.9rem;padding:9px 10px}
+#walletbar .wnext{font-size:.78rem}
+}
+@media(max-width:360px){#walletbar.on{width:min(86vw,220px)}#walletbar .wchip{font-size:.95rem}#walletbar .wchip img{width:22px;height:22px}}
 #econToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;transition:.3s;z-index:9999;background:#222;color:#fff;border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.1rem;pointer-events:none}
 #econToast.on{opacity:1;transform:translate(-50%,0)}`;
 document.head.appendChild(st);
