@@ -322,7 +322,7 @@ function accBar(){
   if(!accNet()){el.innerHTML='<span class="lgnote">Gość (konta po wgraniu na hosting)</span>';return}
   el.classList.toggle('acc-in',!!ACC.user);
   el.innerHTML=ACC.user
-    ?`<div class="acc-top">${accAvatarHTML(ACC.avatar,ACC.col,24,ACC.nick||ACC.user.displayName||ACC.user.email)}<span>Zalogowany: <b>${lgEsc(ACC.nick||ACC.user.displayName||ACC.user.email||'konto')}</b></span><button class="lgbtn" type="button" onclick="accOpen()">Konto</button></div><button class="ach-launch" id="achLaunch" type="button" aria-label="Osiągnięcia" title="Osiągnięcia"><img src="assets/achievements-icon.webp" alt="" aria-hidden="true" draggable="false"></button>`
+    ?`<div class="acc-top">${accAvatarHTML(ACC.avatar,ACC.col,24,ACC.nick||ACC.user.displayName||ACC.user.email)}<span>Zalogowany: <b>${lgEsc(ACC.nick||ACC.user.displayName||ACC.user.email||'konto')}</b></span><button class="lgbtn" type="button" onclick="accOpen()">Konto</button></div><div class="acc-actions"><button class="ach-launch" id="achLaunch" type="button" aria-label="Osiągnięcia" title="Osiągnięcia"><img src="assets/achievements-icon.webp" alt="" aria-hidden="true" draggable="false"></button></div>`
     :`<span class="lgnote">Gość</span><button class="lgbtn go" onclick="accOpen('login')">Zaloguj się</button><button class="lgbtn" onclick="accOpen('register')">Utwórz konto</button>`;
   const achBtn=document.getElementById('achLaunch');if(achBtn)achBtn.addEventListener('click',achOpen);
 }
