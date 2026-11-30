@@ -20,7 +20,9 @@ function logsList(){
   }).sort((a,b)=>b.ts-a.ts);
 }
 function logsFmt(text){
-  const F=x=>rtFmt(lgEsc(x));
+  const COL={red:'#ff5c5c',green:'#4cd964'};
+  const C=x=>x.replace(/\[(red|green)\]([\s\S]*?)\[\/\1\]/gi,(m,c,t)=>'<span style="color:'+COL[c.toLowerCase()]+'">'+t+'</span>');
+  const F=x=>rtFmt(C(lgEsc(x)));
   let h='',inUl=false;
   const close=()=>{if(inUl){h+='</ul>';inUl=false}};
   String(text).split('\n').forEach(l=>{
@@ -58,9 +60,34 @@ function logsEditId(id){
   LOGS.edit={id,date:p.date,title:p.title,text:p.text};LOGS.msg='';LOGS.ok='';logsRender();
 }
 function logsCancel(){LOGS.edit=null;LOGS.msg='';logsRender()}
+function logsColorBar(){
+  return '<div class="lgrow" style="margin:4px 0 8px;gap:6px"><button type="button" class="lgbtn" style="color:#ff5c5c;font-weight:800" onclick="logsColor(\'red\')">A Czerwony</button><button type="button" class="lgbtn" style="color:#4cd964;font-weight:800" onclick="logsColor(\'green\')">A Zielony</button><button type="button" class="lgbtn" onclick="logsColor(\'none\')">Bez koloru</button></div>';
+}
+/* Owija zaznaczenie w [red]…[/red] / [green]…[/green] (osobno każdą linię, z pominięciem „# ”, „- ”, „+ ”). 'none' zdejmuje kolory. */
+function logsColor(c){
+  const ta=document.getElementById('logta');if(!ta||!LOGS.edit)return;
+  const a=ta.selectionStart,b=ta.selectionEnd,v=ta.value,strip=t=>t.replace(/\[\/?(?:red|green)\]/gi,'');
+  let out,from=a,to=b;
+  if(c==='none'){
+    out=strip(v.slice(a,b));
+    if(a===b){ta.value=strip(v);LOGS.edit.text=ta.value;ta.focus();return}
+  }else if(a===b){
+    out='['+c+'][/'+c+']';from=to=a+c.length+2;
+    ta.value=v.slice(0,a)+out+v.slice(b);LOGS.edit.text=ta.value;ta.focus();ta.setSelectionRange(from,to);return;
+  }else{
+    out=strip(v.slice(a,b)).split('\n').map(l=>{
+      const m=l.match(/^(\s*(?:#\s+|[-•+]\s+)?)([\s\S]*)$/);
+      if(!m[2].trim())return l;
+      const tail=m[2].match(/\s*$/)[0];
+      return m[1]+'['+c+']'+m[2].slice(0,m[2].length-tail.length)+'[/'+c+']'+tail;
+    }).join('\n');
+  }
+  ta.value=v.slice(0,a)+out+v.slice(b);LOGS.edit.text=ta.value;
+  ta.focus();ta.setSelectionRange(a,a+out.length);
+}
 function logsEditorHtml(){
   const e=LOGS.edit;
-  return `<div class="lged"><label for="logdate">Data (wpisz ręcznie)</label><input id="logdate" maxlength="40" value="${lgEsc(e.date)}" placeholder="np. czw., 8 października" oninput="LOGS.edit.date=this.value"><label for="logtitle">Tytuł</label><input id="logtitle" maxlength="100" value="${lgEsc(e.title)}" placeholder="np. Aktualizacja 1.2" oninput="LOGS.edit.title=this.value"><label for="logta">Treść</label>${rtBar('logta')}<textarea id="logta" maxlength="5000" placeholder="# Nagłówek&#10;- punkt pierwszy&#10;- punkt drugi&#10;&#10;Zwykły akapit…" oninput="LOGS.edit.text=this.value">${lgEsc(e.text)}</textarea><p class="lgnote">Linia zaczynająca się od „# ” to nagłówek, pozycje z numerem lub „- ” pod nagłówkiem „Małe zmiany” to 1 pkt, pod „Duże zmiany” 3 pkt (linia od „+ ” to zawsze duża). Zaznacz tekst i użyj B (pogrubienie) lub listy „Rozmiar”.</p><div class="lgrow lgsave"><button class="lgbtn go" onclick="logsSave()"${LOGS.busy?' disabled':''}>${e.id?'Zapisz zmiany':'Opublikuj'}</button><button class="lgbtn" onclick="logsCancel()">Anuluj</button></div></div>`;
+  return `<div class="lged"><label for="logdate">Data (wpisz ręcznie)</label><input id="logdate" maxlength="40" value="${lgEsc(e.date)}" placeholder="np. czw., 8 października" oninput="LOGS.edit.date=this.value"><label for="logtitle">Tytuł</label><input id="logtitle" maxlength="100" value="${lgEsc(e.title)}" placeholder="np. Aktualizacja 1.2" oninput="LOGS.edit.title=this.value"><label for="logta">Treść</label>${rtBar('logta')}${logsColorBar()}<textarea id="logta" maxlength="5000" placeholder="# Nagłówek&#10;- punkt pierwszy&#10;- punkt drugi&#10;&#10;Zwykły akapit…" oninput="LOGS.edit.text=this.value">${lgEsc(e.text)}</textarea><p class="lgnote">Linia zaczynająca się od „# ” to nagłówek, pozycje z numerem lub „- ” pod nagłówkiem „Małe zmiany” to 1 pkt, pod „Duże zmiany” 3 pkt (linia od „+ ” to zawsze duża). Zaznacz tekst i użyj B (pogrubienie) lub listy „Rozmiar”. Kolor: zaznacz tekst i kliknij „Czerwony” lub „Zielony”.</p><div class="lgrow lgsave"><button class="lgbtn go" onclick="logsSave()"${LOGS.busy?' disabled':''}>${e.id?'Zapisz zmiany':'Opublikuj'}</button><button class="lgbtn" onclick="logsCancel()">Anuluj</button></div></div>`;
 }
 function logsRender(){
   const d=document.getElementById('msgpop');if(!d)return;
