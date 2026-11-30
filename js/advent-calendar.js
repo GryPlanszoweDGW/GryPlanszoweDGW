@@ -49,7 +49,9 @@ body:has(#adventPop) .winter-hidden-gift{display:none!important}
 @keyframes advPop{from{transform:translateY(18px) scale(.94);opacity:0}}
 .adv-box::before{content:"";display:block;height:16px;margin:-22px -18px 12px;background:radial-gradient(circle at 10px 8px,#ff3c56 5px,transparent 6px),radial-gradient(circle at 35px 8px,#ffd65a 5px,transparent 6px),radial-gradient(circle at 60px 8px,#58e7a1 5px,transparent 6px),radial-gradient(circle at 85px 8px,#64baff 5px,transparent 6px);background-size:100px 16px;background-repeat:repeat-x;animation:advBlink 1.8s ease-in-out infinite alternate}
 @keyframes advBlink{from{opacity:.55}}
-.adv-x{position:absolute;top:26px;right:12px;width:38px;height:38px;border-radius:50%;border:2px solid #ffffff44;background:#ffffff14;color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;line-height:1}
+.adv-x{position:absolute;top:26px;right:12px;width:38px;height:38px;box-sizing:border-box;display:grid;place-items:center;padding:0;margin:0;border-radius:50%;border:2px solid #ffffff44;background:#ffffff14;color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;line-height:1;box-shadow:none}
+.adv-x svg{display:block;width:16px;height:16px;pointer-events:none}
+.adv-x:hover,.adv-x:active{transform:none;box-shadow:none}
 .adv-x:hover{background:#ffffff2e}
 .adv-head{text-align:center;padding:0 40px}
 .adv-head h2{margin:0;font-family:'Bowlby One',Fredoka,system-ui,sans-serif;font-weight:400;font-size:clamp(1.25rem,5vw,1.75rem);letter-spacing:.02em;color:#ffe184;text-shadow:0 3px 0 #0008}
@@ -267,7 +269,7 @@ body:has(#adventPop) .winter-hidden-gift{display:none!important}
     if (pop) return;
     pop = el('div', 'adv-pop'); pop.id = 'adventPop';
     pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', 'Kalendarz adwentowy');
-    pop.innerHTML = '<div class="adv-box"><button type="button" class="adv-x" aria-label="Zamknij">✕</button>'
+    pop.innerHTML = '<div class="adv-box"><button type="button" class="adv-x" aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>'
       + '<div class="adv-head"><h2>🎄 Kalendarz adwentowy</h2><p class="adv-sub">Codziennie nowe okienko – darmowe pączki <img src="' + DONUT_IMG + '" alt="" onerror="this.replaceWith(document.createTextNode(\'🍩\'))"> – a w kilku okienkach czekają monety DGW <img src="' + COIN_IMG + '" alt="" onerror="this.replaceWith(document.createTextNode(\'🪙\'))">!</p></div>'
       + '<div class="adv-stats"><span class="adv-chip" id="advCount"></span><span class="adv-chip" id="advSum"></span><span class="adv-chip" id="advCoin" hidden></span></div>'
       + '<div class="adv-bar"><i></i></div><p class="adv-say" aria-live="polite"></p><div class="adv-grid"></div>'
