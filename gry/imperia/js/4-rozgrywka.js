@@ -755,7 +755,9 @@ window.start = function(){
      (jednostkę = 100 żołnierzy). Flota pojawia się na początku Twojej następnej tury na wodzie obok miasta.
    - Załadunek: zaznacz oddział na brzegu i kliknij sąsiednie pole wody z Twoją flotą.
    - Rejs: zaznacz flotę i klikaj sąsiednie pola wody. Wysadzenie: kliknij sąsiedni brzeg.
-   - Statki nie walczą i nie można lądować na polu zajętym przez wroga (wysadź armię obok i atakuj z lądu).
+   - Statki nie walczą, ale armia z pokładu może DESANTEM zaatakować pole z wrogimi wojskami: zaznacz flotę
+     i kliknij sąsiedni brzeg z wrogiem (oddział na pokładzie musi mieć ruch). Atak z wody: napastnicy −1 do
+     ataku, obrońcy +1 do obrony; zwycięzcy lądują na zdobytym polu, a przy przegranej/wycofaniu zostają na statkach.
    - Flota kosztuje utrzymanie (2 złota/turę). Zdobyte miasto z portem zachowuje port.
    Dane w stanie gry: miasto.port = 1, jednostka {k:'F'}, załadowany oddział ma pole emb = id floty.
    ========================================================== */
@@ -929,8 +931,19 @@ function fleetGo(f, q, r){
   }
   var carriers = stack.filter(function(x){ return cargoOf(x).length; });
   if (!carriers.length){ msg = 'Flota nie wiezie armii. Aby załadować: zaznacz oddział na brzegu i kliknij pole z flotą.'; render(); return true; }
-  if (S.units.some(function(x){ return x.o !== mi && x.q === q && x.r === r; }) || S.cities.some(function(c){ return c.o !== mi && c.q === q && c.r === r; })){
-    msg = 'Nie można lądować na polu zajętym przez wroga – wysadź armię obok i zaatakuj z lądu.'; render(); return true; }
+  var foes = S.units.filter(function(x){ return x.o !== mi && x.q === q && x.r === r; });
+  if (foes.length){
+    /* DESANT: atak prosto ze statków na wrogie pole (obrońcy +1 do obrony, napastnicy −1 do ataku) */
+    var landers = [];
+    carriers.forEach(function(x){ cargoOf(x).forEach(function(u){ if (MIL(u.k) && u.mp > 0) landers.push(u); }); });
+    if (!landers.length){ msg = 'Desant: oddziały na pokładzie nie mają już ruchu (po wejściu na statek trzeba poczekać do następnej tury) albo nie są bojowe.'; render(); return true; }
+    if (S.bt || (typeof FZ !== 'undefined' && FZ) || typeof beginBattle !== 'function'){ render(); return true; }
+    if (S.pl[mi].seen[r * S.w + q] != '1'){ msg = 'Nie widzisz tego pola – nie możesz tam przeprowadzić desantu.'; render(); return true; }
+    try { atkFx(landers[0], {q: q, r: r}, true, true); } catch (e) {}
+    grpN = 0; beginBattle(landers, foes, q, r); return true;
+  }
+  if (S.cities.some(function(c){ return c.o !== mi && c.q === q && c.r === r; })){
+    msg = 'Nie można lądować w pustym wrogim mieście – wysadź armię obok. (Jeśli w mieście stoją wojska, możesz zaatakować je desantem.)'; render(); return true; }
   var first = null;
   carriers.forEach(function(x){
     var u = cargoOf(x)[0]; delete u.emb; u.q = q; u.r = r; u.mp = 0;
@@ -941,6 +954,30 @@ function fleetGo(f, q, r){
   msg = carriers.length > 1 ? 'Wylądowało razem ' + carriers.length + ' armii (tracą resztę ruchu w tej turze).' : 'Armia wylądowała (traci resztę ruchu w tej turze).';
   chk(); save(); render(); return true;
 }
+/* desant: kara jak za przeprawę przez rzekę + po wygranej zwycięzcy schodzą ze statków na zdobyte pole */
+var _initB = window.initBattle;
+if (typeof _initB === 'function') window.initBattle = function(atkP, A0, D0, q, r){
+  var Bt = _initB.apply(this, arguments);
+  try {
+    var ids = {}, n = 0; (A0 || []).forEach(function(a){ if (a.emb){ ids[a.id] = 1; n++; } });
+    if (n){
+      Bt.amph = 1; Bt.defB = Math.max(Bt.defB || 0, 1); Bt.rvx = true;
+      Bt.units.forEach(function(u){ if (u.side === 0 && ids[u.gid]) u.rv = true; });
+      blog(Bt, '⚓ Desant z morza! Napastnicy −1 do ataku, obrońcy +1 do obrony.', 'win');
+    }
+  } catch (e) { if (window.console) console.warn('Imperia desant init:', e); }
+  return Bt;
+};
+var _finB = window.finishBattle;
+if (typeof _finB === 'function') window.finishBattle = function(){
+  var B = (typeof FZ !== 'undefined' && FZ) ? FZ.battle : null, ids = (B && B.amph && B.atkIds) ? B.atkIds.slice() : null, bq = B && B.q, br = B && B.r;
+  var r = _finB.apply(this, arguments);
+  try {
+    if (ids) S.units.forEach(function(x){ if (x.emb && ids.indexOf(x.id) >= 0 && x.q === bq && x.r === br) delete x.emb; });
+    if (ids) save();
+  } catch (e) {}
+  return r;
+};
 function boardTo(u, fleets, q, r){
   if (u.mp <= 0){ msg = 'Ten oddział nie ma już ruchu – załadunek wymaga punktu ruchu.'; render(); return true; }
   /* cała grupa z tego pola wsiada naraz (tyle, ile ustawiono suwakiem „Ile jednostek ruszyć?”) – każdy oddział na osobną flotę */
