@@ -660,7 +660,7 @@ function initGL(){
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.clearColor(0, 0, 0, 0);
   cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); FX.fail = true; cv.style.display = 'none'; });
-  (document.getElementById('pan') || document.body).appendChild(cv);
+  document.body.appendChild(cv);
   FX.cv = cv; FX.gl = gl; FX.pg = pg;
 }
 
@@ -914,13 +914,16 @@ function frame(ts){
   var cv = FX.cv, gl = FX.gl;
   /* nakładka leży W planszy (#pan) i przewija się razem z mapą natywnie – woda nie spóźnia się za palcem.
      Jest większa od widoku (zapas z każdej strony) i przesuwana dopiero, gdy widok zbliży się do jej krawędzi. */
-  var panEl = document.getElementById('pan'), inPan = panEl && cv.parentNode === panEl, wv, hv, bxL = rc.left, bxT = rc.top;
+  /* tylko ekran dotykowy: nakładka w #pan (natywne przewijanie). Komputer: stała nakładka na całym widoku, pełna rozdzielczość. */
+  var panEl = document.getElementById('pan'), touch = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), wantPar = (touch && panEl) ? panEl : document.body;
+  if (cv.parentNode !== wantPar){ wantPar.appendChild(cv); cv.__bx = ''; FX.box = null; }
+  var inPan = wantPar === panEl, wv, hv, bxL = rc.left, bxT = rc.top;
   if (inPan){
     var pr0 = frameRect(panEl), pW = pr0.width, pH = pr0.height, vx = rc.left - pr0.left, vy = rc.top - pr0.top, vw = rc.width, vh = rc.height;
     var BX = FX.box, m2x = vw * .12, m2y = vh * .12, okb = BX && BX.pw === pW && BX.ph === pH && BX.vw === vw && BX.vh === vh &&
       BX.x <= Math.max(0, vx - m2x) && BX.y <= Math.max(0, vy - m2y) && BX.x + BX.w >= Math.min(pW, vx + vw + m2x) && BX.y + BX.h >= Math.min(pH, vy + vh + m2y);
     if (!okb){
-      var mgx = vw * .3, mgy = vh * .3, x0 = Math.max(0, vx - mgx), y0 = Math.max(0, vy - mgy), x1 = Math.min(pW, vx + vw + mgx), y1 = Math.min(pH, vy + vh + mgy);
+      var mgx = vw * .22, mgy = vh * .22, x0 = Math.max(0, vx - mgx), y0 = Math.max(0, vy - mgy), x1 = Math.min(pW, vx + vw + mgx), y1 = Math.min(pH, vy + vh + mgy);
       BX = FX.box = {x: Math.round(x0), y: Math.round(y0), w: Math.max(2, Math.round(x1 - x0)), h: Math.max(2, Math.round(y1 - y0)), pw: pW, ph: pH, vw: vw, vh: vh};
     }
     wv = BX.w; hv = BX.h; bxL = pr0.left + BX.x; bxT = pr0.top + BX.y;

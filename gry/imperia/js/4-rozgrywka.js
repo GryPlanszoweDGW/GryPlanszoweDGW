@@ -725,9 +725,10 @@ window.deployClick = function(px, py){
 var opts = document.querySelector('#ilLocalPane .il-opts');
 if (opts && !document.getElementById('lcInf')){
   var lb = document.createElement('label');
-  lb.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0;cursor:pointer;font-weight:600';
-  lb.innerHTML = '<input type="checkbox" id="lcInf" style="width:18px;height:18px"><span>♾️ Nieskończone złoto</span>';
-  opts.insertAdjacentElement('afterend', lb);
+  lb.style.cssText = 'display:flex;align-items:center;gap:10px;margin:0;cursor:pointer;font-weight:600';
+  lb.innerHTML = '<input type="checkbox" id="lcInf" style="width:20px;height:20px;margin:0;flex:none"><span>♾️ Nieskończone złoto</span>';
+  var tg = document.getElementById('ilToggles');
+  if (tg) tg.insertBefore(lb, tg.firstChild); else opts.insertAdjacentElement('afterend', lb);
 }
 var origStart = window.start;
 if (typeof origStart !== 'function') return;

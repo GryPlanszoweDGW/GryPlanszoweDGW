@@ -1114,12 +1114,7 @@ function frame(ts){
           g.beginPath(); g.ellipse(o.x + (o.h - .5) * R, o.y + (.5 - o.h) * R * .6, 1 + f2 * 5, .5 + f2 * 2.4, 0, 0, 7); g.stroke();
         }
       } else if (key === 'fog'){
-        g.fillStyle = 'rgba(240,243,246,.11)';
-        for (i = 0; i < vis.length; i++){
-          o = vis[i]; if (o.h > .34 * dens) continue;
-          var dx = ((t * 6 * (.5 + o.h) + o.h * 200) % (R * 4)) - R * 2;
-          g.beginPath(); g.ellipse(o.x + dx * .5, o.y + (o.h - .17) * R, R * 1.6, R * .7, 0, 0, 7); g.fill();
-        }
+        /* dawne jasne „koła” mgły usunięte – mgłę oddaje shader */
       } else if (key === 'heat'){
         g.fillStyle = '#fff';
         for (i = 0; i < vis.length; i++){
