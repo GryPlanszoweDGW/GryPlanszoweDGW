@@ -203,7 +203,7 @@ requestAnimationFrame(frame);
 /* ==========================================================
    Imperia – więcej wody na mapie (nie zmienia imperia-lib1.js)
    Generator jest TEN SAM co w oryginale (poszarpane lądy z wygładzonego szumu, te same typy terenu),
-   tylko poziom morza jest wyższy: wody jest ok. WATER (domyślnie 35%) zamiast ok. 20%.
+   tylko poziom morza jest wyższy: wody jest ok. WATER (domyślnie 20%).
    Przez to lądy rozpadają się na kilka kontynentów i wiele wysp (jak na realnej mapie),
    a porty i statki mają sens. Proporcje terenu na lądzie (góry, pustynie, lasy, bagna) zostają jak były.
    Pozycje startowe: tylko na większych lądach (nie na maleńkich wyspach), reszta jak w oryginale.
@@ -213,12 +213,15 @@ requestAnimationFrame(frame);
 (function(){
 'use strict';
 if (typeof window.genMap !== 'function') return;
-var WATER = .35, oStarts = window.starts;
+var WATER = .20, oStarts = window.starts;
 
 window.genMap = function(w, h){
   var wt = Math.max(.15, Math.min(.6, +window.IMAP_WATER || WATER)), sc = (1 - wt) / .8;   /* sc: przeskalowanie wysokości lądu */
   var g = function(){ return rk(smooth(Array.from({length: w * h}, Math.random), w, h, 3)); };
-  var e = g(), m = g();
+  /* kontynenty: mocno wygładzony szum daje kilka dużych lądów, drobny szum poszarpuje brzegi */
+  var big = smooth(Array.from({length: w * h}, Math.random), w, h, 9), det = smooth(Array.from({length: w * h}, Math.random), w, h, 2);
+  var bigR = rk(big), detR = rk(det);
+  var e = rk(bigR.map(function(v, i){ return v * .8 + detR[i] * .2; })), m = g();
   var t = e.map(function(v, i){
     if (v < wt) return 0;
     var le = (v - wt) / (1 - wt);                                 /* 0..1 po lądzie (oryg.: (v-.2)/.8) */
@@ -349,7 +352,7 @@ var SHIPS = {
   5: {src: 'img/statki/inkowie.webp',     w: 36}       /* Inkowie  (w = szerokość na mapie w px; heks ma ~38) */
 };
 
-var imgs = {}, stt = {}, redrawPending = false;
+var imgs = {}, stt = {};
 function load(ni){
   var d = SHIPS[ni]; if (!d) return null;
   var e = imgs[ni];
@@ -377,56 +380,56 @@ function face(u){
   return u.face === -1 ? -1 : 1;
 }
 
-/* fale od rufy: kilwater w kształcie litery V, rozchodzące się łuki, piana za rufą i bryzgi przy dziobie; I = siła 0..1 */
-function wake(g, w, h, I, mv){
-  var t = Date.now() / 1000, y0 = h * .33, sx = -w * .44, bx = w * .47, k, p, j, sp = mv ? 1 : .55;
-  g.save(); g.lineCap = 'round';
-  /* piana tuż za rufą */
-  var fr = g.createRadialGradient(sx - 2, y0 + 1, 0, sx - 2, y0 + 1, w * .32);
-  fr.addColorStop(0, 'rgba(245,252,255,' + (.5 * I).toFixed(3) + ')'); fr.addColorStop(1, 'rgba(245,252,255,0)');
-  g.fillStyle = fr; g.beginPath(); g.ellipse(sx - 2, y0 + 1, w * .32, 5, 0, 0, 7); g.fill();
-  /* kilwater V – dwie smugi rozchodzące się za statkiem */
-  for (j = -1; j <= 1; j += 2){
-    var L = w * (1.05 + .12 * Math.sin(t * 2.5 + j)) * I, ex = sx - L, ey = y0 + 1 + j * L * .26;
-    var gr = g.createLinearGradient(sx, 0, ex, 0);
-    gr.addColorStop(0, 'rgba(245,252,255,' + (.85 * I).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(245,252,255,0)');
-    g.strokeStyle = gr; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(sx, y0 + 1);
-    g.quadraticCurveTo(sx - L * .5, y0 + 1 + j * L * .1 + Math.sin(t * 5 + j) * .8, ex, ey); g.stroke();
-    g.lineWidth = .8; g.globalAlpha = .6;
-    g.beginPath(); g.moveTo(sx, y0 + 1 + j * 1.4);
-    g.quadraticCurveTo(sx - L * .45, y0 + 1 + j * L * .16, ex * .86 + sx * .14, ey * .9 + y0 * .1); g.stroke(); g.globalAlpha = 1;
-  }
-  /* rozchodzące się łuki fal */
-  for (k = 0; k < 5; k++){
-    p = (t * 1.0 * sp + k / 5) % 1;
-    var x = sx - p * w * 1.0, rx = 1.5 + p * 5.5, ry = 1.4 + p * 4.2, a = (1 - p) * .65 * I;
-    g.strokeStyle = 'rgba(235,250,255,' + a.toFixed(3) + ')'; g.lineWidth = 1.2 - p * .6;
-    g.beginPath(); g.ellipse(x, y0 + 1, rx, ry, 0, -1.9, 1.9); g.stroke();
-  }
-  /* bąbelki piany dryfujące w tyle */
-  for (k = 0; k < 8; k++){
-    p = (t * .8 * sp + k * .13) % 1;
-    g.fillStyle = 'rgba(255,255,255,' + ((1 - p) * .65 * I).toFixed(3) + ')';
-    g.beginPath(); g.arc(sx - p * w * .9, y0 + 1 + Math.sin(k * 5.3 + t * 2) * (1.5 + p * 4), .7 + (1 - p) * .7, 0, 7); g.fill();
-  }
-  /* fala dziobowa + bryzgi */
-  g.strokeStyle = 'rgba(240,252,255,' + (.7 * I).toFixed(3) + ')'; g.lineWidth = 1.1;
-  g.beginPath(); g.ellipse(bx, y0 + 1, 2.8 + Math.sin(t * 7) * .6, 1.7, 0, 1.1, 5.2); g.stroke();
-  if (mv){
-    for (k = 0; k < 5; k++){
-      p = (t * 2.4 + k * .2) % 1;
-      g.fillStyle = 'rgba(255,255,255,' + ((1 - p) * .85).toFixed(3) + ')';
-      g.beginPath(); g.arc(bx + 1 + p * 5, y0 - 1 - Math.sin(p * 3.14) * 5, .9 * (1 - p * .5), 0, 7); g.fill();
+/* Kilwater zostaje na wodzie w miejscach przepłynięcia, zamiast przesuwać się razem ze statkiem. */
+function wake(g, w, h, u, e, now, moving){
+  if (!u || !e) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){ e.trail = []; return; }
+  var life = 1900, pos = unitPos(u), trail = e.trail || (e.trail = []);
+  e.trail = trail = trail.filter(function(p){ return now - p.time < life; });
+  var motion = typeof motions !== 'undefined' && motions.find(function(m){ return m.id === u.id; });
+  if (moving && motion){
+    var a = motion.fromPos || C(motion.from.q, motion.from.r), b = C(motion.to.q, motion.to.r);
+    var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    var nx = dx / len, ny = dy / len;
+    if (e.trip !== motion.start){
+      e.trip = motion.start;
+      trail.push({x:a[0] - u.face * w * .4, y:a[1] + h * .33, time:now, nx:nx, ny:ny});
     }
+    var sx = pos[0] - u.face * w * .4, sy = pos[1] + h * .33, last = trail[trail.length - 1];
+    if (!last || (now - last.time > 24 && Math.hypot(sx - last.x, sy - last.y) > .35)){
+      trail.push({x:sx, y:sy, time:now, nx:nx, ny:ny});
+    }
+  }
+  if (!trail.length) return;
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (var i = 1; i < trail.length; i++){
+    var p = trail[i - 1], q = trail[i], age = Math.max(0, (now - q.time) / life);
+    var fade = Math.pow(1 - age, 1.6), spread = 1.3 + age * 9;
+    /* Miękki jasnoturkusowy pas i dwie rozszerzające się linie piany. */
+    g.strokeStyle = 'rgba(173,235,236,' + (.19 * fade).toFixed(3) + ')';
+    g.lineWidth = 3 + age * 8;
+    g.beginPath(); g.moveTo(p.x-pos[0], p.y-pos[1]); g.lineTo(q.x-pos[0], q.y-pos[1]); g.stroke();
+    for (var side = -1; side <= 1; side += 2){
+      var pa = Math.max(0, (now - p.time) / life), ps = 1.3 + pa * 9;
+      var ripple = Math.sin(q.time * .019 + age * 5) * .55;
+      g.strokeStyle = 'rgba(238,253,250,' + (.68 * fade).toFixed(3) + ')'; g.lineWidth = 1.25 - age * .55;
+      g.beginPath();
+      g.moveTo(p.x-pos[0]-p.ny*ps*side, p.y-pos[1]+p.nx*ps*side);
+      g.lineTo(q.x-pos[0]-q.ny*(spread+ripple)*side, q.y-pos[1]+q.nx*(spread+ripple)*side); g.stroke();
+    }
+    if (i % 3 === 0){
+      var drift = Math.sin(q.time * .031) * (1 + age * 4);
+      g.fillStyle = 'rgba(247,255,252,' + (.55 * fade).toFixed(3) + ')';
+      g.beginPath(); g.ellipse(q.x-pos[0]-q.ny*drift, q.y-pos[1]+q.nx*drift, .6+age*.7, .45+age*.5, 0, 0, 7); g.fill();
+    }
+  }
+  if (moving){
+    /* Niewielka fala dziobowa, bez przesadnych iskier i bryzgów. */
+    g.strokeStyle = 'rgba(238,253,250,.65)'; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(u.face*w*.45, h*.33, 2.5, 1.6, 0, u.face===1?1.1:-2, u.face===1?5.2:2); g.stroke();
   }
   g.restore();
 }
-function scheduleRedraw(){
-  if (redrawPending) return; redrawPending = true;
-  requestAnimationFrame(function(){ redrawPending = false; try { if (S && S.pl) draw(vision(meIdx())); } catch (x) {} });
-}
-
 /* zwraca true, jeśli narysował flotę obrazkiem */
 function fleet(g, x, y, col, selected, ni, cargoKind, u){
   var d = SHIPS[ni]; if (!d) return false;
@@ -435,20 +438,20 @@ function fleet(g, x, y, col, selected, ni, cargoKind, u){
   g.save(); g.translate(x, y);
   var gl = g.createRadialGradient(0, 0, 2, 0, 0, 26); gl.addColorStop(0, col + '55'); gl.addColorStop(1, col + '00');
   g.fillStyle = gl; g.beginPath(); g.arc(0, 0, 26, 0, 7); g.fill();
-  if (selected){ g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(0, 5, 25, 15, 0, 0, 7); g.stroke(); }
+  if (selected){ g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(0, 5, 16, 10, 0, 0, 7); g.stroke(); }
   g.fillStyle = 'rgba(10,30,50,.28)'; g.beginPath(); g.ellipse(0, h * .38, w * .46, 4.2, 0, 0, 7); g.fill();   /* cień na wodzie */
-  var bob = Math.sin(Date.now() / 700 + (u ? u.id * 1.7 : 0)) * .8;                                          /* lekkie kołysanie */
+  var e = u && stt[u.id], now = performance.now(), mv = false;
+  try { mv = !!(u && typeof motions !== 'undefined' && motions.some(function(m){ return m.id === u.id && now-m.start<m.duration; })); } catch (x) {}
+  /* Ślad rysujemy przed kołysaniem i odbiciem obrazka: pozostaje nieruchomy na mapie. */
+  wake(g, w, h, u, e, now, mv);
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var bob = reduced ? 0 : Math.sin(now / 700 + (u ? String(u.id).length * 1.7 : 0)) * .65;
   g.translate(0, bob);
   g.scale(f, 1);
-  var e = u && stt[u.id], now = performance.now(), mv = false;
-  try { mv = !!(u && typeof motions !== 'undefined' && motions.some(function(m){ return m.id === u.id; })); } catch (x) {}
-  if (e && mv) e.mv = now;
-  var age = e && e.mv ? now - e.mv : 1e9, I = mv ? 1 : Math.max(0, Math.min(1, 1 - (age - 150) / 1250));
-  if (I > 0){ wake(g, w, h, I, mv); scheduleRedraw(); }
   /* kołysanie na falach: przechył + przechył dziobu przy płynięciu */
-  var tt2 = Date.now() / 1000 + (u ? u.id * 1.7 : 0);
-  g.translate(0, h * .3); g.rotate(Math.sin(tt2 * 2.2) * .022 + (mv ? Math.sin(tt2 * 4.6) * .03 - .035 : 0)); g.translate(0, -h * .3);
-  g.translate(0, mv ? Math.sin(tt2 * 4.6) * 1.2 : 0);
+  var tt2 = now / 1000 + (u ? String(u.id).length * 1.7 : 0);
+  g.translate(0, h * .3); g.rotate(reduced ? 0 : Math.sin(tt2 * 2.2) * .016 + (mv ? Math.sin(tt2 * 4.6) * .022 - .02 : 0)); g.translate(0, -h * .3);
+  g.translate(0, !reduced && mv ? Math.sin(tt2 * 4.6) * .75 : 0);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(img, -w / 2, -h * .62, w, h);
   g.restore();
@@ -474,8 +477,8 @@ if (typeof _up === 'function') window.unitPos = function(u){
     if (hasImg(u)){
       var m = motions.find(function(x){ return x.id === u.id; });
       if (m){
-        var t = Math.min(1, (performance.now() - m.start) / m.duration); t = t * t * (3 - 2 * t);
-        var a = C(m.from.q, m.from.r), b = C(m.to.q, m.to.r);
+        var t = Math.max(0, Math.min(1, (performance.now() - m.start) / m.duration)); t = t * t * (3 - 2 * t);
+        var a = m.fromPos || C(m.from.q, m.from.r), b = C(m.to.q, m.to.r);
         return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       }
     }
@@ -1305,10 +1308,10 @@ if (typeof _drawArmy === 'function'){
         var g = cx;
         var glow = g.createRadialGradient(x, y, 2, x, y, 22); glow.addColorStop(0, col + '66'); glow.addColorStop(1, col + '00');
         g.fillStyle = glow; g.beginPath(); g.arc(x, y, 22, 0, 7); g.fill();
-        if (selected){ g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(x, y + 4, 19, 12.5, 0, 0, 7); g.stroke(); }
+        if (selected){ g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(x, y + 4, 13, 8.5, 0, 0, 7); g.stroke(); }
         var maxW = (typeof FZ !== 'undefined' && FZ) ? 28 : 38, maxH = (typeof FZ !== 'undefined' && FZ) ? 18 : 24;
         var fit = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight), w = im.naturalWidth * fit, h = im.naturalHeight * fit;
-        g.drawImage(im, x - w / 2, y - h + 5, w, h);
+        sprFrac(im, x - w / 2, y - h + 5, w, h, (nf || frac == null || frac >= .999) ? 1 : Math.max(1, Math.min(12, Math.ceil(12 * frac))) / 12);
         return;
       }
     }

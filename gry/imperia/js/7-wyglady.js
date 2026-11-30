@@ -457,7 +457,6 @@ window.gfxCastle = function(g, x, y, col, lv, sel){
   gEll(g, 0, 10, 21, 5.8, 'rgba(0,0,0,.38)');
   gEll(g, 0, 9.5, 19, 4.4, 'rgba(140,115,75,.5)');
   var tips = CASTLE[n](g, col, lv) || [];
-  if (lv >= 2){ g.strokeStyle = '#e8c35a'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, 9.8, 20.5, 5.2, 0, 0, 7); g.stroke(); }
   if (lv >= 3) tips.forEach(function(t){
     L(g, [[t[0], t[1], t[0], t[1] - 7]], '#4a3a2a', .9);
     P(g, [[t[0], t[1] - 7], [t[0] + 5, t[1] - 5.6], [t[0], t[1] - 4.2]], col);
@@ -644,16 +643,18 @@ window.subArt = function(g, art, x, y, s, n, sv, key){
   var cx_ = ctx(); if (!cx_ || cx_.n < 0 || !HOUSE[cx_.n]) return oSub.apply(this, arguments);
   var ni = cx_.n, col = N[ni].c, tier = Math.min(3, cx_.lv), u = s / 16;
   g.save(); g.translate(x, y); g.scale(u, u); g.lineCap = 'round'; g.lineJoin = 'round';
+  var wd = arguments[8];   /* kierunek muru/palisady (wallDir z 1-silnik.js): 1 = „\\”, 2 = „/” – nachylenie o 60° wzdłuż boku pierścienia */
+  if (wd && (art === 'wall' || art === 'palisade')) g.transform(.5, wd == 1 ? .866 : -.866, 0, 1, 0, 0);
   try {
     if (art === 'house'){ house(g, ni, col, tier, .95, 0, 0); }
     else if (art === 'roofs'){ house(g, ni, col, tier, .62, -6, -2); house(g, ni, col, tier, .5, 6, 5); }
     else if (art === 'keep'){
       if (key === 'dwor'){ house(g, ni, col, 1, 1.22, 0, -1); pennant(g, 0, -16, col); }
-      else { g.save(); g.translate(0, -1); g.scale(.64, .64); CASTLE[ni](g, col, tier); g.restore(); if (tier >= 3){ g.strokeStyle = '#e8c35a'; g.lineWidth = 1; g.beginPath(); g.ellipse(0, 9, 13, 3.4, 0, 0, 7); g.stroke(); } }
+      else { g.save(); g.translate(0, -1.5); g.scale(1.25, 1.25); CASTLE[ni](g, col, tier); g.restore(); if (tier >= 3){ g.strokeStyle = '#e8c35a'; g.lineWidth = 1; g.beginPath(); g.ellipse(0, 11, 16, 4.2, 0, 0, 7); g.stroke(); } }
     }
     else if (art === 'wall'){ shadow(g, 13); WALL[ni](g, col, tier); }
     else if (art === 'gate'){ shadow(g, 13); GATE[ni](g, col, tier); }
-    else if (art === 'tower'){ g.save(); g.translate(0, -1); g.scale(.95, .95); E(g, 0, 10, 10, 3, 'rgba(0,0,0,.3)'); TOWER[ni](g, col); g.restore(); if (tier >= 3){ g.strokeStyle = '#e8c35a'; g.lineWidth = 1; g.beginPath(); g.ellipse(0, 9, 10, 3, 0, 0, 7); g.stroke(); } }
+    else if (art === 'tower'){ g.save(); g.translate(0, -4); g.scale(1.4, 1.4); E(g, 0, 10, 10, 3, 'rgba(0,0,0,.3)'); TOWER[ni](g, col); g.restore(); if (tier >= 3){ g.strokeStyle = '#e8c35a'; g.lineWidth = 1; g.beginPath(); g.ellipse(0, 9, 10, 3, 0, 0, 7); g.stroke(); } }
     else if (art === 'fence'){ YARD[ni](g, col); }
     else if (art === 'palisade'){ E(g, 0, 8, 12, 2.6, 'rgba(0,0,0,.25)'); PAL[ni](g, col); }
   } catch (e) { g.restore(); return oSub.apply(this, arguments); }

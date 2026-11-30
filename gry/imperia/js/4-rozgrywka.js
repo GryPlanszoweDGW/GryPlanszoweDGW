@@ -620,11 +620,12 @@ if (fzw && fzc){
 var wrap = document.getElementById('wrap'), pin = null;
 function tdist(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
 function mapZoomAt(next, mx, my){
+  if (typeof queueMapZoom === 'function'){ queueMapZoom(next, mx, my); return; }
   var rect = wrap.getBoundingClientRect(), px = mx - rect.left, py = my - rect.top, old = zoom;
   if (Math.abs(next - old) < .0001) return;
   var cb = cv.getBoundingClientRect(), mapX = (mx - cb.left) / old, mapY = (my - cb.top) / old;
   var cL = cb.left - rect.left + wrap.scrollLeft, cT = cb.top - rect.top + wrap.scrollTop;
-  zoom = next; applyZoom();                      /* podczas szczypania tylko skalujemy obraz (szybko) */
+  zoom = next; applyZoom();
   wrap.scrollLeft = cL + mapX * next - px; wrap.scrollTop = cT + mapY * next - py;
 }
 if (wrap){
@@ -641,7 +642,7 @@ if (wrap){
   var endPin = function(e){
     if (!pin || e.touches.length >= 2) return;
     var any = pin.any; pin = null;
-    if (any && S){ try { draw(vision(meIdx())); } catch (x) {} }   /* po puszczeniu – ostre przerysowanie */
+    if (any && S && typeof queueMapZoom !== 'function'){ try { draw(vision(meIdx())); } catch (x) {} }   /* po puszczeniu – ostre przerysowanie */
   };
   wrap.addEventListener('touchend', endPin, {passive: true});
   wrap.addEventListener('touchcancel', endPin, {passive: true});
@@ -1033,7 +1034,7 @@ function decorateAct(mi){
     }
     if (!u || u.o !== mi || u.k !== 'F') return;
     var cst = spdCost(ni), left = Math.floor(u.mp / cst + 1e-6), max = Math.floor(mx(S, mi) / cst + 1e-6), cu = cargoOf(u)[0], h;
-    h = '<div class="ac-h"><div class="ac-ic">⛵</div><div class="ac-t"><b>' + sh.n + ' <small style="font-weight:600;color:var(--muted)">(' + FLEET_SHIPS + ' statków)</small></b><small>' + T[tt(u.q, u.r)] +
+    h = '<div class="ac-h"><div class="ac-ic">⛵</div><div class="ac-t"><b>' + sh.n + ' <small style="font-weight:600;color:var(--muted)">(' + FLEET_SHIPS + ' statków)</small></b><small>' + tName(u.q, u.r) +
       ' · ruch <span class="mpd">' + '●'.repeat(Math.min(left, 9)) + '○'.repeat(Math.max(0, Math.min(max, 9) - left)) + '</span> ' + left + '/' + max + ' pól</small></div><button class="ac-x" onclick="closeAct()" title="Zamknij (Esc)">✕</button></div>';
     h += '<div class="ac-l">Ładunek</div><div class="ac-n" style="margin:0 0 6px">' + (cu
       ? UIC[cu.k] + ' <b>' + UN[cu.k] + '</b>' + (MIL(cu.k) ? ' (100 żołnierzy)' : '') + '<br>👉 Kliknij sąsiedni brzeg, aby wysadzić armię, albo sąsiednie pole wody, aby płynąć.'
@@ -1102,7 +1103,7 @@ function drawFleet(g, x, y, col, selected, ni, cargoKind, u){
   g.save(); g.translate(x, y);
   var gl = g.createRadialGradient(0, 0, 2, 0, 0, 24); gl.addColorStop(0, col + '66'); gl.addColorStop(1, col + '00');
   g.fillStyle = gl; g.beginPath(); g.arc(0, 0, 24, 0, 7); g.fill();
-  if (selected){ g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(0, 5, 24, 16, 0, 0, 7); g.stroke(); }
+  if (selected){ g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(0, 5, 16, 10.5, 0, 0, 7); g.stroke(); }
   g.fillStyle = 'rgba(235,250,255,.22)'; g.beginPath(); g.ellipse(0, 7, 19, 6.5, 0, 0, 7); g.fill();
   [[0, -1], [-9, 2], [9, 2], [-5, 8], [5, 8]].forEach(function(p){ ship(g, p[0], p[1], .8, col, ni); });
   if (cargoKind){
@@ -1151,15 +1152,19 @@ function ensureOv(){
   oc = document.createElement('canvas'); oc.id = 'iport'; oc.setAttribute('aria-hidden', 'true');
   document.body.appendChild(oc); og = oc.getContext('2d');
 }
-function ovFrame(){
+var lastFleetFrame = 0, fleetViewKey = null;
+function ovFrame(ts){
   requestAnimationFrame(ovFrame);
   var wrap = document.getElementById('wrap'), game = document.getElementById('game'), map = document.getElementById('cv');
   var on = S && S.pl && S.units && wrap && game && map && game.style.display !== 'none' && !document.hidden && !(typeof FZ !== 'undefined' && FZ) && typeof boardW !== 'undefined' && boardW &&
-    S.units.some(function(u){ return u.k === 'F' && !u.emb; });
+    (S.units.some(function(u){ return u.k === 'F' && !u.emb; }) || (window.CUTB && window.CUTB.length > 0));
   if (!on){ if (oc && oc.style.display !== 'none') oc.style.display = 'none'; return; }
   ensureOv();
   var rc = frameRect(wrap), cr = frameRect(map);
   if (rc.width < 10 || rc.height < 10){ oc.style.display = 'none'; return; }
+  var viewKey = [rc.left,rc.top,rc.width,rc.height,cr.left,cr.top,cr.width].join('|');
+  if (viewKey === fleetViewKey && ts-lastFleetFrame < 16) return;
+  fleetViewKey = viewKey; lastFleetFrame = ts;
   var dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.round(rc.width * dpr), ch = Math.round(rc.height * dpr);
   if (oc.width !== cw || oc.height !== ch){ oc.width = cw; oc.height = ch; }
   if (oc.style.display !== 'block') oc.style.display = 'block'; placeBox(oc, rc.left, rc.top, rc.width, rc.height);
@@ -1196,11 +1201,18 @@ function ovFrame(){
       var selId = (sel && sel.k === 'u') ? sel.id : -1;
       var one = all.find(function(u){ return u.id === selId; }) || all[0], list = [one];
       var pp = unitPos(one), col = N[S.pl[one.o].ni].c;
+      var screenX = cr.left-rc.left+pp[0]*z, screenY = cr.top-rc.top+pp[1]*z;
+      if (screenX < -120*z || screenY < -60*z || screenX > rc.width+120*z || screenY > rc.height+60*z) return;
       g.save(); g.translate(pp[0], pp[1]); g.globalAlpha = (one.o === mi && one.mp <= .001) ? .62 : 1;
       drawFleet(g, 0, 0, col, one.id === selId, S.pl[one.o].ni, cargoKind(one), one); g.restore();
       var p0 = unitPos(list[0]), bx = p0[0] + 13, by = p0[1] + 15, txt = '\u26f5' + (m * FLEET_SHIPS);
       g.save(); g.font = 'bold 9px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f3e6c8'; g.strokeStyle = '#253243'; g.lineWidth = 1.3;
       g.beginPath(); var bw = Math.max(18, 10 + String(m * FLEET_SHIPS).length * 6); g.rect(bx - bw / 2, by - 6, bw, 12); g.fill(); g.stroke(); g.fillStyle = '#253243'; g.fillText(txt, bx, by + .5); g.restore();
+    });
+    /* znaczniki okrążenia „!” – na nakładce nad wodą, żeby shader wody nie zasłaniał ich połowy */
+    (window.CUTB || []).forEach(function(b){
+      g.save(); g.beginPath(); g.arc(b[0], b[1], 8.5, 0, 7); g.fillStyle = '#d62d20'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.stroke();
+      g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('!', b[0], b[1] + .5); g.restore();
     });
   } finally { cx = prev; }
 }
@@ -1230,6 +1242,179 @@ function hookDraw(){
   window.draw = w;
 }
 hookDraw();
+/* ---------- AI: umiejętności, porty, floty i desanty ----------
+   AI kupuje umiejętności z drzewka (gospodarka najpierw; gdy ma miasto nad wodą – dąży do umiejętności Port),
+   buduje porty i floty, ładuje wojska na statki, płynie do wrogich/nieznanych wybrzeży i wysadza desant. */
+function aiSkills(p){
+  var P = S.pl[p]; if (typeof skStates !== 'function') return;
+  var mine = S.cities.filter(function(c){ return c.o === p; }).length, reserve = 14 + 4 * mine, guard = 3;
+  if (income(p) < 1 && (P.g || 0) < 120) return;
+  var BASE = {inc: 10, disc: 6, atk: 6, def: 5, fort: 4, hp: 5, vis: 4, mov: 5, dmg: 5, crit: 4, rng: 3, bmov: 3, loot: 3, amb: 2, wall: 3, port: 9};
+  while (guard-- > 0){
+    var info = skStates(p), byId = {}, anc = {};
+    info.nodes.forEach(function(n){ byId[n.id] = n; });
+    var wantPort = !hasPortSkill(p) && S.round >= 4 && S.cities.some(function(c){ return c.o === p && coastal(c.q, c.r); });
+    if (wantPort){
+      var pn = info.nodes.filter(function(n){ return n.key === 'port'; })[0], stack = pn ? [pn] : [];
+      while (stack.length){ var x = stack.pop(); anc[x.id] = 1; (x.par || []).forEach(function(i){ if (byId[i] && !anc[i]) stack.push(byId[i]); }); }
+    }
+    var best = null, bs = -1e9;
+    info.nodes.forEach(function(n){
+      if (info.st[n.id] !== 'av') return;
+      var sc = (BASE[n.key] || 2) - n.cost * .04 + (anc[n.id] ? 30 : 0) + Math.random() * 1.5;
+      if (sc > bs){ bs = sc; best = n; }
+    });
+    if (!best || (P.g || 0) < best.cost + reserve) break;
+    P.g -= best.cost; (P.sk = P.sk || []).push(best.id);
+  }
+}
+function waterBfs(sq, sr, occ){
+  var dist = {}, prev = {}, qu = [[sq, sr]]; dist[sr * S.w + sq] = 0;
+  for (var i = 0; i < qu.length && i < 2500; i++){
+    var c = qu[i], d0 = dist[c[1] * S.w + c[0]], nb = NB(c[1]);
+    for (var j = 0; j < nb.length; j++){
+      var q = c[0] + nb[j][0], r = c[1] + nb[j][1]; if (q < 0 || r < 0 || q >= S.w || r >= S.h || tt(q, r) >= 2) continue;
+      var k = r * S.w + q; if (dist[k] !== undefined || occ[k]) continue;
+      dist[k] = d0 + 1; prev[k] = c[1] * S.w + c[0]; qu.push([q, r]);
+    }
+  }
+  return {dist: dist, prev: prev};
+}
+function landDist(sq, sr, keys){
+  var dist = {}, qu = [[sq, sr]]; dist[sr * S.w + sq] = 0;
+  for (var i = 0; i < qu.length; i++){
+    var c = qu[i], d0 = dist[c[1] * S.w + c[0]]; if (keys[c[1] * S.w + c[0]]) return d0;
+    var nb = NB(c[1]);
+    for (var j = 0; j < nb.length; j++){
+      var q = c[0] + nb[j][0], r = c[1] + nb[j][1]; if (q < 0 || r < 0 || q >= S.w || r >= S.h || tt(q, r) < 2 || hmAt(q, r)) continue;
+      var k = r * S.w + q; if (dist[k] !== undefined) continue; dist[k] = d0 + 1; qu.push([q, r]);
+    }
+  }
+  return Infinity;
+}
+function aiLandTargets(p){
+  var sn = S.pl[p].seen || '', t = [], i;
+  S.cities.forEach(function(c){ if (c.o !== p && sn[c.r * S.w + c.q] === '1') t.push([c.q, c.r]); });
+  if (!t.length && S.round >= 6){
+    var un = [];
+    for (i = 0; i < S.w * S.h; i++) if (sn[i] !== '1' && +S.t[i] >= 2 && +S.t[i] !== 4) un.push(i);
+    for (i = 0; i < 30 && un.length; i++){ var k = un.splice(Math.floor(Math.random() * un.length), 1)[0]; t.push([k % S.w, Math.floor(k / S.w)]); }
+  }
+  return t;
+}
+function aiBestLanding(p, f, tg, occ){
+  var bf = waterBfs(f.q, f.r, occ), best = null, bs = 1e9;
+  Object.keys(bf.dist).forEach(function(k){
+    var wq = k % S.w, wr = (k - wq) / S.w;
+    NB(wr).forEach(function(d){
+      var lq = wq + d[0], lr = wr + d[1]; if (lq < 0 || lr < 0 || lq >= S.w || lr >= S.h || tt(lq, lr) < 2 || hmAt(lq, lr) || occ[lr * S.w + lq]) return;
+      var dd = 99; for (var i = 0; i < tg.length; i++){ var h = HD(lq, lr, tg[i][0], tg[i][1]); if (h < dd) dd = h; }
+      var sc = bf.dist[k] * .6 + dd * 1.4;
+      if (sc < bs){ bs = sc; best = {w: [wq, wr], l: [lq, lr], steps: bf.dist[k], dd: dd, bf: bf}; }
+    });
+  });
+  return best;
+}
+function aiNavy(p){
+  var P = S.pl[p]; if (!P || !P.ai || P.alive === false) return;
+  aiSkills(p);
+  var mem = window.aiMem ? window.aiMem(p) : {}, mine = S.cities.filter(function(c){ return c.o === p; });
+  if (!mine.length || !hasPortSkill(p)) return;
+  var ports = mine.filter(function(c){ return c.port; });
+  if (S.round >= 3 && (P.g || 0) >= PORT_COST + 20 && ports.length < Math.min(3, Math.ceil(mine.length / 2))){
+    var cand = mine.filter(function(c){ return !c.port && coastal(c.q, c.r) && waterSpot(S, p, c.q, c.r); });
+    if (cand.length){
+      var wc = function(c){ return NB(c.r).filter(function(d){ var q = c.q + d[0], r = c.r + d[1]; return q >= 0 && r >= 0 && q < S.w && r < S.h && tt(q, r) < 2; }).length; };
+      cand.sort(function(a, b){ return wc(b) - wc(a) || Math.random() - .5; });
+      cand[0].port = 1; P.g -= PORT_COST; ports.push(cand[0]);
+    }
+  }
+  if (!ports.length) return;
+  var fl = S.units.filter(function(u){ return u.o === p && u.k === 'F'; }), queued = (S.q || []).filter(function(x){ return x.o === p && x.k === 'F'; }).length;
+  var want = Math.min(4, 1 + Math.floor(mine.length / 2) + (mem.ag > 1.2 ? 1 : 0)), price = unitPrice(p, 'F');
+  if (fl.length + queued < want && income(p) >= 4 && (P.g || 0) >= price + 25){
+    var pc = ports.filter(function(c){ return waterSpot(S, p, c.q, c.r); });
+    if (pc.length){ var c2 = pc[Math.floor(Math.random() * pc.length)]; P.g -= price; (S.q = S.q || []).push({o: p, k: 'F', q: c2.q, r: c2.r}); }
+  }
+  aiFleetOps(p, fl, ports, mem);
+}
+function aiFleetOps(p, fl, ports, mem){
+  if (!fl.length) return;
+  var occ = {}, ni = S.pl[p].ni, cst = spdCost(ni);
+  S.units.forEach(function(u){ if (u.o !== p && !u.emb) occ[u.r * S.w + u.q] = 1; });
+  S.cities.forEach(function(c){ if (c.o !== p) occ[c.r * S.w + c.q] = 1; });
+  var tg = aiLandTargets(p); if (!tg.length){ mem.inv = 0; return; }
+  var loaded = fl.filter(function(f){ return cargoOf(f).length; }), empty = fl.filter(function(f){ return !cargoOf(f).length; });
+  var ref = loaded[0] || fl[0], plan = aiBestLanding(p, ref, tg, occ); if (!plan) return;
+  var hub = ports.slice().sort(function(a, b){ return HD(a.q, a.r, ref.q, ref.r) - HD(b.q, b.r, ref.q, ref.r); })[0];
+  var keys = {}; tg.forEach(function(t){ keys[t[1] * S.w + t[0]] = 1; });
+  var ld = landDist(hub.q, hub.r, keys), go = ld === Infinity || (ld >= 7 && (plan.steps + 1) / 4 + 1.5 < ld / 2.5);
+  if (!go && !loaded.length){ mem.inv = 0; return; }
+  mem.inv = 1; mem.hub = [hub.q, hub.r];
+  /* załadunek: oddziały stojące na polu sąsiadującym z pustą flotą (nie ostatni obrońca miasta, bez kawalerii) */
+  if (go) empty.forEach(function(f){
+    var c = S.units.filter(function(u){
+      if (u.o !== p || u.emb || u.k === 'F' || u.k === 'K' || u.k === 'S' || !(u.mp > 0) || !adjXY(u, f.q, f.r) || !MIL(u.k)) return false;
+      var here = S.units.filter(function(x){ return x.o === p && MIL(x.k) && !x.emb && x.q === u.q && x.r === u.r; }).length, isCity = S.cities.some(function(k){ return k.o === p && k.q === u.q && k.r === u.r; });
+      return here >= 2 || !isCity;
+    })[0];
+    if (c){ c.emb = f.id; c.q = f.q; c.r = f.r; c.mp = 0; }
+  });
+  loaded = fl.filter(function(f){ return cargoOf(f).length; });
+  if (!loaded.length) return;
+  var need = Math.min(fl.length, 3); mem.wt = (mem.wt || 0) + 1;
+  if (loaded.length < need && mem.wt < 4) return;
+  mem.wt = 0;
+  loaded.forEach(function(f){
+    var pl = aiBestLanding(p, f, tg, occ); if (!pl) return;
+    var path = [], k = pl.w[1] * S.w + pl.w[0], k0 = f.r * S.w + f.q, guard = 400;
+    while (k !== k0 && k !== undefined && guard--){ path.push(k); k = pl.bf.prev[k]; }
+    path.reverse();
+    for (var i = 0; i < path.length; i++){
+      if (f.mp < cst - 1e-6) break;
+      var q = path[i] % S.w, r = (path[i] - q) / S.w, old = {q: f.q, r: f.r};
+      f.q = q; f.r = r; cargoOf(f).forEach(function(c){ c.q = q; c.r = r; }); f.mp = r2(f.mp - cst);
+      try { animateMove(f, old, {q: q, r: r}); } catch (e) {}
+    }
+    if (f.q === pl.w[0] && f.r === pl.w[1]){
+      var spots = [pl.l].concat(NB(f.r).map(function(d){ return [f.q + d[0], f.r + d[1]]; })).filter(function(t){ return t[0] >= 0 && t[1] >= 0 && t[0] < S.w && t[1] < S.h && tt(t[0], t[1]) >= 2 && !hmAt(t[0], t[1]) && !occ[t[1] * S.w + t[0]]; });
+      var u = cargoOf(f)[0];
+      if (u && spots.length){
+        var old2 = {q: f.q, r: f.r}; delete u.emb; u.q = spots[0][0]; u.r = spots[0][1]; u.mp = 0;
+        if (u.k !== 'C') claim(u.o, u.q, u.r, 0, 1);
+        try { animateMove(u, old2, {q: u.q, r: u.r}); } catch (e) {}
+      }
+    }
+  });
+}
+/* uczenie z bitew: AI dostosowuje agresję i skład armii do tego, z kim walczyło */
+function aiLearnBattle(){
+  var Bt = FZ && FZ.battle; if (!Bt || Bt.phase !== 'over' || Bt.__ail || !window.aiMem) return; Bt.__ail = true;
+  [0, 1].forEach(function(side){
+    var p = side ? Bt.defP : Bt.atkP; if (p == null || !S.pl[p] || !S.pl[p].ai) return;
+    var m = window.aiMem(p), won = Bt.win === side, foeIds = side ? Bt.atkIds : Bt.defIds, c = {W: 0, A: 0, K: 0}, n = 0;
+    (foeIds || []).forEach(function(id){ var u = S.units.find(function(x){ return x.id == id; }); if (u && c[u.k] != null){ c[u.k]++; n++; } });
+    m.ag = Math.max(.6, Math.min(1.5, m.ag * (won ? 1.07 : .88)));
+    if (n){
+      if (c.A / n >= .4) m.w.K = Math.min(2, m.w.K * 1.15);
+      if (c.K / n >= .3) m.w.W = Math.min(2, m.w.W * 1.15);
+      if (c.W / n >= .6) m.w.A = Math.min(2, m.w.A * 1.15);
+    }
+    ['W', 'A', 'K'].forEach(function(k){ m.w[k] = Math.max(.6, 1 + (m.w[k] - 1) * .97); });
+  });
+}
+var _fbAI = window.finishBattle;
+if (typeof _fbAI === 'function' && !_fbAI.__ail){
+  window.finishBattle = function(){ try { aiLearnBattle(); } catch (e) {} return _fbAI.apply(this, arguments); };
+  window.finishBattle.__ail = true;
+}
+var _runAI3 = window.runAI;
+if (typeof _runAI3 === 'function'){
+  window.runAI = function(){
+    try { if (S && S.pl[S.turn] && S.pl[S.turn].ai) aiNavy(S.turn); } catch (e) { if (window.console) console.warn('Imperia AI (flota):', e); }
+    return _runAI3.apply(this, arguments);
+  };
+}
 window.IPORT = {drawFleet: drawFleet, shipOf: shipOf};
 
 try { if (S && S.pl && typeof draw === 'function') draw(vision(meIdx())); } catch (e) {}

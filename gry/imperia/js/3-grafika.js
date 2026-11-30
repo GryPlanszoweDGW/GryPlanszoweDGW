@@ -30,6 +30,63 @@ function gPal(ty, se){
   }
 }
 
+
+/* miękka plama koloru (naturalne cieniowanie podłoża zamiast twardych elips) */
+function gBlot(g, x, y, r, rgb, a){ var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+
+/* ---------- linia brzegowa: płycizna, mokry piasek i piana wchodzą w pole lądu od strony wody ----------
+   Kształt brzegu to krzywa równoległa do krawędzi heksa o głębokości SHORE_D, z lekką falą. Na rogach głębokość jest stała,
+   więc brzeg sąsiednich pól schodzi się w jedną ciągłą linię. Woda leży pod elementami terenu (drzewa itd. omijają ją gWet). */
+var SHORE_D = 8, GS = null, GFOAM = 1, GST = 2;   /* GFOAM: skala piany; GST: krok krzywej brzegu (w przybliżeniu pola zmieniane, żeby brzeg był gładki i cienki) */
+function gShoreD(p, s){ var u = Math.min(1, Math.max(0, (s + R / 2) / R)), env = Math.sin(Math.PI * u); return SHORE_D + env * (Math.sin(s * .42 + p.p1) * p.a1 + Math.sin(s * .93 + p.p2) * p.a2 + 1.4 * env); }
+function gShoreP(k, s, d){ var a = Math.PI / 180 * 60 * k, c = Math.cos(a), sn = Math.sin(a), ap = W / 2 - d; return [c * ap - sn * s, sn * ap + c * s]; }
+function gWet(x, y, m){
+  if (!GS) return false; m = m || 0;
+  for (var k = 0; k < 6; k++){ var p = GS[k]; if (!p) continue; var a = Math.PI / 180 * 60 * k, c = Math.cos(a), sn = Math.sin(a); if (W / 2 - (c * x + sn * y) < gShoreD(p, -sn * x + c * y) + m) return true; }
+  return false;
+}
+function gShore(g, mask, lake, se, v){
+  var rn = gRng(mask * 131 + lake * 17 + se * 7 + (v % 3) * 53 + 11), win = se === 3, ext = R / 2 + 10, k, j, i, s;
+  GS = [null, null, null, null, null, null];
+  for (k = 0; k < 6; k++) if (mask >> k & 1) GS[k] = {p1: rn() * 6.28, p2: rn() * 6.28, a1: 1.4 + rn() * 1.5, a2: .7 + rn()};
+  function zone(k, off){ var P = GS[k], q = gShoreP(k, -ext, -5); g.moveTo(q[0], q[1]); for (var s = -ext; s <= ext + .01; s += GST){ q = gShoreP(k, s, gShoreD(P, s) + off); g.lineTo(q[0], q[1]); } q = gShoreP(k, ext, -5); g.lineTo(q[0], q[1]); g.closePath(); }
+  function line(k, off){ var P = GS[k], q = gShoreP(k, -ext, gShoreD(P, -ext) + off); g.moveTo(q[0], q[1]); for (var s = -ext + GST; s <= ext + .01; s += GST){ q = gShoreP(k, s, gShoreD(P, s) + off); g.lineTo(q[0], q[1]); } }
+  /* mokry piasek za linią wody */
+  for (k = 0; k < 6; k++) if (GS[k]){ g.beginPath(); zone(k, 4.8); g.fillStyle = win ? 'rgba(125,138,150,.22)' : 'rgba(118,92,52,.24)'; g.fill(); }
+  /* płycizna: od koloru morza (spójnego z shaderem) do jasnej turkusowej wody przy brzegu */
+  for (k = 0; k < 6; k++) if (GS[k]){
+    var lk = lake >> k & 1, a = gShoreP(k, 0, 0), b = gShoreP(k, 0, SHORE_D + 3), gr = g.createLinearGradient(a[0], a[1], b[0], b[1]);
+    if (win){ gr.addColorStop(0, 'rgba(150,196,214,.97)'); gr.addColorStop(.6, 'rgba(190,222,234,.92)'); gr.addColorStop(1, 'rgba(228,243,249,.88)'); }
+    else if (lk){ gr.addColorStop(0, 'rgba(77,189,199,.97)'); gr.addColorStop(.6, 'rgba(110,206,208,.92)'); gr.addColorStop(1, 'rgba(170,232,214,.84)'); }
+    else { gr.addColorStop(0, 'rgba(54,163,191,.97)'); gr.addColorStop(.6, 'rgba(92,192,206,.92)'); gr.addColorStop(1, 'rgba(158,226,214,.84)'); }
+    g.beginPath(); zone(k, 0); g.fillStyle = gr; g.fill();
+  }
+  /* piana (nie rysowana w strefie wody sąsiedniej krawędzi, żeby linie się nie krzyżowały) */
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (k = 0; k < 6; k++) if (GS[k] && GFOAM > 0){   /* GFOAM = 0: bez piany (przybliżone pole) */
+    g.save();
+    for (j = 0; j < 6; j++) if (j !== k && GS[j]){ g.beginPath(); g.rect(-70, -70, 140, 140); zone(j, .4); g.clip('evenodd'); }
+    g.beginPath(); line(k, 1.4); g.strokeStyle = 'rgba(255,255,255,' + (GFOAM < 1 ? .16 : .26) + ')'; g.lineWidth = 4.2 * GFOAM; g.stroke();
+    g.beginPath(); line(k, 0); g.strokeStyle = 'rgba(255,255,255,' + (GFOAM < 1 ? .78 : .93) + ')'; g.lineWidth = 1.6 * GFOAM; g.stroke();
+    if (!win && GFOAM >= 1){ g.setLineDash([7, 5]); g.lineDashOffset = k * 3; g.beginPath(); line(k, -3.6); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.1; g.stroke(); g.setLineDash([]); }
+    for (i = 0; i < (GFOAM < 1 ? 5 : 14); i++){ s = (rn() - .5) * 2 * (R / 2 + 3); var q = gShoreP(k, s, gShoreD(GS[k], s) + (rn() - .35) * 3); g.fillStyle = 'rgba(255,255,255,' + (.5 + rn() * .35) + ')'; g.beginPath(); g.arc(q[0], q[1], (.5 + rn() * .6) * (GFOAM < 1 ? .6 : 1), 0, 7); g.fill(); }
+    g.restore();
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+}
+/* które krawędzie pola graniczą z (widoczną) wodą: [maska krawędzi, maska jezior/rzek] */
+function gfxShoreMask(q, r, ty, force){
+  if (!S || !S.t || ty < 2) return [0, 0];
+  var all = force || (typeof spec !== 'undefined' && spec), seen = all ? null : S.pl[meIdx()].seen;
+  var dr = (r & 1) ? [[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]] : [[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]], m = 0, lk = 0;
+  for (var k = 0; k < 6; k++){
+    var nq = q + dr[k][0], nr = r + dr[k][1]; if (nq < 0 || nr < 0 || nq >= S.w || nr >= S.h) continue;
+    var i = nr * S.w + nq; if (seen && seen[i] != '1') continue;
+    var nt = +S.t[i]; if (nt < 2){ m |= 1 << k; if (nt === 1) lk |= 1 << k; }
+  }
+  return [m, lk];
+}
+
 /* ---------- elementy krajobrazu ---------- */
 function gPine(g, x, y, s, c1, c2, snow){
   gEll(g, x + s * .25, y + s * .15, s * .55, s * .2, 'rgba(0,0,0,.25)');
@@ -67,7 +124,8 @@ function gReed(g, x, y){ g.strokeStyle = '#3f5c34'; g.lineWidth = 1; g.beginPath
 /* ---------- teren ---------- */
 function gArtPlains(g, rn, v, se){
   var i, win = se === 3;
-  for (i = 0; i < 6; i++){ g.fillStyle = i % 2 ? 'rgba(255,255,255,.10)' : 'rgba(30,70,20,.09)'; g.beginPath(); g.ellipse((rn() - .5) * 30, (rn() - .5) * 30, 5 + rn() * 7, 3 + rn() * 4, rn() * 3, 0, 7); g.fill(); }
+  var lt = win ? '255,255,255' : se === 2 ? '255,224,140' : '232,255,170', dkc = win ? '125,150,175' : se === 2 ? '125,85,25' : '35,95,35';
+  for (i = 0; i < 10; i++) gBlot(g, (rn() - .5) * 38, (rn() - .5) * 38, 7 + rn() * 9, i % 2 ? lt : dkc, i % 2 ? .22 : .17);
   if (v % 4 === 0){
     var cols = win ? ['#f7fafb', '#e4edf1', '#f1f6f8'] : se === 2 ? ['#dcb84e', '#c99b36', '#bb8a2e'] : ['#86bb4c', '#c9c34c', '#6ba444'];
     for (var j = 0; j < 3; j++){
@@ -78,16 +136,17 @@ function gArtPlains(g, rn, v, se){
     }
   } else {
     var tc = win ? 'rgba(120,140,120,.8)' : se === 2 ? '#8a7a2c' : '#4e8b34';
-    for (i = 0; i < 10; i++) gTuft(g, (rn() - .5) * 30, (rn() - .5) * 28 + 2, tc);
-    if (win){ for (i = 0; i < 4; i++) gEll(g, (rn() - .5) * 26, (rn() - .5) * 26, 4 + rn() * 4, 1.8 + rn() * 1.4, 'rgba(255,255,255,.85)'); }
-    else if (se <= 1){ var fc = ['#ffffff', '#ffd54f', '#f48fb1', '#ce93d8']; for (i = 0; i < 7; i++) gEll(g, (rn() - .5) * 28, (rn() - .5) * 26, 1.2, 1.2, fc[i % 4]); }
-    if (v % 4 === 2){ if (se === 3) gPine(g, 6, 4, 10, '#3b8060', '#25604a', true); else gTree(g, 6, 3, 9, se === 2 ? '#e0902f' : '#4fae55', se === 2 ? '#b5572a' : '#2f8a3c'); }
-    if (v % 4 === 3){ gEll(g, -8, 5, 4.5, 3, se === 3 ? '#e6eef1' : '#3d8a3c'); gEll(g, -9, 3.6, 3, 2, se === 3 ? '#fff' : '#58a84a'); }
+    for (i = 0; i < 13; i++){ var tx = (rn() - .5) * 32, ty2 = (rn() - .5) * 28 + 2; if (!gWet(tx, ty2, 2)) gTuft(g, tx, ty2, i % 3 ? tc : (win ? 'rgba(150,170,150,.8)' : se === 2 ? '#a68b33' : '#6aa646')); }
+    if (win){ for (i = 0; i < 4; i++){ var sx0 = (rn() - .5) * 26, sy0 = (rn() - .5) * 26; if (!gWet(sx0, sy0, 3)) gEll(g, sx0, sy0, 4 + rn() * 4, 1.8 + rn() * 1.4, 'rgba(255,255,255,.85)'); } }
+    else if (se <= 1){ var fc = ['#ffffff', '#ffd54f', '#f48fb1', '#ce93d8']; for (i = 0; i < 8; i++){ var fx = (rn() - .5) * 28, fy = (rn() - .5) * 26; if (!gWet(fx, fy, 2)) gEll(g, fx, fy, 1.2, 1.2, fc[i % 4]); } }
+    if (v % 4 === 2 && !gWet(6, 3, 5)){ if (se === 3) gPine(g, 6, 4, 10, '#3b8060', '#25604a', true); else gTree(g, 6, 3, 9, se === 2 ? '#e0902f' : '#4fae55', se === 2 ? '#b5572a' : '#2f8a3c'); }
+    if (v % 4 === 3 && !gWet(-8, 5, 4)){ gEll(g, -8, 5, 4.5, 3, se === 3 ? '#e6eef1' : '#3d8a3c'); gEll(g, -9, 3.6, 3, 2, se === 3 ? '#fff' : '#58a84a'); }
   }
 }
 function gArtForest(g, rn, v, se){
   var spots = [[-11, -8], [1, -13], [11, -7], [-13, 3], [-3, -2], [9, 4], [-6, 11], [4, 12], [14, -1]], i, list = [];
-  for (i = 0; i < spots.length; i++) list.push([spots[i][0] + (rn() - .5) * 4, spots[i][1] + (rn() - .5) * 3, 9 + rn() * 4, rn()]);
+  for (i = 0; i < 6; i++) gBlot(g, (rn() - .5) * 36, (rn() - .5) * 36, 8 + rn() * 8, i % 3 ? '12,44,20' : (se === 2 ? '150,110,40' : '110,160,70'), i % 3 ? .24 : .16);
+  for (i = 0; i < spots.length; i++){ var tr = [spots[i][0] + (rn() - .5) * 4, spots[i][1] + (rn() - .5) * 3, 9 + rn() * 4, rn()]; if (!gWet(tr[0], tr[1], 3)) list.push(tr); }
   list.sort(function(a, b){ return a[1] - b[1]; });
   for (i = 0; i < list.length; i++){
     var t = list[i], decid = (t[3] < .38 && se !== 3) || (se === 2 && t[3] < .6);
@@ -123,22 +182,36 @@ function gArtDesert(g, rn, v, se){
   } else { for (i = 0; i < 3; i++) gEll(g, (rn() - .5) * 28, (rn() - .5) * 26 + 4, 2.6, 1.7, '#a98558'); }
 }
 function gArtCoast(g, rn, v, se){
-  var i;
-  for (i = 0; i < 6; i++) gEll(g, (rn() - .5) * 28, (rn() - .5) * 28, 1.2 + rn() * 1.3, 1 + rn() * .8, i % 2 ? '#bda878' : '#fff4d0');
-  g.strokeStyle = 'rgba(190,160,100,.35)'; g.lineWidth = .8;
-  for (i = 0; i < 3; i++){ var y = -8 + i * 8; g.beginPath(); g.moveTo(-15, y); g.quadraticCurveTo(-5, y - 2, 4, y); g.quadraticCurveTo(10, y + 2, 15, y); g.stroke(); }
-  var fy = 14; g.fillStyle = 'rgba(70,165,205,.55)'; g.beginPath(); g.moveTo(-24, fy + 3); g.quadraticCurveTo(-8, fy - 3, 0, fy); g.quadraticCurveTo(10, fy + 3, 24, fy - 1); g.lineTo(24, 26); g.lineTo(-24, 26); g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-24, fy + 3); g.quadraticCurveTo(-8, fy - 3, 0, fy); g.quadraticCurveTo(10, fy + 3, 24, fy - 1); g.stroke();
-  if (v % 3 === 0 && se !== 3){
+  var i, x, y, win = se === 3;
+  /* piaszczyste wydmy: jasne i ciemne plamy, delikatne zmarszczki wiatru, ziarna, kamyki */
+  for (i = 0; i < 9; i++) gBlot(g, (rn() - .5) * 38, (rn() - .5) * 38, 6 + rn() * 9, i % 2 ? (win ? '255,255,255' : '255,252,228') : (win ? '150,170,185' : '176,145,88'), i % 2 ? .34 : .17);
+  g.strokeStyle = win ? 'rgba(150,170,185,.3)' : 'rgba(190,160,100,.32)'; g.lineWidth = .8;
+  for (i = 0; i < 4; i++){ y = -12 + i * 8 + (rn() - .5) * 2; g.beginPath(); g.moveTo(-17, y); g.quadraticCurveTo(-7, y - 2.2, 2, y); g.quadraticCurveTo(10, y + 2.2, 17, y); g.stroke(); }
+  for (i = 0; i < 34; i++){ x = (rn() - .5) * 36; y = (rn() - .5) * 36; if (gWet(x, y, 1)) continue; g.fillStyle = i % 3 ? 'rgba(130,105,62,.38)' : 'rgba(255,250,230,.75)'; g.fillRect(x, y, 1, 1); }
+  for (i = 0; i < 3; i++){ x = (rn() - .5) * 28; y = (rn() - .5) * 26 + 3; if (gWet(x, y, 3)) continue; gEll(g, x + .6, y + .9, 2.5, 1.3, 'rgba(0,0,0,.2)'); gEll(g, x, y, 2.5, 1.6, i % 2 ? '#a89f92' : '#c9c0b0'); gEll(g, x - .6, y - .5, 1.1, .6, 'rgba(255,255,255,.5)'); }
+  if (!win) for (i = 0; i < 3; i++){ x = (rn() - .5) * 26; y = (rn() - .5) * 22 + 6; if (!gWet(x, y, 3)) gTuft(g, x, y, '#6b8f3c'); }
+  if (v % 2 === 1 && !gWet(9, -5, 3)){ gEll(g, 9, -5, 2.2, 1.7, '#f4d9d0'); g.strokeStyle = 'rgba(180,120,110,.6)'; g.lineWidth = .6; g.beginPath(); g.moveTo(9, -6.6); g.lineTo(9, -3.4); g.moveTo(7.6, -6); g.lineTo(7.8, -4); g.moveTo(10.4, -6); g.lineTo(10.2, -4); g.stroke(); }
+  if (v % 3 === 0 && se !== 3 && !gWet(-7, 2, 4)){
+    gEll(g, -4, 8, 6, 1.8, 'rgba(0,0,0,.2)');
     g.strokeStyle = '#6b4a2a'; g.lineWidth = 1.7; g.beginPath(); g.moveTo(-6, 7); g.quadraticCurveTo(-4, -3, -7, -9); g.stroke();
     g.strokeStyle = '#2f8a46'; g.lineWidth = 1.5;
     for (i = 0; i < 5; i++){ var a = -2.7 + i * .55; g.beginPath(); g.moveTo(-7, -9); g.quadraticCurveTo(-7 + Math.cos(a) * 5, -9 + Math.sin(a) * 4 - 2, -7 + Math.cos(a) * 9, -9 + Math.sin(a) * 7 + 2); g.stroke(); }
   }
 }
 function gArtSwamp(g, rn, v, se){
-  var i, wc = se === 3 ? '#8aa6ac' : '#3f6b70';
-  for (i = 0; i < 3; i++){ var x = (rn() - .5) * 22, y = (rn() - .5) * 22; gEll(g, x, y, 7 + rn() * 3, 3.6 + rn() * 1.5, wc); gEll(g, x - 1, y - 1, 5, 2.2, 'rgba(255,255,255,.14)'); g.strokeStyle = 'rgba(30,50,30,.5)'; g.lineWidth = .8; g.beginPath(); g.ellipse(x, y, 7.5, 4, 0, 0, 7); g.stroke(); }
-  for (i = 0; i < 3; i++){ var lx = (rn() - .5) * 22, ly = (rn() - .5) * 20; g.fillStyle = se === 3 ? '#bfcfc6' : '#4f9a46'; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, 2.4, .4, 5.9); g.closePath(); g.fill(); }
+  var i, win = se === 3, wc = win ? '#8aa6ac' : '#3f6b70';
+  /* błoto, mech i trzcinowiska jako miękkie plamy */
+  for (i = 0; i < 7; i++) gBlot(g, (rn() - .5) * 38, (rn() - .5) * 38, 7 + rn() * 9, i % 2 ? (win ? '210,225,225' : '120,165,80') : (win ? '120,140,145' : '62,46,26'), i % 2 ? .22 : .26);
+  for (i = 0; i < 3; i++){
+    var x = (rn() - .5) * 22, y = (rn() - .5) * 22, rx = 7 + rn() * 3, ry = 3.6 + rn() * 1.5;
+    gEll(g, x, y + .8, rx + 1.8, ry + 1.4, 'rgba(40,35,20,.34)');
+    var pg = g.createRadialGradient(x - 1, y - 1, 1, x, y, rx);
+    pg.addColorStop(0, win ? '#b5c9cd' : '#5f938c'); pg.addColorStop(.65, wc); pg.addColorStop(1, win ? '#7a949a' : '#2e5558');
+    g.fillStyle = pg; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
+    gEll(g, x - 2, y - 1.2, rx * .5, ry * .3, 'rgba(255,255,255,.2)');
+    g.strokeStyle = 'rgba(215,238,228,.32)'; g.lineWidth = .7; g.beginPath(); g.ellipse(x + 1, y + .6, rx * .58, ry * .55, 0, 0, 7); g.stroke();
+  }
+  for (i = 0; i < 3; i++){ var lx = (rn() - .5) * 22, ly = (rn() - .5) * 20; g.fillStyle = win ? '#bfcfc6' : '#4f9a46'; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, 2.4, .4, 5.9); g.closePath(); g.fill(); if (!win) gEll(g, lx - .6, ly - .5, 1.1, .7, 'rgba(255,255,255,.25)'); }
   for (i = 0; i < 3; i++) gReed(g, -12 + i * 11 + (rn() - .5) * 4, 11 + (rn() - .5) * 4);
   if (v % 3 === 1){ g.fillStyle = '#5a4630'; g.fillRect(8, -10, 3, 8); g.fillStyle = '#6e5a40'; g.fillRect(7, -11, 5, 2.5); }
 }
@@ -156,10 +229,11 @@ function gArtWater(g, rn, v, se, lake){
   g.lineCap = 'butt';
 }
 
-function gfxTerrain(g, ty, v, se){
+function gfxTerrain(g, ty, v, se, mask, lake){
   var rn = gRng(ty * 977 + v * 131 + 7), P = gPal(ty, se);
   g.save(); gHexPath(g, R + .6); g.clip();
-  g.fillStyle = gLin(g, -14, -20, 14, 22, P[0], P[1]); g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6);
+  g.fillStyle = gLin(g, -45, -60, 45, 60, P[0], P[1]); g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6);   /* bardzo łagodny gradient: sąsiednie pola zlewają się bez szwu */
+  GS = null; if (mask) gShore(g, mask, lake | 0, se, v);
   if (ty === 0) gArtWater(g, rn, v, se, false);
   else if (ty === 1) gArtWater(g, rn, v, se, true);
   else if (ty === 2) gArtDesert(g, rn, v, se);
@@ -168,37 +242,54 @@ function gfxTerrain(g, ty, v, se){
   else if (ty === 6) gArtCoast(g, rn, v, se);
   else if (ty === 7) gArtSwamp(g, rn, v, se);
   else gArtPlains(g, rn, v, se);
-  /* światło z lewej-góry + delikatna winieta + losowa jasność kafelka */
-  g.fillStyle = gLin(g, -W / 2, -R, W / 2, R, 'rgba(255,255,255,.16)', 'rgba(0,0,0,.16)'); g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6);
-  var vg = g.createRadialGradient(0, 0, 9, 0, 0, R + 2); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.2)');
-  g.fillStyle = vg; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6);
-  var br = (v - 3.5) * .014; g.fillStyle = br > 0 ? 'rgba(255,255,255,' + br + ')' : 'rgba(0,0,0,' + (-br) + ')'; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6);
-  g.restore();
-  /* fazowana krawędź: jasna z lewej-góry, ciemna z prawej-dołu */
-  g.lineWidth = 1.3; g.lineCap = 'round';
-  for (var k = 0; k < 6; k++){
-    var a1 = Math.PI / 180 * (60 * k - 30), a2 = a1 + Math.PI / 3, rr = R - .9;
-    g.strokeStyle = k >= 3 ? 'rgba(255,255,255,.34)' : 'rgba(0,0,0,.34)';
-    g.beginPath(); g.moveTo(rr * Math.cos(a1), rr * Math.sin(a1)); g.lineTo(rr * Math.cos(a2), rr * Math.sin(a2)); g.stroke();
-  }
-  g.lineCap = 'butt';
+  g.restore(); GS = null;
 }
 
 /* rysuje kafelek (z cache) na głównym canvasie */
 function gfxTile(ty, q, r, x, y, pr){
-  var se = (typeof wxSeasonIdx === 'function' && S) ? wxSeasonIdx(S.round) : 1, v = Math.floor(seeded(q, r) * 8) % 8, prk = Math.round(pr * 40);
-  if (GFX.pr !== prk){ GFX.cache = {}; GFX.pr = prk; }
-  var key = ty + '|' + v + '|' + se, sp = GFX.cache[key], SW = W + 4, SH = 2 * R + 4;
+  GFX.cur = pr;
+  var se = (typeof wxSeasonIdx === 'function' && S) ? wxSeasonIdx(S.round) : 1, v = Math.floor(seeded(q, r) * 8) % 8;
+  /* kwantyzacja rozdzielczości sprite'ów (co ~25%) + pamięć kilku poziomów: zoom nie kasuje już całego cache i nie przerysowuje wszystkich kafelków od zera */
+  var lvl = Math.ceil(Math.log(Math.max(.05, pr)) / Math.log(1.5) - 1e-6), prq = Math.pow(1.5, lvl);   /* sprite zawsze >= potrzebnej rozdzielczości (nigdy powiększany = ostro) */
+  if (GFX.lv !== lvl){
+    GFX.lv = lvl; GFX.pr = lvl;
+    var L = GFX.lvls || (GFX.lvls = {}), ord = GFX.ord || (GFX.ord = []);
+    if (!L[lvl]){ L[lvl] = {}; ord.push(lvl); while (ord.length > 4){ delete L[ord.shift()]; } }
+    GFX.cache = L[lvl];
+  }
+  var sm = gfxShoreMask(q, r, ty), key = ty + '|' + v + '|' + se + '|' + sm[0] + '|' + sm[1], sp = GFX.cache[key], SW = W + 4, SH = 2 * R + 4;
   if (!sp){
-    var w = Math.ceil(SW * pr), h = Math.ceil(SH * pr);
+    var w = Math.ceil(SW * prq), h = Math.ceil(SH * prq);
     sp = document.createElement('canvas'); sp.width = w; sp.height = h;
     var g = sp.getContext('2d'); g.setTransform(w / SW, 0, 0, h / SH, w / 2, h / 2);
-    gfxTerrain(g, ty, v, se); GFX.cache[key] = sp;
+    gfxTerrain(g, ty, v, se, sm[0], sm[1]); GFX.cache[key] = sp;
   }
   cx.drawImage(sp, x - SW / 2, y - SH / 2, SW, SH);
   gfxBlend(ty, q, r, x, y, se);
+  if (ty === 1) gfxRiverTile(q, r, x, y);
 }
 
+
+/* ---------- duże rzeki: brzegi, głębszy nurt i znaczniki prądu na polu rzeki ---------- */
+function gfxRiverTile(q, r, x, y){
+  if (typeof rbData !== 'function' || !S) return;
+  var d = rbData(), dir = d.m.get(r * S.w + q); if (dir === undefined) return;
+  /* brzegi rysuje linia brzegowa pól lądu; tu tylko głębszy nurt i delikatne smugi prądu */
+  var gr = cx.createRadialGradient(x, y, 2, x, y, R * .95);
+  gr.addColorStop(0, 'rgba(14,70,140,.30)'); gr.addColorStop(.7, 'rgba(14,70,140,.10)'); gr.addColorStop(1, 'rgba(14,70,140,0)');
+  cx.save(); hex(x, y, R - .5); cx.clip(); cx.fillStyle = gr; cx.fillRect(x - R, y - R, 2 * R, 2 * R);
+  var ang = Math.PI / 180 * 60 * dir, ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux, lanes = [-8.5, -2.8, 2.8, 8.5], li, t;
+  cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.lineWidth = 1.1;
+  for (li = 0; li < lanes.length; li++){
+    cx.strokeStyle = 'rgba(235,248,255,' + (li % 2 ? .30 : .20) + ')'; cx.setLineDash([8, 6]); cx.lineDashOffset = li * 5; cx.beginPath();
+    for (t = -17; t <= 17.1; t += 2){ var off = lanes[li] + Math.sin(t * .33 + li * 1.7) * 1.7; cx[t < -16 ? 'moveTo' : 'lineTo'](x + ux * t + px * off, y + uy * t + py * off); }
+    cx.stroke();
+  }
+  cx.setLineDash([]);
+  cx.strokeStyle = 'rgba(235,248,255,.34)'; cx.lineWidth = 1.2; cx.beginPath();
+  cx.moveTo(x + ux * 9 - ux * 3.6 + px * 2.8, y + uy * 9 - uy * 3.6 + py * 2.8); cx.lineTo(x + ux * 9, y + uy * 9); cx.lineTo(x + ux * 9 - ux * 3.6 - px * 2.8, y + uy * 9 - uy * 3.6 - py * 2.8); cx.stroke();
+  cx.lineCap = 'butt'; cx.restore();
+}
 
 /* ---------- płynne przejścia między polami ----------
    Każdy kafelek lekko „wciąga" kolor sąsiada przy wspólnej krawędzi (tylko w obrębie własnego heksa,
@@ -214,27 +305,27 @@ function gfxBlend(ty, q, r, x, y, se){
   if (window.IFX && window.IFX.opt && window.IFX.opt.blend === false) return;
   var all = (typeof spec !== 'undefined' && spec), seen = all ? null : S.pl[meIdx()].seen;
   var dr = (r & 1) ? [[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]] : [[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]];
-  var ap = W / 2, dep = 14;
+  var ap = W / 2, rad = R * 1.3, saved = false;
   for (var k = 0; k < 6; k++){
     var nq = q + dr[k][0], nr = r + dr[k][1];
     if (nq < 0 || nr < 0 || nq >= S.w || nr >= S.h) continue;
     var i = nr * S.w + nq;
     if (seen && seen[i] != '1') continue;
     var nty = +S.t[i];
-    if (nty === ty) continue;
-    var a1 = Math.PI / 180 * (60 * k - 30), a2 = a1 + Math.PI / 3, an = Math.PI / 180 * 60 * k;
-    var nx = Math.cos(an), ny = Math.sin(an);
-    var c1x = R * Math.cos(a1), c1y = R * Math.sin(a1), c2x = R * Math.cos(a2), c2y = R * Math.sin(a2);
-    var col = gPal(nty, se)[0], al = nty < 2 ? .6 : .5;
-    var gr = cx.createLinearGradient(x + nx * ap, y + ny * ap, x + nx * (ap - dep), y + ny * (ap - dep));
-    gr.addColorStop(0, gRgba(col, al)); gr.addColorStop(1, gRgba(col, 0));
-    cx.fillStyle = gr;
-    cx.beginPath();
-    cx.moveTo(x + c1x, y + c1y); cx.lineTo(x + c2x, y + c2y);
-    cx.lineTo(x + c2x - nx * dep, y + c2y - ny * dep); cx.lineTo(x + c1x - nx * dep, y + c1y - ny * dep);
-    cx.closePath(); cx.fill();
+    if (nty === ty || nty < 2) continue;   /* sąsiednią wodę rysuje linia brzegowa (gShore) */
+    if (!saved){ cx.save(); hex(x, y, R + .8); cx.clip(); saved = true; }   /* własne pole z minimalnym zakładem na szew (bez jasnej linii na styku); sąsiad robi swoją połowę przejścia */
+    var an = Math.PI / 180 * 60 * k, nx = Math.cos(an), ny = Math.sin(an);
+    var col = gPal(nty, se)[0], al = nty < 2 ? .42 : .6;
+    /* miękka plama koloru sąsiada wycentrowana na środku wspólnej krawędzi: okrągły spadek w głąb pola i wzdłuż krawędzi,
+       więc nie ma ostrych końców pasków ani „kwadratów”; przy rogach plamy sąsiednich krawędzi płynnie się sumują */
+    var ex = x + nx * ap, ey = y + ny * ap, rg = cx.createRadialGradient(ex, ey, 0, ex, ey, rad);
+    rg.addColorStop(0, gRgba(col, al)); rg.addColorStop(.18, gRgba(col, al * .84)); rg.addColorStop(.4, gRgba(col, al * .5));
+    rg.addColorStop(.62, gRgba(col, al * .22)); rg.addColorStop(.82, gRgba(col, al * .06)); rg.addColorStop(1, gRgba(col, 0));
+    cx.fillStyle = rg; cx.fillRect(x - R - 2, y - R - 2, 2 * R + 4, 2 * R + 4);
   }
+  if (saved) cx.restore();
 }
+function gHash(a, b){ var v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }
 
 /* ---------- budynki ---------- */
 function gfxHouse(g, x, y, col, up){
@@ -345,7 +436,7 @@ function gfxCastle(g, x, y, col, lv, sel){
 var FX = {q:'high', cv:null, gl:null, pg:null, U:{}, mask:null, maskW:0, maskH:0, maskOK:false,
           rivTex:null, rivKey:null, rivW:1, rivH:1, scale:1, ema:16, slow:0, fast:0, lastTs:0, lastDraw:0, fail:false, btn:null, t0:performance.now()};
 try { var sv = localStorage.getItem('imp_fx'); if (sv === 'off' || sv === 'low' || sv === 'high') FX.q = sv; } catch (e) {}
-FX.opt = {blend: true, zoom: true, anim: true, shadow: true, cloud: true};
+FX.opt = {blend: true, zoom: true, anim: true, shadow: true, cloud: true, natb: true};
 try {
   var o2 = JSON.parse(localStorage.getItem('imp_fx2') || 'null');
   if (o2){
@@ -357,6 +448,7 @@ FX.save = function(){ try { localStorage.setItem('imp_fx2', JSON.stringify(Objec
 window.IFX = FX;
 
 /* ---------- shadery ---------- */
+var SHORE_MAXD = 56, SHORE_STEP = 6, SHORE_IN = 9;   /* SHORE_IN: ląd „skurczony” o tyle px – piana i płycizna zaczynają się tam, gdzie kończy się woda narysowana w polu lądu */   /* tekstura odległości od brzegu: zasięg (px mapy) i rozdzielczość */
 var VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 
 function fsSource(){
@@ -369,7 +461,7 @@ function fsSource(){
 'const float HR=' + R.toFixed(2) + ';',
 'const float HW=' + W.toFixed(5) + ';',
 'uniform vec2 uSize;uniform float uPx;uniform vec2 uOrg;uniform float uS;uniform float uT;',
-'uniform vec2 uGrid;uniform sampler2D uMask;uniform sampler2D uRiv;uniform vec2 uRivSize;',
+'uniform vec2 uGrid;uniform sampler2D uMask;uniform sampler2D uRiv;uniform vec2 uRivSize;uniform sampler2D uShore;uniform vec2 uShoreSize;',
 'uniform float uSeason,uRain,uStorm,uFog,uSnow,uHeat,uTan,uShade,uCloud,uQ;',
 
 'float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
@@ -418,44 +510,44 @@ function fsSource(){
 '  g+=d*k*a*cos(dot(d,p)*k-t*sp);}',
 
 /* woda: zwraca (rgb, alfa krawędzi) */
-'vec4 water(vec2 p,vec2 cr,float ty,float vis){',
-'  float t=uT,odd=mod(cr.y,2.),shore=99.;',
-'  vec2 loc=p-hexCenter(cr);',
-'  for(int k=0;k<6;k++){',
-'    vec4 nb=tileAt(cr+nbOff(k,odd));',
-'    if(nb.g>.5&&tyOf(nb)>1.5){float a=1.0471976*float(k);float d=HW*.5-dot(loc,vec2(cos(a),sin(a)));shore=min(shore,d);}',
-'  }',
-'  float land=0.;',
-'  if(uQ>.5){for(int k=0;k<6;k++){float a=1.0471976*float(k)+.5236;vec2 d=vec2(cos(a),sin(a));',
-'    land+=landAt(p+d*HW*.9)+landAt(p+d*HW*1.8)*.6;}}',
-'  float shallow=clamp(max(land/4.,1.-smoothstep(0.,HW*.85,shore)),0.,1.);',
-'  shallow=shallow*shallow*(3.-2.*shallow);',
+'vec4 water(vec2 p,vec2 cr,float ty,float vis,float nf){',
+'  float t=uT;',
+/* odległość od brzegu (px) z gotowej tekstury: 1 odczyt zamiast ~30, a do tego gładkie, organiczne linie brzegowe zamiast krawędzi heksów */
+'  float sd=texture2D(uShore,p/uShoreSize).r*' + SHORE_MAXD.toFixed(1) + ';float shore=sd;',
+'  float depthN=fbm(p*.007+vec2(t*.006,-t*.004));',
+/* głębia: organiczna, z szumem – płycizna turkusowa, środek morski, głębina granatowa */
+'  float dep=smoothstep(0.,58.,sd+(depthN-.5)*26.);',
+'  float shallow=1.-smoothstep(0.,.45,dep);shallow=shallow*shallow*(3.-2.*shallow);',
 '  float winter=uSeason>2.5?1.:0.;',
 '  bool ocean=ty<.5;',
-'  vec3 deep=ocean?vec3(.06,.25,.44):vec3(.13,.42,.60);',
-'  vec3 shal=ocean?vec3(.19,.60,.75):vec3(.30,.74,.78);',
-'  vec3 col=mix(deep,shal,shallow);',
+'  vec3 cDeep=ocean?vec3(.035,.17,.34):vec3(.09,.33,.50);',
+'  vec3 cMid=ocean?vec3(.07,.35,.55):vec3(.16,.50,.64);',
+'  vec3 cShal=ocean?vec3(.24,.70,.78):vec3(.34,.78,.80);',
+'  vec3 col=mix(cMid,cDeep,smoothstep(.35,1.,dep));',
+'  col=mix(col,cShal,shallow);',
+'  col=mix(col,vec3(.66,.86,.74),smoothstep(.6,1.,shallow)*.25*(1.-winter));',
 '  col=mix(col,col*vec3(.9,1.,1.08)+vec3(.05,.08,.10),winter*.6);',
-'  col*=1.-.28*uStorm-.10*uRain;',
-'  col=mix(col,vec3(.58,.63,.65),uFog*.35);',
-/* fale i oświetlenie */
-'  float amp=.75*(1.+1.8*uStorm+.5*uRain);',
-'  vec2 q=p+vec2(sin(p.y*.07+t*.7),cos(p.x*.06+t*.6))*4.;',
+'  col*=1.-.30*uStorm-.10*uRain;',
+/* fale: proste, delikatne – woda spokojna i czytelna */
+'  float amp=.45*(1.+1.8*uStorm+.5*uRain)*(1.-.5*shallow);',
 '  vec2 g=vec2(0.);',
-'  addW(g,q,vec2(.8,.6),.21,1.3,1.,t);',
-'  addW(g,q,vec2(-.5,.87),.34,1.7,.7,t);',
-'  addW(g,q,vec2(.95,-.3),.55,2.3,.5,t);',
-'  addW(g,q,vec2(-.2,-.98),.9,3.1,.3,t);',
+'  addW(g,p,vec2(.8,.6),.19,1.1,1.,t);',
+'  addW(g,p,vec2(-.5,.87),.31,1.5,.6,t);',
 '  vec3 n=normalize(vec3(-g*amp*.55,1.));',
 '  vec3 Ls=normalize(vec3(-.45,-.6,.66));',
-'  col*=1.+(dot(n,Ls)-Ls.z)*1.5;',
-'  float spec=pow(max(dot(n,normalize(Ls+vec3(0.,0.,1.))),0.),70.)*(1.-.75*uFog-.5*uStorm-.3*uRain-.4*shallow);',
-'  vec2 sc=floor(p/3.2);float hs=h21(sc);',
-'  float spark=step(.987,hs)*(.5+.5*sin(t*3.+hs*60.))*(1.-.8*uFog-.5*uStorm);',
-'  col+=vec3(1.,.97,.88)*(spec*.8+spark*.7);',
-/* kaustyki w płyciznach */
-'  if(uQ>.5){float c1=sin(p.x*.23+sin(p.y*.19+t*.9)*2.+t*.6),c2=sin(p.y*.27+sin(p.x*.17-t*.8)*2.-t*.5);',
-'    col+=vec3(.5,.9,1.)*smoothstep(.55,1.,c1*c2)*shallow*.22;}',
+'  col*=1.+(dot(n,Ls)-Ls.z)*1.;',
+'  col=mix(col,vec3(.58,.63,.65),uFog*.35);',
+'  float spec=pow(max(dot(n,normalize(Ls+vec3(0.,0.,1.))),0.),90.)*(1.-.75*uFog-.5*uStorm-.3*uRain-.6*shallow);',
+'  col+=vec3(1.,.97,.88)*spec*.5;',
+/* sztorm: ciemna, szarozielona woda, smugi wiatru i białe grzywy – w tym samym prostym stylu */
+'  if(uStorm>.01){',
+'    col=mix(col,vec3(.10,.20,.24)+vec3(.05,.07,.06)*shallow,uStorm*.55);',
+'    vec2 sw=vec2(p.x*.9+p.y*.45,p.y*.9-p.x*.45);',
+'    float streak=smoothstep(.62,.9,vn(vec2(sw.x*.018-t*.9,sw.y*.12)))*(1.-shallow*.5);',
+'    col=mix(col,col*.78,uStorm*.5*vn(p*.006+vec2(t*.05,0.)));',
+'    float cap=smoothstep(.70,.86,vn(p*.06+vec2(t*.7,t*.35)))*smoothstep(.5,.9,vn(p*.13-vec2(t*1.1,t*.4)));',
+'    col=mix(col,vec3(.88,.93,.95),clamp(cap*.75+streak*.18,0.,1.)*uStorm*(1.-winter*.5));',
+'  }',
 /* lód zimą */
 '  float ice=0.;',
 '  if(winter>.5){float nz=fbm(p*.045+3.);ice=smoothstep(.52,.68,nz+shallow*.28-(ocean?.12:0.));',
@@ -467,11 +559,13 @@ function fsSource(){
 '  float lace=.55+.45*smoothstep(.1,.6,.5+.5*sin(p.x*.7+p.y*.4+t*1.3)*sin(p.y*.8-p.x*.3));',
 '  float foam=(1.-smoothstep(foamW-2.5,foamW,fd))*lace;',
 '  foam+=(1.-smoothstep(0.,1.2,abs(fd-(foamW+4.5+3.*sin(t*1.7-1.)))))*.4*(1.-winter);',
-'  col=mix(col,mix(vec3(1.),vec3(.85,.94,1.),winter),clamp(foam,0.,1.)*.9);',
+'  col=mix(col,mix(vec3(1.),vec3(.85,.94,1.),winter),clamp(foam*nf,0.,1.)*.9);',
 /* kręgi deszczu */
-'  if(uRain>.01&&uQ>.5){vec2 cc=p/16.;vec2 id=floor(cc),f=fract(cc)-.5;float hh=h21(id);',
+'  if(uRain>.01&&uQ>.5&&uS>.6){vec2 cc=p/16.;vec2 id=floor(cc),f=fract(cc)-.5;float hh=h21(id);',
 '    float ph=fract(t*(.8+hh*.5)+hh*7.);float rd=length(f+(h22(id)-.5)*.4);',
 '    float ring=(1.-smoothstep(0.,.07,abs(rd-ph*.5)))*(1.-ph)*step(hh,uRain*.9);col+=vec3(.9,.95,1.)*ring*.35*(1.-ice);}',
+'  float wv=fract(sd*.035-t*.16+depthN*.6);float roll=smoothstep(0.,.07,wv)*(1.-smoothstep(.07,.17,wv))*smoothstep(46.,4.,sd)*(1.-winter)*(1.-.6*uStorm);',
+'  col=mix(col,vec3(.93,.99,1.),roll*nf*.42*(.35+.65*shallow));',
 '  float ea=smoothstep(-.5,1.,shore);',
 '  return vec4(col,ea);}',
 
@@ -484,27 +578,34 @@ function fsSource(){
 '    float ty=tyOf(t),dim=t.b>.5?1.:.45;',
 '    vec3 sc=vec3(.03,.07,.14);',
 /* cienie + cienie chmur */
-'    float sh=shadowAt(p)*.2*uShade;',
+'    float sh=uS>.7?shadowAt(p)*.2*uShade:0.;',
 '    float cl=smoothstep(.52,.78,fbm(p*.0042+vec2(uT*.006,uT*.003)))*.17*uCloud;',
 '    float sa=(sh+cl)*(t.b>.5?1.:.5);',
 '    P+=sc*sa;A+=sa;',
 /* woda */
 '    if(ty<1.5){',
-'      vec4 w=water(p,cr,ty,t.b);',
+'      vec4 w=water(p,cr,ty,t.b,1.);',
 '      vec3 wc=mix(w.rgb*dim,sc,clamp(sa*.9,0.,.7));',
 '      P=P*(1.-w.a)+wc*w.a;A=A*(1.-w.a)+w.a;',
 '    }',
+/* pole lądu przy wodzie: woda z shadera wchodzi kilka px w pole i miękko zanika – bez widocznej krawędzi heksa */
+"    else if(mod(floor(t.r*255.+.5),32.)<.5){vec2 hc=hexCenter(cr);vec2 dd=p-hc;float odd=mod(cr.y,2.),fa=0.,wt=0.;",
+"      for(int k=0;k<6;k++){float an=1.0471976*float(k);float ed=HW*.5-dot(dd,vec2(cos(an),sin(an)));",
+"        if(ed<10.){vec4 nt=tileAt(cr+nbOff(k,odd));if(nt.g>.5&&tyOf(nt)<1.5){float f=1.-smoothstep(0.,9.,ed);if(f>fa){fa=f;wt=tyOf(nt);}}}}",
+/* na samej krawędzi pola woda jest identyczna jak w polu morza (pełne krycie, ta sama piana), a w głąb lądu płynnie zanika – bez linii na styku */
+"      if(fa>.001){vec4 w=water(p,cr,wt,t.b,fa*fa);float wa=fa*fa*(3.-2.*fa);",
+"        vec3 wc=mix(w.rgb*dim,sc,clamp(sa*.9,0.,.7));P=P*(1.-wa)+wc*wa;A=A*(1.-wa)+wa;}}",
 /* rzeki */
 '    if(p.x>=0.&&p.y>=0.&&p.x<uRivSize.x&&p.y<uRivSize.y){',
 '      vec4 rv=texture2D(uRiv,p/uRivSize);',
-'      if(rv.a>.02){',
+'      float cv=rv.a*rv.b;if(cv>.02){',
 '        vec2 dir=rv.rg*2.-1.;float dl=length(dir);dir=dl>.01?dir/dl:vec2(1.,0.);',
 '        vec2 pp=vec2(-dir.y,dir.x);float winter=uSeason>2.5?1.:0.;',
 '        float sp=mix(26.,3.,winter);',
-'        float fl=vn(vec2(dot(p,dir)*.13-uT*sp*.1,dot(p,pp)*.55));',
-'        float fl2=vn(vec2(dot(p,dir)*.31-uT*sp*.17,dot(p,pp)*.9+5.));',
-'        float streak=smoothstep(.55,.85,fl*.6+fl2*.4+.1)*rv.a;',
-'        float ra=clamp(streak*.5+winter*rv.a*.35,0.,.8)*dim;',
+'        float lat=dot(p,pp)+sin(dot(p,dir)*.07-uT*.45)*2.6+sin(dot(p,dir)*.17-uT*.8)*1.1;float fl=vn(vec2(dot(p,dir)*.10-uT*sp*.1,lat*.38));',
+'        float fl2=vn(vec2(dot(p,dir)*.24-uT*sp*.17,lat*.62+5.));',
+'        float streak=smoothstep(.42,.95,fl*.6+fl2*.4+.1)*cv;',
+'        float ra=clamp(streak*.34+winter*cv*.35,0.,.8)*dim;',
 '        vec3 rc=mix(vec3(.75,.93,1.),vec3(.9,.96,1.),winter);',
 '        P=P*(1.-ra)+rc*ra;A=ra+A*(1.-ra);',
 '      }',
@@ -545,17 +646,17 @@ function initGL(){
   var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
   var loc = gl.getAttribLocation(pg, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  ['uSize','uPx','uOrg','uS','uT','uGrid','uMask','uRiv','uRivSize','uSeason','uRain','uStorm','uFog','uSnow','uHeat','uTan','uShade','uCloud','uQ']
+  ['uSize','uPx','uOrg','uS','uT','uGrid','uMask','uRiv','uRivSize','uShore','uShoreSize','uSeason','uRain','uStorm','uFog','uSnow','uHeat','uTan','uShade','uCloud','uQ']
     .forEach(function(n){ FX.U[n] = gl.getUniformLocation(pg, n); });
-  FX.mask = gl.createTexture(); FX.rivTex = gl.createTexture();
-  [FX.mask, FX.rivTex].forEach(function(t, i){
+  FX.mask = gl.createTexture(); FX.rivTex = gl.createTexture(); FX.shoreTex = gl.createTexture();
+  [FX.mask, FX.rivTex, FX.shoreTex].forEach(function(t, i){
     gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, i ? gl.LINEAR : gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, i ? gl.LINEAR : gl.NEAREST);
   });
-  gl.uniform1i(FX.U.uMask, 0); gl.uniform1i(FX.U.uRiv, 1);
+  gl.uniform1i(FX.U.uMask, 0); gl.uniform1i(FX.U.uRiv, 1); gl.uniform1i(FX.U.uShore, 2);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.clearColor(0, 0, 0, 0);
   cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); FX.fail = true; cv.style.display = 'none'; });
@@ -566,40 +667,134 @@ function initGL(){
 /* ---------- dane z gry: maska pól (typ terenu, widoczność, budowle) ---------- */
 function buildMask(V){
   if (!FX.gl || typeof S === 'undefined' || !S || !S.t) return;
-  var gl = FX.gl, w = S.w, h = S.h, n = w * h, d = new Uint8Array(n * 4), i;
+  var gl = FX.gl, w = S.w, h = S.h, n = w * h, d = FX.maskScratch;
+  if (!d || d.length !== n * 4) d = FX.maskScratch = new Uint8Array(n * 4);
+  d.fill(0); var i;
   var all = (typeof spec !== 'undefined' && spec), seen = all ? null : S.pl[meIdx()].seen;
+  var hexB = FX.opt.natb === false;   /* granice proste leżą na krawędzi pola; naturalne biegną po brzegu, więc woda może miękko wejść w pole */
   for (i = 0; i < n; i++){
-    d[i*4] = (+S.t[i]) * 32;
+    d[i*4] = (+S.t[i]) * 32 + ((hexB && S.own && S.own[i] && S.own[i] !== '0') ? 1 : 0);   /* bit 0: pole ma właściciela przy granicach prostych (woda nie wchodzi wtedy na granicę państwa) */
     d[i*4+1] = (all || seen[i] == '1') ? 255 : 0;
     d[i*4+2] = (V && V[i]) ? 255 : 0;
   }
   (S.hs || []).forEach(function(k){ if (k >= 0 && k < n) d[k*4+3] = 85; });
   (S.tw || []).forEach(function(k){ if (k >= 0 && k < n) d[k*4+3] = 170; });
   (S.cities || []).forEach(function(c){ var k = c.r * w + c.q; if (k >= 0 && k < n) d[k*4+3] = 255; });
+  var same = FX.maskW === w && FX.maskH === h && FX.maskBytes && FX.maskBytes.length === d.length;
+  if (same){ for (i = 0; i < d.length; i++){ if (FX.maskBytes[i] !== d[i]){ same = false; break; } } }
+  if (same) return; // Nie wysyłaj identycznej tekstury do GPU przy każdym marszu/zoomie.
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FX.mask);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
-  FX.maskW = w; FX.maskH = h; FX.maskOK = true;
+  if (FX.maskOK && FX.maskW === w && FX.maskH === h) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+  if (!FX.maskBytes || FX.maskBytes.length !== d.length) FX.maskBytes = new Uint8Array(d.length);
+  FX.maskBytes.set(d); FX.maskW = w; FX.maskH = h; FX.maskOK = true;
+
 }
 
 /* tekstura rzek: kolor = kierunek przepływu, alfa = pokrycie */
 function buildRivers(){
   if (!FX.gl || !S) return;
   var key = (S.rv || null);
-  if (FX.rivKey === key && FX.rivW === S.w && FX.rivH === S.h && key !== null) return;
-  if (FX.rivKey === key && key === null && FX.rivW === S.w && FX.rivH === S.h) return;
+  var kb = (S.rb || null);
+  if (FX.rivKey === key && FX.rivKB === kb && FX.rivW === S.w && FX.rivH === S.h && (key !== null || kb !== null)) return;
+  if (FX.rivKey === key && FX.rivKB === kb && key === null && kb === null && FX.rivW === S.w && FX.rivH === S.h) return;
   var gl = FX.gl, bw = Math.ceil(W * (S.w + .5) + 10), bh = Math.ceil(R * 1.5 * S.h + R * .5 + 10);
   var mx = gl.getParameter(gl.MAX_TEXTURE_SIZE), k = Math.min(1, mx / Math.max(bw, bh), 2048 / Math.max(bw, bh) * 1.6);
   var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bw * k)); c.height = Math.max(1, Math.round(bh * k));
   var g = c.getContext('2d'); g.scale(k, k); g.lineCap = 'round'; g.lineWidth = 7;
   var segs = (typeof rvData === 'function') ? rvData().segs : [];
-  segs.forEach(function(s){
-    var dx = s.x2 - s.x1, dy = s.y2 - s.y1, L = Math.hypot(dx, dy) || 1;
-    g.strokeStyle = 'rgb(' + Math.round(128 + dx / L * 127) + ',' + Math.round(128 + dy / L * 127) + ',255)';
-    g.beginPath(); g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); g.stroke();
+  var chs = (typeof rvChains === 'function') ? rvChains(segs) : [];
+  chs.forEach(function(ch){
+    var q = rvSmooth(ch.pts);
+    for (var j = 0; j + 1 < q.length; j++){
+      var dx = q[j+1][0] - q[j][0], dy = q[j+1][1] - q[j][1], L = Math.hypot(dx, dy) || 1;
+      g.strokeStyle = 'rgb(' + Math.round(128 + dx / L * 127) + ',' + Math.round(128 + dy / L * 127) + ',255)';
+      g.beginPath(); g.moveTo(q[j][0], q[j][1]); g.lineTo(q[j+1][0], q[j+1][1]); g.stroke();
+    }
   });
+  /* duże rzeki: nurt wzdłuż gładkiej linii środkowej łączącej kolejne pola wody (kierunek zmienia się płynnie, brzegi miękkie) */
+  if (typeof rbData === 'function'){
+    var rl = rbData().list, byI = {}, hasPrev = {}, rdr = function(r){ return (r & 1) ? [[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]] : [[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]]; };
+    rl.forEach(function(t){ byI[t.i] = t; });
+    function nextOf(t){ var o = rdr(t.r)[t.d], nq = t.q + o[0], nr = t.r + o[1]; return (nq >= 0 && nr >= 0 && nq < S.w && nr < S.h) ? byI[nr * S.w + nq] : null; }
+    rl.forEach(function(t){ var n = nextOf(t); if (n) hasPrev[n.i] = 1; });
+    var done = {};
+    rl.forEach(function(h){
+      if (hasPrev[h.i] || done[h.i]) return;
+      var P = [], t = h, a0 = Math.PI / 180 * 60 * h.d, c0 = C(h.q, h.r), guard = 0;
+      P.push([c0[0] - Math.cos(a0) * W * .5, c0[1] - Math.sin(a0) * W * .5]);
+      while (t && !done[t.i] && guard++ < 400){
+        done[t.i] = 1; var c = C(t.q, t.r); P.push([c[0], c[1]]);
+        var n = nextOf(t);
+        if (!n){ var al = Math.PI / 180 * 60 * t.d; P.push([c[0] + Math.cos(al) * W * .5, c[1] + Math.sin(al) * W * .5]); }
+        t = n;
+      }
+      if (P.length < 2) return;
+      /* próbkowanie gładkiej krzywej (kwadratowe przez środki odcinków) */
+      var Q = [P[0]], i, j, m0, m1;
+      function mid(a, b){ return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+      m0 = mid(P[0], P[1] || P[0]); Q.push(m0);
+      for (i = 1; i < P.length - 1; i++){
+        m0 = mid(P[i-1], P[i]); m1 = mid(P[i], P[i+1]);
+        if (i === 1) m0 = Q[Q.length - 1];
+        for (j = 1; j <= 6; j++){ var u = j / 6, v2 = 1 - u; Q.push([v2 * v2 * m0[0] + 2 * u * v2 * P[i][0] + u * u * m1[0], v2 * v2 * m0[1] + 2 * u * v2 * P[i][1] + u * u * m1[1]]); }
+      }
+      Q.push(P[P.length - 1]);
+      g.lineCap = 'butt'; g.lineJoin = 'round';
+      [[27, .35], [21, .6], [15, .82], [9, 1]].forEach(function(L){
+        g.lineWidth = L[0];
+        for (var k2 = 0; k2 + 1 < Q.length; k2++){
+          var dx = Q[k2+1][0] - Q[k2][0], dy = Q[k2+1][1] - Q[k2][1], ln = Math.hypot(dx, dy); if (ln < .01) continue;
+          g.strokeStyle = 'rgb(' + Math.round(128 + dx / ln * 127) + ',' + Math.round(128 + dy / ln * 127) + ',' + Math.round(255 * L[1]) + ')';
+          g.beginPath(); g.moveTo(Q[k2][0], Q[k2][1]); g.lineTo(Q[k2+1][0], Q[k2+1][1]); g.stroke();
+        }
+      });
+    });
+  }
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FX.rivTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-  FX.rivKey = key; FX.rivW = S.w; FX.rivH = S.h; FX.rivSize = [bw, bh];
+  FX.rivKey = key; FX.rivKB = kb; FX.rivW = S.w; FX.rivH = S.h; FX.rivSize = [bw, bh];
+}
+
+/* tekstura odległości od brzegu: dla każdego punktu wody – odległość (px mapy) do najbliższego odkrytego lądu.
+   Liczona na CPU tylko gdy zmieni się teren/odkryte pola; sampler LINEAR daje gładkie, organiczne linie brzegowe. */
+function buildShore(){
+  if (!FX.gl || typeof S === 'undefined' || !S || !S.t) return;
+  var all = (typeof spec !== 'undefined' && spec), seen = all ? null : S.pl[meIdx()].seen;
+  var sk = (all ? '*' : seen);
+  if (FX.shT === S.t && FX.shS === sk && FX.shW === S.w && FX.shH === S.h) return;
+  var gl = FX.gl, step = SHORE_STEP, bw = Math.ceil(W * (S.w + .5) + 10), bh = Math.ceil(R * 1.5 * S.h + R * .5 + 10);
+  var fw = Math.max(2, Math.ceil(bw / step)), fh = Math.max(2, Math.ceil(bh / step)), fld = new Float32Array(fw * fh), M = SHORE_MAXD, q, r, i, x, y;
+  fld.fill(M);
+  var ap = W / 2 - SHORE_IN, cs = [1, .5, -.5], sn = [0, .8660254, .8660254];   /* normalne krawędzi heksa: 0°, 60°, 120° */
+  for (r = 0; r < S.h; r++) for (q = 0; q < S.w; q++){
+    i = r * S.w + q;
+    if (+S.t[i] < 2 || (seen && seen[i] != '1')) continue;
+    var c = C(q, r), ext = R + M, x0 = Math.max(0, Math.floor((c[0] - ext) / step)), x1 = Math.min(fw - 1, Math.ceil((c[0] + ext) / step));
+    var y0 = Math.max(0, Math.floor((c[1] - ext) / step)), y1 = Math.min(fh - 1, Math.ceil((c[1] + ext) / step));
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++){
+      var dx = (x + .5) * step - c[0], dy = (y + .5) * step - c[1], m = -1e9, k, v;
+      for (k = 0; k < 3; k++){ v = Math.abs(dx * cs[k] + dy * sn[k]); if (v > m) m = v; }
+      m -= ap; if (m < 0) m = 0;
+      var o = y * fw + x; if (m < fld[o]) fld[o] = m;
+    }
+  }
+  /* lekkie wygładzenie (box 3x3, 2 przebiegi) – gładsze krzywe brzegu */
+  var tmp = new Float32Array(fw * fh), pass;
+  for (pass = 0; pass < 2; pass++){
+    for (y = 0; y < fh; y++) for (x = 0; x < fw; x++){
+      var sum = 0, cnt = 0, yy, xx;
+      for (yy = Math.max(0, y - 1); yy <= Math.min(fh - 1, y + 1); yy++) for (xx = Math.max(0, x - 1); xx <= Math.min(fw - 1, x + 1); xx++){ sum += fld[yy * fw + xx]; cnt++; }
+      tmp[y * fw + x] = fld[y * fw + x] === 0 ? 0 : sum / cnt;   /* ląd zostaje 0 */
+    }
+    var sw = fld; fld = tmp; tmp = sw;
+  }
+  var d = new Uint8Array(fw * fh * 4);
+  for (i = 0; i < fw * fh; i++){ var vv = Math.round(Math.min(1, fld[i] / M) * 255); d[i*4] = vv; d[i*4+1] = vv; d[i*4+2] = vv; d[i*4+3] = 255; }
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, FX.shoreTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+  gl.activeTexture(gl.TEXTURE0);
+  FX.shoreSize = [fw * step, fh * step]; FX.shT = S.t; FX.shS = sk; FX.shW = S.w; FX.shH = S.h;
 }
 
 /* po każdym rysowaniu mapy odśwież maskę (V = widoczność) */
@@ -608,7 +803,7 @@ function hookDraw(){
   var orig = window.draw;
   var wrapped = function(V){
     var r = orig.apply(this, arguments);
-    try { if (FX.gl) { buildMask(V); buildRivers(); } else FX.pendingV = V; } catch (e) {}
+    try { if (FX.gl) { buildMask(V); buildRivers(); buildShore(); } else FX.pendingV = V; } catch (e) {}
     return r;
   };
   wrapped.__ifx = true;
@@ -623,6 +818,7 @@ function redrawAll(){
 function syncPanel(){
   if (!FX.panel) return;
   FX.panel.querySelectorAll('[data-q]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-q') === FX.q); });
+  FX.panel.querySelectorAll('[data-b]').forEach(function(b){ b.classList.toggle('on', (b.getAttribute('data-b') === '1') === (FX.opt.natb !== false)); });
   FX.panel.querySelectorAll('input[data-o]').forEach(function(c){ c.checked = FX.opt[c.getAttribute('data-o')] !== false; });
 }
 function ensureBtn(){
@@ -647,6 +843,7 @@ function ensureBtn(){
   var p = document.createElement('div'); p.id = 'ifxPanel';
   p.innerHTML = '<b>✨ Efekty wizualne</b>' +
     '<div class="row"><span>Shader mapy<br><small style="margin:0">woda, rzeki, cienie</small></span><span class="seg"><button type="button" data-q="high">Wysoki</button><button type="button" data-q="low">Niski</button><button type="button" data-q="off">Wył.</button></span></div>' +
+    '<div class="row"><span>Granice państw</span><span class="seg"><button type="button" data-b="1">Naturalne</button><button type="button" data-b="0">Proste</button></span></div>' +
     '<label class="row"><span>Cienie</span><input type="checkbox" data-o="shadow"></label>' +
     '<label class="row"><span>Cienie chmur</span><input type="checkbox" data-o="cloud"></label>' +
     '<label class="row"><span>Płynne przejścia kolorów między polami</span><input type="checkbox" data-o="blend"></label>' +
@@ -658,6 +855,9 @@ function ensureBtn(){
   p.addEventListener('wheel', function(e){ e.stopPropagation(); }, {passive: true});
   p.querySelectorAll('[data-q]').forEach(function(x){
     x.onclick = function(){ FX.q = x.getAttribute('data-q'); FX.scale = 1; FX.slow = FX.fast = 0; FX.save(); syncPanel(); redrawAll(); };
+  });
+  p.querySelectorAll('[data-b]').forEach(function(x){
+    x.onclick = function(){ FX.opt.natb = x.getAttribute('data-b') === '1'; FX.save(); syncPanel(); redrawAll(); };
   });
   p.querySelectorAll('input[data-o]').forEach(function(x){
     x.onchange = function(){ FX.opt[x.getAttribute('data-o')] = x.checked; FX.save(); redrawAll(); };
@@ -671,9 +871,12 @@ function placeUI(rc){
   else { x = rc.left + 10; y = rc.top + 10; }
   var pk = x + '|' + y; if (FX.btn.__pk !== pk){ FX.btn.__pk = pk; FX.btn.style.display = 'block'; FX.btn.style.left = x + 'px'; FX.btn.style.top = y + 'px'; }
   var pw = FX.panel, pl = Math.max(8, Math.min(window.innerWidth - 280, x)), pt = y + 32;
-  if (pt + 330 > window.innerHeight) pt = Math.max(8, y - 330);
+  if (pt + 366 > window.innerHeight) pt = Math.max(8, y - 366);
   var wk2 = pl + '|' + pt; if (pw.__wk !== wk2){ pw.__wk = wk2; pw.style.left = pl + 'px'; pw.style.top = pt + 'px'; }
 }
+
+/* trwa zoom kółkiem (ustawiane w 1-silnik.js) – nakładka chwilowo w niższej rozdzielczości */
+function mvNow(){ return (window.__fxMoveUntil || 0) > performance.now(); }
 
 /* ---------- pętla ---------- */
 function frame(ts){
@@ -687,34 +890,43 @@ function frame(ts){
   var battle = (typeof FZ !== 'undefined' && FZ);
   if (FX.q === 'off' || FX.fail || battle){ if (FX.cv) FX.cv.style.display = 'none'; return; }
   if (!FX.gl){
-    try { initGL(); hookDraw(); if (FX.pendingV) { buildMask(FX.pendingV); buildRivers(); } else { buildMask(null); buildRivers(); } }
+    try { initGL(); hookDraw(); if (FX.pendingV) { buildMask(FX.pendingV); buildRivers(); buildShore(); } else { buildMask(null); buildRivers(); buildShore(); } }
     catch (e) { FX.fail = true; if (window.console) console.warn('Imperia FX wyłączone:', e.message || e); return; }
   }
   hookDraw();
   if (!FX.maskOK) return;
   /* niska jakość: 30 kl./s */
-  /* limit klatek usunięty – rysowanie z częstotliwością odświeżania monitora */
-  FX.lastDraw = ts;
+  // Efekty maks. 60 FPS; niska jakość 30 FPS. Ruch kamery zawsze aktualizuje położenie.
+  var map = document.getElementById('cv'), cr = frameRect(map);
+  var viewKey = [cr.left, cr.top, cr.width, rc.width, rc.height, FX.q, FX.scale, mvNow()].join('|');
+  if (FX.frameKey === viewKey && FX.lastDraw && ts-FX.lastDraw < (FX.q === 'low' ? 32 : 16)) return;
+  FX.frameKey = viewKey; FX.lastDraw = ts;
   /* adaptacyjna rozdzielczość */
   var dt = ts - FX.lastTs; FX.lastTs = ts;
   if (dt > 0 && dt < 200){
     FX.ema = FX.ema * .94 + dt * .06;
     var budget = FX.q === 'low' ? 36 : 22;
-    if (FX.ema > budget) { if (++FX.slow > 40){ FX.scale = Math.max(.45, FX.scale * .85); FX.slow = 0; } } else FX.slow = 0;
+    if (FX.ema > budget) { if (++FX.slow > 12){ FX.scale = Math.max(.35, FX.scale * .8); FX.slow = 0; } } else FX.slow = 0;
     if (FX.ema < budget * .6) { if (++FX.fast > 240){ FX.scale = Math.min(1, FX.scale * 1.12); FX.fast = 0; } } else FX.fast = 0;
   }
+  var bw = (typeof boardW !== 'undefined' && boardW) ? boardW : (W * (S.w + .5) + 10);
+  var sc = cr.width / bw;
   var cv = FX.cv, gl = FX.gl, wv = Math.round(rc.width), hv = Math.round(rc.height);
   var base = Math.min(2, window.devicePixelRatio || 1);   /* ostrość: nakładka zawsze w natywnej rozdzielczości ekranu (bez .6x i bez automatycznego zmniejszania) */
-  var pr = Math.max(.6, base * FX.scale);   /* rozdzielczość spada tylko gdy FPS < ~45 (patrz budżet wyżej) */
+  var pr = Math.max(.3, base * FX.scale);   /* rozdzielczość spada tylko gdy FPS < ~45 (patrz budżet wyżej) */
+  /* limit kosztu shadera (liczony dla każdego piksela w każdej klatce): budżet pikseli nakładki; oddalona mapa = mniej pikseli, bo detale i tak niewidoczne */
+  var pxBudget = (FX.q === 'low' ? 1.3e6 : 2.6e6) * (sc < 1 ? .8 : 1) * (mvNow() ? .6 : 1);
+  pr = Math.min(pr, Math.sqrt(pxBudget / Math.max(1, wv * hv)));
   var cw = Math.max(2, Math.round(wv * pr)), ch = Math.max(2, Math.round(hv * pr));
   if (cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
   if (cv.style.display !== 'block') cv.style.display = 'block';
   placeBox(cv, rc.left, rc.top, wv, hv);
   gl.viewport(0, 0, cw, ch);
 
-  var map = document.getElementById('cv'), cr = frameRect(map);
-  var bw = (typeof boardW !== 'undefined' && boardW) ? boardW : (W * (S.w + .5) + 10);
-  var sc = cr.width / bw;
+  /* oddalona mapa, brak przesuwania/zoomu: odświeżaj nakładkę 30 razy/s zamiast 60+ (animacja wody/chmur nadal płynna) */
+  var gk = Math.round(cr.left) + '|' + Math.round(cr.top) + '|' + sc.toFixed(4) + '|' + wv + 'x' + hv + '|' + cw;
+  if (sc < 1 && FX.gk === gk && FX.lastGl && ts - FX.lastGl < 30) return;
+  FX.gk = gk; FX.lastGl = ts;
   var se = (typeof wxSeasonIdx === 'function') ? wxSeasonIdx(S.round) : 1;
   var wk = (typeof wxKey === 'function') ? wxKey() : 'clear';
   var rain = wk === 'rain' ? .7 : wk === 'storm' ? 1 : 0;
@@ -727,6 +939,7 @@ function frame(ts){
   gl.uniform2f(U.uOrg, cr.left - rc.left, cr.top - rc.top); gl.uniform1f(U.uS, sc);
   gl.uniform1f(U.uT, ((performance.now() - FX.t0) / 1000) % 3600);
   gl.uniform2f(U.uGrid, FX.maskW, FX.maskH); gl.uniform2f(U.uRivSize, FX.rivSize[0], FX.rivSize[1]);
+  var ss = FX.shoreSize || [1, 1]; gl.uniform2f(U.uShoreSize, ss[0], ss[1]);
   gl.uniform1f(U.uSeason, se); gl.uniform1f(U.uRain, rain); gl.uniform1f(U.uStorm, storm);
   gl.uniform1f(U.uFog, fog); gl.uniform1f(U.uSnow, snow); gl.uniform1f(U.uHeat, heat);
   gl.uniform1f(U.uTan, [.85, .75, .65, .55][se] || .75);
@@ -786,7 +999,7 @@ function build(){
       if (seen[i] != '1'){ if (window.IFOG && !spec) window.IFOG.cell(g, px, py, Rb, qq, rr, i); continue; }
       var ty = tt(qq, rr), v = Math.floor(seeded(qq, rr) * 8) % 8, vis = !!V[i];
       g.save(); g.translate(px, py); g.scale(k, k);
-      if (typeof hmAt === 'function' && hmAt(qq, rr) && window.gfxPeak) gfxPeak(g, v, se); else { gfxTerrain(g, ty, v, se); gfxBlend(ty, qq, rr, 0, 0, se); }
+      if (typeof hmAt === 'function' && hmAt(qq, rr) && window.gfxPeak) gfxPeak(g, v, se); else { var sm = gfxShoreMask(qq, rr, ty); gfxTerrain(g, ty, v, se, sm[0], sm[1]); gfxBlend(ty, qq, rr, 0, 0, se); }
       g.restore();
       var ow = S.own ? +S.own[i] : 0;
       if (ow){ g.save(); g.globalAlpha = .23; g.fillStyle = N[S.pl[ow - 1].ni].c; hexPath(g, px, py, Rb); g.fill(); g.restore(); }
@@ -833,18 +1046,26 @@ function build(){
     try { g.filter = 'none'; } catch (e) {}
     /* (eliptyczne „miękkie cienie” pod wzgórzami i drzewami usunięte – wyglądały jak plamy) */
     /* fazowane krawędzie podpól (zamiast ostrej siatki) + grafika podterenów */
-    g.lineCap = 'round'; g.lineWidth = Math.max(.8, s * .07);
+    /* krawędzie podpól: delikatna faza (światło z lewej-góry) – podpola wyglądają jak osobne kafelki */
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = Math.max(.8, s * .06);
     cells.forEach(function(c){
-      var x = ccx + c.ux * s, y = ccy + c.uy * s, t = c.sub, kk, a1, a2, rr2 = s - .9;
-      g.beginPath();
-      for (kk = 3; kk < 6; kk++){ a1 = Math.PI / 180 * (60 * kk - 30); a2 = a1 + Math.PI / 3; g.moveTo(x + rr2 * Math.cos(a1), y + rr2 * Math.sin(a1)); g.lineTo(x + rr2 * Math.cos(a2), y + rr2 * Math.sin(a2)); }
-      g.strokeStyle = 'rgba(255,255,255,.16)'; g.stroke();
-      g.beginPath();
-      for (kk = 0; kk < 3; kk++){ a1 = Math.PI / 180 * (60 * kk - 30); a2 = a1 + Math.PI / 3; g.moveTo(x + rr2 * Math.cos(a1), y + rr2 * Math.sin(a1)); g.lineTo(x + rr2 * Math.cos(a2), y + rr2 * Math.sin(a2)); }
-      g.strokeStyle = 'rgba(0,0,0,.20)'; g.stroke();
-      if (c.n > .12 || t.mv >= 99 || t.art == 'stream' || t.st) subArt(g, t.art, x, y, s, c.n, sv + c.a * 1.3 + c.b * 2.1, t.k);
+      var x = ccx + c.ux * s, y = ccy + c.uy * s, kk, a1, a2, rr2 = s - .9;
+      var water = WATER_ART[c.sub.art] ? .6 : 1;
+      [[3, 6, 'rgba(255,255,255,' + (.16 * water).toFixed(3) + ')'], [0, 3, 'rgba(0,0,0,' + (.20 * water).toFixed(3) + ')']].forEach(function(e){
+        g.beginPath();
+        for (kk = e[0]; kk < e[1]; kk++){ a1 = Math.PI / 180 * (60 * kk - 30); a2 = a1 + Math.PI / 3; g.moveTo(x + rr2 * Math.cos(a1), y + rr2 * Math.sin(a1)); g.lineTo(x + rr2 * Math.cos(a2), y + rr2 * Math.sin(a2)); }
+        g.strokeStyle = e[2]; g.stroke();
+      });
+    });
+    cells.forEach(function(c){
+      var x = ccx + c.ux * s, y = ccy + c.uy * s, t = c.sub;
+      if (c.n > .12 || t.mv >= 99 || t.art == 'stream' || t.st) subArt(g, t.art, x, y, s, c.n, sv + c.a * 1.3 + c.b * 2.1, t.k, wallDir(c));
     });
     g.lineCap = 'butt';
+    /* brzeg: tam, gdzie pole graniczy z wodą, widać płyciznę, mokry piasek i pianę (jak na głównej mapie) */
+    { var smc = gfxShoreMask(q, r, tyc, true), sd0 = SHORE_D, gf0 = GFOAM, gt0 = GST, zs = Rb / R;
+      /* przybliżone pole: bez białej linii piany (GFOAM = 0), brzeg gładki dzięki drobnemu krokowi krzywej */
+      if (false && smc[0]){ /* przybliżone pole: bez gładkiej nakładki wody/piany – samo wybrzeże z heksów */ SHORE_D = 6; GFOAM = 0; GST = Math.max(.12, 2 / zs * 1.6); try { g.save(); g.translate(ccx, ccy); g.scale(zs, zs); gShore(g, smc[0], smc[1], se, sv & 7); } finally { GS = null; SHORE_D = sd0; GFOAM = gf0; GST = gt0; g.restore(); } } }
     /* światłocień całego pola + winieta */
     g.fillStyle = (function(){ var gr = g.createLinearGradient(ccx - Rb * .6, ccy - Rb, ccx + Rb * .6, ccy + Rb); gr.addColorStop(0, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.16)'); return gr; })();
     g.fillRect(ccx - Rb, ccy - Rb, 2 * Rb, 2 * Rb);
@@ -1064,16 +1285,24 @@ function border(g, seen){
 function paintMap(){
   if (typeof S === 'undefined' || !S || !S.pl || typeof cv === 'undefined' || typeof boardW === 'undefined' || !boardW) return;
   var g = cv.getContext('2d'), pr = cv.width / boardW, seen = mySeen(), q, r, p;
-  g.save(); g.setTransform(pr, 0, 0, pr, 0, 0);
+  /* nakładka mgły/ramki zależy tylko od „seen” i rozmiaru – rysujemy ją do osobnej warstwy tylko przy zmianie, a w kolejnych klatkach tylko ją doklejamy */
+  var FL = window.__fogLayer || (window.__fogLayer = {}), key = (seen || '*') + '|' + cv.width + 'x' + cv.height + '|' + S.w + 'x' + S.h;
+  if (FL.c && FL.key === key){ g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(FL.c, 0, 0); g.restore(); return; }
+  if (!FL.c) FL.c = document.createElement('canvas');
+  if (FL.c.width !== cv.width || FL.c.height !== cv.height){ FL.c.width = cv.width; FL.c.height = cv.height; }
+  var lg = FL.c.getContext('2d'); lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, FL.c.width, FL.c.height);
+  lg.setTransform(pr, 0, 0, pr, 0, 0);
   try {
     if (seen){
       for (r = 0; r < S.h; r++) for (q = 0; q < S.w; q++){
         if (seen[r * S.w + q] == '1') continue;
-        p = C(q, r); cell(g, p[0], p[1], R, q, r, r * S.w + q);
+        p = C(q, r); cell(lg, p[0], p[1], R, q, r, r * S.w + q);
       }
     }
-    border(g, seen);
-  } finally { g.restore(); }
+    border(lg, seen);
+    FL.key = key;
+  } catch (e) { FL.key = null; throw e; }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(FL.c, 0, 0); g.restore();
 }
 
 function hook(){

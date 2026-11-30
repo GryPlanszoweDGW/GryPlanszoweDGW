@@ -357,7 +357,10 @@ if (typeof _gfxCastle === 'function'){
 var WALLK = {mur: 1, brama: 1, wieza: 1, palisada: 1};
 var WNAME = {mur: 'Mur', brama: 'Brama', wieza: 'Wieża muru', palisada: 'Palisada'};
 function cityLv(Bt){ var c = S.cities.find(function(c){ return c.q == Bt.q && c.r == Bt.r; }); return c ? (c.lv || 1) : 1; }
-function wallHp(k, lv){ var b = Math.max(0, lv - 2), v = k === 'mur' ? 16 + 8 * b : k === 'wieza' ? 22 + 8 * b : k === 'brama' ? 10 + 6 * b : 7; return Math.round(v * DMG_SCALE); }   /* skala jak obrażenia jednostek (liczba uderzeń do zburzenia bez zmian) */
+var WALL_HP_MUL = 2;   /* mnożnik wytrzymałości murów: 1 = ok. 3–5 uderzeń wojownika na odcinek, 2 = ok. 7–10 */
+function wallHp(k, lv){ var b = Math.max(0, lv - 2), v = k === 'mur' ? 16 + 8 * b : k === 'wieza' ? 22 + 8 * b : k === 'brama' ? 10 + 6 * b : 7; return Math.round(v * DMG_SCALE * WALL_HP_MUL); }   /* DMG_SCALE – skala jak obrażenia jednostek */
+/* mury burzą tylko jednostki walczące wręcz (wojownicy) – łucznicy i kawaleria nie mogą ich atakować */
+function wallBreaker(u){ return !!u && u.k !== 'A' && u.k !== 'K'; }
 function alive(Bt, ci){ var w = Bt && Bt.walls && Bt.walls[ci]; return !!(w && w.h > 0); }
 function wallIds(Bt){ return Bt && Bt.walls ? Object.keys(Bt.walls).map(Number).filter(function(ci){ return Bt.walls[ci].h > 0; }) : []; }
 
@@ -390,17 +393,15 @@ window.initBattle = function(atkP, A0, D0, q, r){
     var ty = tt(q, r), i0 = r * S.w + q, cells = makeCells(q, r, ty);
     applyStructs(cells, {city: S.cities.find(function(c){ return c.q == q && c.r == r; }), house: (S.hs || []).includes(i0), tower: (S.tw || []).includes(i0), q: q, r: r});
     setupWalls(Bt, cells);
-    /* atakujący zawsze startują POZA murami (nie za nimi) */
+    /* oblężenie: atakujący startują na SAMYM KRAŃCU planszy (po swojej stronie), daleko od murów – muszą dojść */
     var mid = cells.find(function(c){ return c.a == 0 && c.b == 0; }), nmax = 0;
     Object.keys(Bt.walls).forEach(function(ci){ nmax = Math.max(nmax, hd(cells[ci], mid)); });
     if (nmax > 0){
-      var dv = Bt.dv || [-1, 0], nA = Bt.units.filter(function(u){ return !u.side; }).length;
-      var anc = Math.min(BR - 2.5, .91 * Math.sqrt(Math.max(nA, 1)) + BR * .3), ax = -dv[0] * anc, ay = -dv[1] * anc;
+      var dv = Bt.dv || [-1, 0], ax = -dv[0] * (BR - 1), ay = -dv[1] * (BR - 1);
       var out = cells.filter(function(c){ return c.play && c.sub.mv < 99 && !c.block && hd(c, mid) > nmax; })
         .sort(function(p, q){ return Math.hypot(p.ux - ax, p.uy - ay) - Math.hypot(q.ux - ax, q.uy - ay); });
-      var inside = Bt.units.filter(function(u){ return u.side === 0 && hd(cells[u.cell], mid) <= nmax; });
-      var occ = {}; Bt.units.forEach(function(u){ if (inside.indexOf(u) < 0) occ[u.cell] = 1; });
-      inside.forEach(function(u){
+      var occ = {}; Bt.units.forEach(function(u){ if (u.side !== 0) occ[u.cell] = 1; });
+      Bt.units.filter(function(u){ return u.side === 0; }).forEach(function(u){
         var c = out.find(function(c){ return !occ[c.i]; });
         if (c){ occ[c.i] = 1; u.cell = c.i; u.c0 = c.i; }
       });
@@ -431,6 +432,7 @@ window.getReach = function(Bt, u){
 };
 
 async function wallAttack(Bt, att, ci){
+  if (!wallBreaker(att)) return;
   var w = Bt.walls[ci], A = ustat(Bt, att), cells = FZ.cells, live = function(){ return FZ && FZ.battle === Bt; };
   var def = {id: -1000 - ci, cell: ci, side: 1, k: 'W', hp: 1};
   var melee = att.k !== 'A' && A.rng <= 1, nm = WNAME[w.k] || 'Mur';
@@ -474,7 +476,10 @@ window.battleClick = async function(px, py){
       cells.forEach(function(c){ var d = Math.pow(ccx + c.ux * s - px, 2) + Math.pow(ccy + c.uy * s - py, 2); if (d < bd){ bd = d; bi = c.i; } });
       if (bi >= 0 && bd <= s * s * 1.1 && cells[bi].play && alive(Bt, bi) && !Bt.units.some(function(u){ return u.cell === bi; })){
         var su = Bt.units.find(function(u){ return u.id === Bt.sel && u.side === 0; });
-        if (su && !su.attacked && hd(cells[su.cell], cells[bi]) <= ustat(Bt, su).rng){
+        if (su && !wallBreaker(su) && !su.attacked && hd(cells[su.cell], cells[bi]) <= ustat(Bt, su).rng){
+          blog(Bt, (su.k === 'A' ? 'Łucznicy' : 'Kawaleria') + ' nie mogą atakować murów – mury burzą wojownicy.', ''); Bt.ver++; fzHud(); return;
+        }
+        if (su && wallBreaker(su) && !su.attacked && hd(cells[su.cell], cells[bi]) <= ustat(Bt, su).rng){
           Bt.busy = true; fzHud();
           try { await wallAttack(Bt, su, bi); }
           finally { if (FZ && FZ.battle === Bt && Bt.phase === 'play') Bt.busy = false; fzHud(); fzRedraw(); }
@@ -490,7 +495,7 @@ window.battleClick = async function(px, py){
 var _aiAct = window.aiAct;
 window.aiAct = async function(Bt, u){
   try {
-    if (u.side === 0 && wallIds(Bt).length){
+    if (u.side === 0 && wallBreaker(u) && wallIds(Bt).length){
       var cells = FZ.cells, st = ustat(Bt, u); u.mvLeft = st.mov; u.attacked = false;
       var foes = Bt.units.filter(function(x){ return x.side !== u.side; });
       if (foes.length){
@@ -502,7 +507,7 @@ window.aiAct = async function(Bt, u){
             wallIds(Bt).forEach(function(wc){
               var d = hd(cells[o[0]], cells[wc]); if (d < 1 || d > st.rng) return;
               var near = Math.min.apply(null, foes.map(function(e){ return hd(cells[wc], cells[e.cell]); }));
-              var sc = -(Bt.walls[wc].h / DMG_SCALE) * .3 - near * 1.2 - o[1] * .05 + (st.rng > 1 && d > 1 ? 1 : 0);
+              var sc = -(Bt.walls[wc].h / (DMG_SCALE * WALL_HP_MUL)) * .3 - near * 1.2 - o[1] * .05 + (st.rng > 1 && d > 1 ? 1 : 0);
               if (!best || sc > best.sc) best = {sc: sc, ci: o[0], cost: o[1], wc: wc};
             });
           });
@@ -553,7 +558,7 @@ function overlay(){
   try {
     /* ---- mury: cele w zasięgu, pasek HP, pęknięcia ---- */
     var su = Bt.units.find(function(u){ return u.id === Bt.sel; }), tgt = {};
-    if (su && su.side === 0 && Bt.turnSide === 0 && Bt.phase === 'play' && canAct(Bt) && !su.attacked){
+    if (su && su.side === 0 && wallBreaker(su) && Bt.turnSide === 0 && Bt.phase === 'play' && canAct(Bt) && !su.attacked){
       var rg = ustat(Bt, su).rng; wallIds(Bt).forEach(function(ci){ if (hd(cells[su.cell], cells[ci]) <= rg && !Bt.units.some(function(u){ return u.cell === ci; })) tgt[ci] = 1; });
     }
     wallIds(Bt).forEach(function(ci){
@@ -611,7 +616,7 @@ window.fzHud = function(){
       var h = '', ids = wallIds(Bt);
       if (Bt.walls && Object.keys(Bt.walls).length){
         var tot = Object.keys(Bt.walls).length;
-        h += '<h4>🧱 Mury</h4><div class="sd" style="border-left-color:#a2a8ac"><small>Nienaruszone: <b>' + ids.length + '/' + tot + '</b>. Napastnicy <b>nie przejdą przez mury</b> – trzeba je zburzyć: zaznacz jednostkę obok muru i kliknij mur (czerwone pole). Łucznicy zadają murom połowę obrażeń. Obrońcy mogą stać na murach.</small></div>';
+        h += '<h4>🧱 Mury</h4><div class="sd" style="border-left-color:#a2a8ac"><small>Nienaruszone: <b>' + ids.length + '/' + tot + '</b>. Napastnicy <b>nie przejdą przez mury</b> – trzeba je zburzyć: zaznacz wojownika obok muru i kliknij mur (czerwone pole). <b>Łucznicy i kawaleria nie mogą atakować murów.</b> Obrońcy mogą stać na murach.</small></div>';
       }
       h += '<h4>Legenda jednostek</h4><div class="sd" style="border-left-color:#f0d9ad"><small>'
         + '<b style="color:#ff9a85">⚔ Wojownik</b> – czerwona odznaka · walka wręcz (zasięg 1), HP ' + BU.W.hp + '<br>'

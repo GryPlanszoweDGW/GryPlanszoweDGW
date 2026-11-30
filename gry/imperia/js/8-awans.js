@@ -272,3 +272,84 @@ setInterval(syncBtn, 500);
 
 window.CMLV = {xp: addXp, level: lvOf, points: pts, tree: TREE, buy: buy};
 })();
+
+/* Lekko pomniejsza jednostki, statki, miasta, domy i wieże na mapie (SKALA: 1 = jak dawniej). */
+(function(){
+  var SKALA = 0.76;
+  function wrapG(name){ // funkcje (g, x, y, ...)
+    var f = window[name]; if (typeof f !== 'function') return;
+    window[name] = function(g, x, y){
+      g.save(); g.translate(x, y); g.scale(SKALA, SKALA); g.translate(-x, -y);
+      try { return f.apply(this, arguments); } finally { g.restore(); }
+    };
+  }
+  ['gfxCastle', 'gfxHouse', 'gfxTower'].forEach(wrapG);
+
+  var da = window.drawAny; // jednostki, armie i statki: (u, x, y, ...) rysują na globalnym cx
+  if (typeof da === 'function') window.drawAny = function(u, x, y){
+    var g = typeof cx !== 'undefined' ? cx : null;
+    if (!g || !g.save) return da.apply(this, arguments);
+    g.save(); g.translate(x, y); g.scale(SKALA, SKALA); g.translate(-x, -y);
+    try { return da.apply(this, arguments); } finally { g.restore(); }
+  };
+
+  var sa = window.subArt, SC = {house: 1, roofs: 1, keep: 1, gate: 1, tower: 1}; // mury/palisady bez zmian, żeby się łączyły
+  if (typeof sa === 'function') window.subArt = function(g, art, x, y){
+    if (!SC[art]) return sa.apply(this, arguments);
+    g.save(); g.translate(x, y); g.scale(SKALA, SKALA); g.translate(-x, -y);
+    try { return sa.apply(this, arguments); } finally { g.restore(); }
+  };
+})();
+
+/* Wrażenie ogromnej mapy: na każdym polu rysuj ten sam krajobraz kilka razy w mniejszej skali
+   (więcej, drobniejszych drzew, wydm, trzcin i fal), żeby jedna kratka wyglądała jak cała kraina. */
+(function(){
+  var DROB = 0.5, MIEJSCA = [[-0.42, -0.3], [0.42, -0.3], [-0.42, 0.32], [0.42, 0.32], [0, 0]];
+  ['gArtForest', 'gArtPlains', 'gArtDesert', 'gArtSwamp', 'gArtWater', 'gArtMountain'].forEach(function(n){
+    var f = window[n]; if (typeof f !== 'function') return;
+    window[n] = function(g){
+      var r = typeof R === 'number' ? R : 30, a = arguments, self = this;
+      MIEJSCA.forEach(function(m){
+        g.save(); g.translate(m[0] * r, m[1] * r); g.scale(DROB, DROB);
+        try { f.apply(self, a); } finally { g.restore(); }
+      });
+    };
+  });
+})();
+
+/* Teren jak w bitwie: rysuje się tylko to, co widać na ekranie. Po przesunięciu lub przybliżeniu
+   mapy nowy fragment terenu dorysowuje się po chwili, a dookoła nic nie jest przygotowane wcześniej. */
+(function(){
+  var MARGINES = 0.6;   /* zapas wokół ekranu, w kratkach (0 = dokładnie to, co widać) */
+  var WID = null;       /* widoczny obszar w współrzędnych mapy */
+  function widok(){
+    var w = document.getElementById('wrap'); if (!w || typeof cv === 'undefined' || typeof zoom === 'undefined') return null;
+    var a = w.getBoundingClientRect(), b = cv.getBoundingClientRect(), m = R * 2 * MARGINES + R;
+    return {x0: (a.left - b.left) / zoom - m, y0: (a.top - b.top) / zoom - m, x1: (a.right - b.left) / zoom + m, y1: (a.bottom - b.top) / zoom + m};
+  }
+  var oTile = window.gfxTile;
+  if (typeof oTile === 'function') window.gfxTile = function(ty, q, r, x, y){
+    if (WID && (x < WID.x0 || x > WID.x1 || y < WID.y0 || y > WID.y1)) return;
+    return oTile.apply(this, arguments);
+  };
+  var oDraw = window.draw;
+  if (typeof oDraw === 'function') window.draw = function(){
+    var nowy = widok(), BL = window.__baseLayer;
+    if (nowy && (!WID || nowy.x0 < WID.x0 - 1 || nowy.y0 < WID.y0 - 1 || nowy.x1 > WID.x1 + 1 || nowy.y1 > WID.y1 + 1 || Math.abs((nowy.x1 - nowy.x0) - (WID.x1 - WID.x0)) > R)){
+      if (BL) BL.sg = null;   /* wymuś przerysowanie terenu dla nowego widoku */
+    }
+    WID = nowy;
+    return oDraw.apply(this, arguments);
+  };
+  var t = 0;
+  function poRuchu(){
+    clearTimeout(t);
+    t = setTimeout(function(){
+      var g = document.getElementById('game');
+      if (typeof S !== 'undefined' && S && S.pl && g && g.style.display !== 'none' && !(typeof FZ !== 'undefined' && FZ)) window.draw(vision(meIdx()));
+    }, 140);
+  }
+  function podepnij(){ var w = document.getElementById('wrap'); if (w) w.addEventListener('scroll', poRuchu, {passive: true}); else setTimeout(podepnij, 300); }
+  podepnij();
+  window.addEventListener('resize', poRuchu);
+})();
