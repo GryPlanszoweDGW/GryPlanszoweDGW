@@ -240,7 +240,7 @@ function accAvatarHTML(src,color,size,name){
     +'#achievements .ach-item.earned{border-color:var(--ach-edge);box-shadow:inset 0 1px #ffffff28,0 0 18px var(--ach-glow),0 5px 14px #0003}'
     +'#achievements .ach-statue{width:88px;height:136px;flex:none;display:grid;place-items:center;filter:drop-shadow(0 7px 5px #0007)}'
     +'.frhero-row{display:flex;align-items:center;justify-content:center;gap:14px}.frhero-slot{width:92px;height:140px;flex:none;display:flex;align-items:center;justify-content:center}.frhero-troph{width:100%;height:100%;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;cursor:pointer;filter:drop-shadow(0 6px 5px #0008);transition:transform .18s,filter .18s}.frhero-troph:hover{transform:translateY(-3px) scale(1.06);filter:brightness(1.1) drop-shadow(0 8px 6px #000a)}.frhero-troph img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none}@media(max-width:520px){.frhero-row{gap:6px}.frhero-slot{width:68px;height:104px}}'
-    +'.frhero-row.three{gap:10px}.frhero-row.three .frhero-slot{width:64px;height:100px}'
+    +'.frhero-row.three{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}.frhero-side{display:flex;align-items:center;gap:6px}.frhero-side.l{justify-content:flex-end}.frhero-side.r{justify-content:flex-start}.frhero-row.three .frhero-slot{width:clamp(46px,13vw,64px);height:calc(clamp(46px,13vw,64px)*1.55)}'
     +'.ach-sep{height:2px;margin:22px 0;border-radius:2px;background:linear-gradient(90deg,transparent,#ffffff30,transparent)}'
     +'#achievements .ach-statue img,#frprofile .ach-statue img,#frtrophies .ach-statue img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none}'
     +'#achievements .ach-info{min-width:0;flex:1}'
@@ -613,9 +613,16 @@ let FR={map:{},names:{},ref:null,listener:null,res:null,q:'',msg:''};
 const frUid=()=>ACC.user?ACC.user.uid:null;
 const frIncoming=()=>Object.keys(FR.map).filter(k=>FR.map[k]==='in');
 function frBadge(){const t=document.getElementById('hubtab5');if(!t)return;const n=frIncoming().length+(typeof chatUnreadCount==='function'?chatUnreadCount():0);t.textContent='Znajomi'+(n?' ('+n+')':'')}
+/* kopia liczby znajomych w publicUsers/{uid}/friendCount – profil innego gracza nie musi czytać jego listy friends/ */
+function frPublishCount(){
+  const uid=frUid();if(!uid||typeof fbDB==='undefined'||!fbDB)return;
+  const n=achCountFriends(FR.map);if(FR.pub===n)return;FR.pub=n;
+  try{fbDB.ref('publicUsers/'+uid+'/friendCount').set(n).catch(()=>{FR.pub=null})}catch(e){FR.pub=null}
+}
 function frStart(uid){
+  FR.pub=null;
   frStop();FR.ref=fbDB.ref('friends/'+uid);
-  FR.listener=FR.ref.on('value',s=>{FR.map=s.val()||{};frBadge();frLoadNames();frRender();chatWatch()},e=>{FR.msg='Błąd znajomych: '+e.message;frRender()});
+  FR.listener=FR.ref.on('value',s=>{FR.map=s.val()||{};frPublishCount();frBadge();frLoadNames();frRender();chatWatch()},e=>{FR.msg='Błąd znajomych: '+e.message;frRender()});
 }
 function frStop(){
   try{if(FR.ref&&FR.listener)FR.ref.off('value',FR.listener)}catch(e){}
@@ -710,10 +717,10 @@ async function frProfile(id){
         +(w?'<i class="win" style="width:'+(w/gameTotal*100)+'%"></i>':'')+(dr?'<i class="draw" style="width:'+(dr/gameTotal*100)+'%"></i>':'')+(l?'<i class="loss" style="width:'+(l/gameTotal*100)+'%"></i>':'')
         +'</div><div class="frprofile-legend frprofile-game-legend"><span><i class="win-dot"></i><b>'+w+'</b> wygrane</span><span><i class="draw-dot"></i><b>'+dr+'</b> remisy</span><span><i class="loss-dot"></i><b>'+l+'</b> przegrane</span></div></div>';
     }).join('');
-    const friendsN=frSnap?achCountFriends(frSnap.val()):null;
+    const friendsN=frSnap?achCountFriends(frSnap.val()):((typeof u.friendCount==='number'&&u.friendCount>=0)?Math.floor(u.friendCount):null);
     const heroBest=(lv,n)=>{const e=lv.filter(x=>n>=x.n);return e.length?e[e.length-1]:null};
     const heroSlot=lv=>{const b=heroBest(lv,lv===ACH_FRIENDS?(friendsN||0):lv===ACH_WINS?wins:total);return '<div class="frhero-slot">'+(b?'<button type="button" class="frhero-troph" title="'+b.name+'" aria-label="'+b.name+' – pokaż trofea gracza">'+achStatueSVG(b,lv.indexOf(b))+'</button>':'')+'</div>'};
-    content.innerHTML='<div class="frprofile-hero"><div class="frhero-row'+(friendsN===null?'':' three')+'">'+heroSlot(ACH_LEVELS)+'<div class="frprofile-avatar">'+avatar+'</div>'+heroSlot(ACH_WINS)+(friendsN===null?'':heroSlot(ACH_FRIENDS))+'</div>'
+    content.innerHTML='<div class="frprofile-hero"><div class="frhero-row'+(friendsN===null?'':' three')+'">'+(friendsN===null?heroSlot(ACH_LEVELS)+'<div class="frprofile-avatar">'+avatar+'</div>'+heroSlot(ACH_WINS):'<div class="frhero-side l">'+heroSlot(ACH_LEVELS)+heroSlot(ACH_WINS)+'</div><div class="frprofile-avatar">'+avatar+'</div><div class="frhero-side r">'+heroSlot(ACH_FRIENDS)+'</div>')+'</div>'
       +'<h2 class="frprofile-name" style="--player-color:'+color+'">'+nick+'</h2>'
       +'<p class="frprofile-id">Gracz <b>'+lgEsc(frTag(id))+'</b></p></div>'
       +'<div class="frprofile-section-title"><span>📊</span> Podsumowanie</div>'
