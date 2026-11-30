@@ -266,6 +266,30 @@ function accAvatarHTML(src,color,size,name){
     +'@media(max-width:520px){#frprofile .ach-grid{grid-template-columns:1fr}#frprofile .ach-statue{width:78px;height:122px}#frprofile .frprofile-tab{flex:1;padding:10px 8px}}';
   document.head.appendChild(st);
 })();
+(function(){
+  if(document.getElementById('accpro-style'))return;
+  const st=document.createElement('style');st.id='accpro-style';
+  st.textContent=`@keyframes accProFade{from{opacity:0}to{opacity:1}}@keyframes accProIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+#acc.frprofile-overlay{position:fixed;inset:0;z-index:21030;display:flex;align-items:center;justify-content:center;padding:16px;background:#08031dcc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:accProFade .22s ease-out both;color:#fff;font-family:var(--ff,"Fredoka","Trebuchet MS",system-ui,sans-serif)}
+#acc .frprofile-card{width:min(94vw,700px);min-height:300px;max-height:min(90dvh,820px);overflow:auto;padding:0!important;background:linear-gradient(155deg,#30205c,#1a1033 68%)!important;border:3px solid var(--acc,#ffd23f)!important;border-radius:24px!important;box-shadow:9px 10px 0 #0009,0 24px 70px #0009!important;animation:accProIn .32s cubic-bezier(.2,.9,.25,1.12) both}
+#acc .frprofile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#150a30;border-bottom:2px solid #ffffff20;position:sticky;top:0;z-index:2}
+#acc .frprofile-head h2{margin:2px 0 0!important;color:var(--mint,#5ee6c8);font-size:clamp(22px,4vw,30px);text-shadow:2px 2px 0 #0008}
+#acc .frprofile-eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--acc,#ffd23f);opacity:.9}
+#acc .frprofile-close{width:40px;height:40px;padding:0!important;display:grid;place-items:center;border-radius:50%!important;font-size:19px;background:var(--pink,#ff5fa2)!important;color:#241034!important;border:2px solid #fff5!important;flex:none}
+#acc .frprofile-content{padding:18px clamp(14px,3vw,24px) 24px;min-height:220px}
+#acc .frprofile-hero{text-align:center;padding:4px 0 6px}
+#acc .frprofile-avatar{display:inline-block;padding:4px;border-radius:50%;border:3px solid var(--player-color,#ffd23f);box-shadow:0 0 0 5px #ffffff14,0 10px 26px #0007;line-height:0}
+#acc .frprofile-avatar .accav{border:0;box-shadow:none}
+#acc .accavbtns{justify-content:center;margin-top:12px}
+#acc .frprofile-name{margin:12px 0 2px!important;color:var(--player-color,#fff);font-size:clamp(24px,5vw,32px);text-shadow:2px 2px 0 #0008;word-break:break-word}
+#acc .frprofile-id{margin:0 0 6px;color:#e8ddff;font-size:13px}
+#acc .frprofile-section-title{display:flex;align-items:center;gap:8px;margin:20px 0 10px;font-weight:900;font-size:15px;letter-spacing:.04em;color:#ffe7a0}
+#acc .frprofile-panel{padding:13px 16px;margin:0 0 12px;border:1px solid #ffffff22;border-radius:15px;background:linear-gradient(120deg,#ffffff13,#ffffff06)}
+#acc .frprofile-panel .lgrow{margin-top:0}
+#acc .frprofile-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+@media(max-width:520px){#acc.frprofile-overlay{padding:8px}#acc .frprofile-card{width:100%;max-height:94dvh;border-radius:19px!important}}`;
+  document.head.appendChild(st);
+})();
 function accAvatarResize(file){
   return new Promise((res,rej)=>{
     if(!file||!/^image\//.test(file.type))return rej(new Error('Wybierz plik graficzny (JPG, PNG lub WebP).'));
@@ -310,7 +334,8 @@ async function accAvatarRemove(){
   ACC.busy=false;accRefresh();
 }
 function accAvatarBlock(){
-  return `<div class="accavbox">${accAvatarHTML(ACC.avatar,ACC.col,72,ACC.nick||(ACC.user&&ACC.user.email))}<div class="accavbtns"><input id="accavfile" type="file" accept="image/*" hidden onchange="accAvatarPick(this)"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="document.getElementById('accavfile').click()">${ACC.avatar?'Zmień zdjęcie':'Dodaj zdjęcie'}</button>${ACC.avatar?`<button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accAvatarRemove()">Usuń</button>`:''}</div></div>`;
+  const nm=ACC.nick||(ACC.user&&(ACC.user.displayName||ACC.user.email))||'',col=/^#[0-9a-f]{6}$/i.test(ACC.col||'')?ACC.col:'#2a9df4';
+  return `<div class="frprofile-avatar" style="--player-color:${col}">${accAvatarHTML(ACC.avatar,col,90,nm)}</div><div class="accavbtns"><input id="accavfile" type="file" accept="image/*" hidden onchange="accAvatarPick(this)"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="document.getElementById('accavfile').click()">${ACC.avatar?'Zmień zdjęcie':'Dodaj zdjęcie'}</button>${ACC.avatar?`<button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accAvatarRemove()">Usuń</button>`:''}</div>`;
 }
 function accBar(){
   const msgBtn=document.getElementById('msgAdminBtn');if(msgBtn)msgBtn.style.display=ACC.admin?'block':'none';
@@ -456,14 +481,22 @@ async function accInit(){
 function accOpen(view){
   let d=document.getElementById('acc');if(d)d.remove();
   ACC.view=view||(ACC.user?'profile':'login');ACC.msg='';ACC.ok='';
-  d=document.createElement('div');d.id='acc';document.body.appendChild(d);accRefresh();
+  d=document.createElement('div');d.id='acc';document.body.appendChild(d);
+  d.addEventListener('click',e=>{if(e.target===d&&d.classList.contains('frprofile-overlay'))accClose()});
+  const onKey=e=>{if(!document.getElementById('acc')){document.removeEventListener('keydown',onKey);return}if(e.key==='Escape'&&document.getElementById('acc').classList.contains('frprofile-overlay')){accClose();document.removeEventListener('keydown',onKey)}};
+  document.addEventListener('keydown',onKey);
+  accRefresh();
 }
 function accClose(){const d=document.getElementById('acc');if(d)d.remove()}
 function accTab(v){ACC.view=v;ACC.msg='';ACC.ok='';accRefresh()}
 function accRefresh(){
   const d=document.getElementById('acc');if(!d)return;
   const a=document.activeElement,fid=a&&a.id&&d.contains(a)?a.id:null,pos=fid&&a.selectionStart;
-  d.innerHTML='<div class="accbox">'+accHTML()+'</div>';
+  const card=accNet()&&!!ACC.user;
+  d.classList.toggle('frprofile-overlay',card);
+  d.innerHTML=card
+    ?'<section class="accbox frprofile-card" role="dialog" aria-modal="true" aria-labelledby="acctitle"><header class="frprofile-head"><div><small class="frprofile-eyebrow">TWOJE KONTO</small><h2 id="acctitle">👤 Moje konto</h2></div><button type="button" class="lgbtn frprofile-close" aria-label="Zamknij konto" onclick="accClose()">✕</button></header><div class="frprofile-content">'+accHTML()+'</div></section>'
+    :'<div class="accbox">'+accHTML()+'</div>';
   if(fid){const e=document.getElementById(fid);if(e){e.focus();try{if(pos!=null)e.setSelectionRange(pos,pos)}catch(x){}}}
 }
 function accCreated(){
@@ -481,11 +514,19 @@ function accHTML(){
   const msg=(ACC.msg?`<div class="lgmsg" role="alert">${lgEsc(ACC.msg)}</div>`:'')+(ACC.ok?`<div class="accok">${lgEsc(ACC.ok)}</div>`:'');
   if(!accNet())return `<h2>Konto</h2><p class="lgnote">Konta działają po wgraniu gry na własny hosting z Firebase. W tym podglądzie grasz jako gość.</p><div class="lgrow"><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
   if(ACC.user){
-    return `<h2>Twoje konto</h2>${accAvatarBlock()}<p>Zalogowany jako <b>${lgEsc(ACC.user.email||'')}</b></p>${accCreated()}${accStreakHTML()}
-    <div class="lgrow"><label>Nick <input id="accnick" maxlength="14" value="${lgEsc(ACC.nick)}" oninput="ACC.nick=this.value"></label><label>Kolor <input id="acccol" type="color" value="${lgEsc(ACC.col||'#2a9df4')}" oninput="ACC.col=this.value"></label></div>
-    <div class="lgrow">${accGenderSel(ACC.gender,'ACC.gender=this.value')}</div>
-    <p class="lgnote">Nick i kolor będą podpowiadane w każdej grze online. Płeć widzą znajomi (np. przy informacji „Ostatnio aktywny/a”).</p>${msg}
-    <div class="lgrow"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="accSaveProfile()">Zapisz</button><button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accLogout()">Wyloguj się</button><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
+    const nm=ACC.nick||ACC.user.displayName||ACC.user.email||'Gracz',col=/^#[0-9a-f]{6}$/i.test(ACC.col||'')?ACC.col:'#2a9df4';
+    return `<div class="frprofile-hero">${accAvatarBlock()}
+      <h2 class="frprofile-name" style="--player-color:${col}">${lgEsc(nm)}</h2>
+      <p class="frprofile-id">Gracz <b>${lgEsc(frTag(ACC.user.uid))}</b> · ${lgEsc(ACC.user.email||'')}</p>${accCreated()}</div>
+    <div class="frprofile-section-title"><span>🔥</span> Passa logowań</div>
+    <div class="frprofile-panel">${accStreakHTML()}</div>
+    <div class="frprofile-section-title"><span>⚙️</span> Ustawienia profilu</div>
+    <div class="frprofile-panel">
+      <div class="lgrow"><label>Nick <input id="accnick" maxlength="14" value="${lgEsc(ACC.nick)}" oninput="ACC.nick=this.value"></label><label>Kolor <input id="acccol" type="color" value="${lgEsc(ACC.col||'#2a9df4')}" oninput="ACC.col=this.value"></label></div>
+      <div class="lgrow">${accGenderSel(ACC.gender,'ACC.gender=this.value')}</div>
+      <p class="lgnote">Nick i kolor będą podpowiadane w każdej grze online. Płeć widzą znajomi (np. przy informacji „Ostatnio aktywny/a”).</p>
+    </div>${msg}
+    <div class="frprofile-actions"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="accSaveProfile()">Zapisz</button><button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accLogout()">Wyloguj się</button><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
   }
   const tabs=`<div class="lgrow"><button class="lgbtn ${ACC.view==='login'?'on':''}" onclick="accTab('login')">Zaloguj się</button><button class="lgbtn ${ACC.view==='register'?'on':''}" onclick="accTab('register')">Utwórz konto</button></div>`;
   const email=`<label>E-mail <input id="accemail" type="email" autocomplete="email" value="${lgEsc(ACC.f.email)}" oninput="ACC.f.email=this.value"></label>`;
