@@ -1,33 +1,42 @@
-/* ===== Imperia – wygodna gra na telefonie (tylko wąskie ekrany) ===== */
+/* ===== Imperia – kompaktowy wygląd na telefonie (v5) ===== */
 @media (max-width:760px), (max-height:500px){
-  #game{height:100dvh;min-height:0}
-  /* górny pasek: jeden przewijany wiersz zamiast 5 linii */
-  #hd{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;gap:6px!important;
-      padding:6px 10px!important;padding-top:calc(6px + env(safe-area-inset-top,0px))!important;
-      scrollbar-width:none;backdrop-filter:none!important;background:#0d1726!important;-webkit-overflow-scrolling:touch;font-size:12px!important}
-  #hd::-webkit-scrollbar{display:none}
-  #hd::before,#hd .zoom-hint,#hd>span:nth-of-type(1){display:none!important}
-  #hd>*{flex:none;white-space:nowrap;order:3}
-  #hd>b{order:0}#hd .gold-pill{order:1}#hd>span:has(>b){order:2}
-  #hd>b{width:auto!important;max-width:34vw;overflow:hidden;text-overflow:ellipsis;font-size:14px!important;margin:0!important}
-  #hd>span{padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--bd);line-height:1.3}
-  #hd .gold-pill,#hd .wx-pill{padding:4px 9px!important;font-size:12px!important}
-  #hd button{padding:7px 11px!important;font-size:12px!important;border-radius:999px!important;min-height:34px}
-  /* „Zakończ turę” – duży przycisk zawsze pod kciukiem */
-  #hd button.p{position:fixed;z-index:30;right:10px;top:calc(56px + env(safe-area-inset-top,0px));
-      padding:12px 18px!important;font-size:15px!important;min-height:48px;border-radius:16px!important;
-      box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 0 2px rgba(240,204,131,.35)!important}
-  /* mapa na cały ekran */
-  #wrap{padding:6px!important;min-height:0!important}
-  /* panel na dole jak wysuwana karta */
-  #mbBar{min-height:40px;font-size:13px!important;border-radius:16px 16px 0 0!important;position:relative}
-  #mbBar::before{content:"";position:absolute;top:5px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:rgba(240,204,131,.4)}
-  #side{max-height:34%!important;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))!important;font-size:13.5px!important}
-  #side button{padding:10px 14px!important;font-size:13.5px!important;min-height:42px;border-radius:12px!important}
-  #side .row{padding:7px 0;display:flex!important;flex-wrap:nowrap!important;flex-direction:row!important;align-items:center;gap:6px}
-  /* okienka i tabele mieszczą się na ekranie */
+  html body #game{height:100dvh!important;min-height:0!important;display:flex;flex-direction:column}
+  /* GÓRNY PASEK: jeden niski, przewijany w bok wiersz (~44px zamiast ~1/3 ekranu) */
+  html body #game #hd{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+      overflow-x:auto!important;overflow-y:hidden!important;gap:6px!important;flex:none!important;
+      height:auto!important;min-height:0!important;max-height:52px!important;
+      padding:6px 8px!important;padding-top:calc(6px + env(safe-area-inset-top,0px))!important;
+      background:#0d1726!important;backdrop-filter:none!important;scrollbar-width:none;
+      -webkit-overflow-scrolling:touch;font-size:12px!important;line-height:1.2!important}
+  html body #game #hd::-webkit-scrollbar{display:none}
+  /* ukryj logo, „Pokój…”, podpowiedź zoomu */
+  html body #game #hd::before,html body #game #hd .zoom-hint,html body #game #hd>span:first-of-type{display:none!important}
+  html body #game #hd>*{flex:none!important;white-space:nowrap!important;width:auto!important;margin:0!important;order:5}
+  html body #game #hd>b{order:0;max-width:30vw;overflow:hidden;text-overflow:ellipsis;font-size:13px!important}
+  html body #game #hd .gold-pill{order:1}
+  html body #game #hd>span:has(>b){order:2}
+  html body #game #hd>span,html body #game #hd .wx-pill,html body #game #hd .gold-pill{
+      padding:3px 8px!important;font-size:11.5px!important;border-radius:999px!important;min-height:0!important}
+  html body #game #hd .gold-pill *{font-size:11.5px!important}
+  html body #game #hd .gold-pill img,html body #game #hd .gold-pill svg,html body #game #hd .gold-pill i{width:16px!important;height:16px!important}
+  html body #game #hd button{padding:5px 10px!important;font-size:12px!important;min-height:32px!important;border-radius:999px!important}
+  /* „Zakończ turę” – pływający przycisk pod paskiem, przy prawej krawędzi */
+  html body #game #hd button.p{position:fixed!important;z-index:30;right:10px;
+      top:calc(60px + env(safe-area-inset-top,0px));padding:10px 16px!important;font-size:14px!important;
+      min-height:44px!important;border-radius:14px!important;box-shadow:0 8px 22px rgba(0,0,0,.45)!important}
+  /* mapa zajmuje resztę */
+  html body #game #main{flex:1 1 auto!important;min-height:0!important}
+  html body #game #wrap{padding:0!important;min-height:0!important}
+  /* dolny panel – niższy */
+  #mbBar{min-height:36px;font-size:13px!important;border-radius:16px 16px 0 0!important;position:relative}
+  #mbBar::before{content:"";position:absolute;top:4px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:4px;background:rgba(240,204,131,.4)}
+  html body #game #side{max-height:38dvh!important;overflow-y:auto!important;
+      padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px))!important;font-size:13px!important}
+  #side button{padding:8px 12px!important;font-size:13px!important;min-height:40px;border-radius:12px!important}
+  #side .row{padding:5px 0;display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:6px}
+  /* okienka */
   #st{padding:8px!important}
-  #stc{width:100%!important;padding:18px 14px!important;margin:8px auto!important;border-radius:18px!important;overflow-x:auto}
+  #stc{width:100%!important;padding:16px 12px!important;margin:8px auto!important;border-radius:18px!important;overflow-x:auto}
   #stc table{font-size:12px}
   #stc button{min-height:44px}
   /* lobby */
@@ -36,8 +45,8 @@
   .il-opts select,#lobby input{min-height:46px;font-size:16px}
 }
 @media (orientation:landscape) and (max-height:500px){
-  #main{flex-direction:row!important}
+  html body #game #main{flex-direction:row!important}
   #mbBar{display:none!important}
-  #side{flex:0 0 min(260px,38vw)!important;max-height:none!important;width:auto!important;border-top:0!important;border-left:1px solid var(--bd)!important}
-  #hd button.p{right:calc(min(260px,38vw) + 12px)}
+  html body #game #side{flex:0 0 min(260px,38vw)!important;max-height:none!important;width:auto!important;border-top:0!important;border-left:1px solid var(--bd)!important}
+  html body #game #hd button.p{right:calc(min(260px,38vw) + 12px)}
 }
