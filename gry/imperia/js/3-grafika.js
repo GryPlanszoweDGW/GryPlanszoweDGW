@@ -217,7 +217,7 @@ function gArtSwamp(g, rn, v, se){
 }
 function gArtWater(g, rn, v, se, lake){
   var i;
-  for (i = 0; i < 4; i++) gEll(g, (rn() - .5) * 28, (rn() - .5) * 28, 6 + rn() * 5, 3 + rn() * 3, lake ? 'rgba(20,80,140,.12)' : 'rgba(0,25,70,.16)');
+  for (i = 0; i < 4; i++){ rn(); rn(); rn(); rn(); }   /* dawne ciemne plamy (koła) usunięte – zachowana sekwencja losowań */
   g.lineCap = 'round'; g.lineWidth = 1.2;
   for (i = 0; i < 6; i++){
     var x = (rn() - .5) * 28, y = (rn() - .5) * 30, w = 4 + rn() * 5;
@@ -660,7 +660,7 @@ function initGL(){
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.clearColor(0, 0, 0, 0);
   cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); FX.fail = true; cv.style.display = 'none'; });
-  document.body.appendChild(cv);
+  (document.getElementById('pan') || document.body).appendChild(cv);
   FX.cv = cv; FX.gl = gl; FX.pg = pg;
 }
 
@@ -824,7 +824,7 @@ function syncPanel(){
 function ensureBtn(){
   if (FX.btn) return;
   var st = document.createElement('style');
-  st.textContent = '#ifx{position:fixed;z-index:3;pointer-events:none;display:none}' +
+  st.textContent = '#ifx{position:fixed;z-index:3;pointer-events:none;display:none}#pan>#ifx{position:absolute}' +
     '#ifxBtn{position:fixed;z-index:45;display:none;padding:5px 10px;font:600 11.5px system-ui,sans-serif;color:#f0d9ad;' +
     'background:rgba(13,23,38,.72);border:1px solid rgba(214,170,91,.4);border-radius:999px;cursor:pointer}' +
     '#ifxBtn:hover{background:rgba(30,45,68,.88)}' +
@@ -897,16 +897,8 @@ function frame(ts){
   if (!FX.maskOK) return;
   /* niska jakość: 30 kl./s */
   // Efekty maks. 60 FPS; niska jakość 30 FPS. Ruch kamery zawsze aktualizuje położenie.
-  /* telefon: natywne przewijanie palcem jest szybsze niż nakładka WebGL – na czas ruchu chowamy nakładkę (woda z mapy stoi na heksach), po zatrzymaniu wraca */
-  if (!FX.panHook){
-    FX.panHook = 1; FX.panAt = 0;
-    var pw0 = document.getElementById('wrap');
-    if (pw0 && window.matchMedia && matchMedia('(pointer:coarse)').matches) pw0.addEventListener('scroll', function(){ FX.panAt = performance.now(); }, {passive: true});
-  }
-  if (ts - FX.panAt < 160){ if (FX.cv) FX.cv.style.visibility = 'hidden'; return; }
-  if (FX.cv && FX.cv.style.visibility === 'hidden') FX.cv.style.visibility = 'visible';
   var map = document.getElementById('cv'), cr = frameRect(map);
-  var viewKey = [cr.left, cr.top, cr.width, rc.width, rc.height, FX.q, FX.scale, mvNow()].join('|');
+  var viewKey = [cr.left, cr.top, cr.width, rc.width, rc.height, FX.box ? FX.box.x + ':' + FX.box.y + ':' + FX.box.w : 0, FX.q, FX.scale, mvNow()].join('|');
   if (FX.frameKey === viewKey && FX.lastDraw && ts-FX.lastDraw < (FX.q === 'low' ? 32 : 16)) return;
   FX.frameKey = viewKey; FX.lastDraw = ts;
   /* adaptacyjna rozdzielczość */
@@ -919,7 +911,20 @@ function frame(ts){
   }
   var bw = (typeof boardW !== 'undefined' && boardW) ? boardW : (W * (S.w + .5) + 10);
   var sc = cr.width / bw;
-  var cv = FX.cv, gl = FX.gl, wv = Math.round(rc.width), hv = Math.round(rc.height);
+  var cv = FX.cv, gl = FX.gl;
+  /* nakładka leży W planszy (#pan) i przewija się razem z mapą natywnie – woda nie spóźnia się za palcem.
+     Jest większa od widoku (zapas z każdej strony) i przesuwana dopiero, gdy widok zbliży się do jej krawędzi. */
+  var panEl = document.getElementById('pan'), inPan = panEl && cv.parentNode === panEl, wv, hv, bxL = rc.left, bxT = rc.top;
+  if (inPan){
+    var pr0 = frameRect(panEl), pW = pr0.width, pH = pr0.height, vx = rc.left - pr0.left, vy = rc.top - pr0.top, vw = rc.width, vh = rc.height;
+    var BX = FX.box, m2x = vw * .12, m2y = vh * .12, okb = BX && BX.pw === pW && BX.ph === pH && BX.vw === vw && BX.vh === vh &&
+      BX.x <= Math.max(0, vx - m2x) && BX.y <= Math.max(0, vy - m2y) && BX.x + BX.w >= Math.min(pW, vx + vw + m2x) && BX.y + BX.h >= Math.min(pH, vy + vh + m2y);
+    if (!okb){
+      var mgx = vw * .3, mgy = vh * .3, x0 = Math.max(0, vx - mgx), y0 = Math.max(0, vy - mgy), x1 = Math.min(pW, vx + vw + mgx), y1 = Math.min(pH, vy + vh + mgy);
+      BX = FX.box = {x: Math.round(x0), y: Math.round(y0), w: Math.max(2, Math.round(x1 - x0)), h: Math.max(2, Math.round(y1 - y0)), pw: pW, ph: pH, vw: vw, vh: vh};
+    }
+    wv = BX.w; hv = BX.h; bxL = pr0.left + BX.x; bxT = pr0.top + BX.y;
+  } else { wv = Math.round(rc.width); hv = Math.round(rc.height); }
   var base = Math.min(2, window.devicePixelRatio || 1);   /* ostrość: nakładka zawsze w natywnej rozdzielczości ekranu (bez .6x i bez automatycznego zmniejszania) */
   var pr = Math.max(.3, base * FX.scale);   /* rozdzielczość spada tylko gdy FPS < ~45 (patrz budżet wyżej) */
   /* limit kosztu shadera (liczony dla każdego piksela w każdej klatce): budżet pikseli nakładki; oddalona mapa = mniej pikseli, bo detale i tak niewidoczne */
@@ -928,7 +933,7 @@ function frame(ts){
   var cw = Math.max(2, Math.round(wv * pr)), ch = Math.max(2, Math.round(hv * pr));
   if (cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
   if (cv.style.display !== 'block') cv.style.display = 'block';
-  placeBox(cv, rc.left, rc.top, wv, hv);
+  if (inPan) placeBox(cv, FX.box.x, FX.box.y, wv, hv); else placeBox(cv, rc.left, rc.top, wv, hv);
   gl.viewport(0, 0, cw, ch);
 
   /* oddalona mapa, brak przesuwania/zoomu: odświeżaj nakładkę 30 razy/s zamiast 60+ (animacja wody/chmur nadal płynna) */
@@ -944,7 +949,7 @@ function frame(ts){
   var cloud = wk === 'clear' ? 1 : wk === 'heat' ? .7 : wk === 'snow' ? .5 : .2;
   var U = FX.U;
   gl.uniform2f(U.uSize, wv, hv); gl.uniform1f(U.uPx, cw / wv);
-  gl.uniform2f(U.uOrg, cr.left - rc.left, cr.top - rc.top); gl.uniform1f(U.uS, sc);
+  gl.uniform2f(U.uOrg, cr.left - bxL, cr.top - bxT); gl.uniform1f(U.uS, sc);
   gl.uniform1f(U.uT, ((performance.now() - FX.t0) / 1000) % 3600);
   gl.uniform2f(U.uGrid, FX.maskW, FX.maskH); gl.uniform2f(U.uRivSize, FX.rivSize[0], FX.rivSize[1]);
   var ss = FX.shoreSize || [1, 1]; gl.uniform2f(U.uShoreSize, ss[0], ss[1]);
