@@ -225,7 +225,7 @@ window.genMap = function(w, h){
   var t = e.map(function(v, i){
     if (v < wt) return 0;
     var le = (v - wt) / (1 - wt);                                 /* 0..1 po lądzie (oryg.: (v-.2)/.8) */
-    if (le < .0875 && m[i] > .6) return 1;                        /* jeziora / płycizny */
+    if (le < .0875 && m[i] > .6) return 0;                        /* dawne jeziora / płycizny (jasne heksy) – teraz zwykłe morze */
     return le > .85 ? 4 : m[i] < .22 ? 2 : m[i] > .66 ? 3 : (le < .375 && m[i] > .38) ? 7 : 5;
   });
   /* wybrzeże – jak w oryginale */
