@@ -325,6 +325,8 @@ window.CMLV = {xp: addXp, level: lvOf, points: pts, tree: TREE, buy: buy};
   function widok(){
     var w = document.getElementById('wrap'); if (!w || typeof cv === 'undefined' || typeof zoom === 'undefined') return null;
     var a = w.getBoundingClientRect(), b = cv.getBoundingClientRect(), m = R * 2 * MARGINES + R;
+    /* ukryta gra / jeszcze nieułożona mapa: nie przycinaj niczego (inaczej cały teren znika) */
+    if (!(w.clientWidth > 50 && w.clientHeight > 50 && b.width > 0 && b.height > 0 && zoom > 0)) return null;
     return {x0: (a.left - b.left) / zoom - m, y0: (a.top - b.top) / zoom - m, x1: (a.right - b.left) / zoom + m, y1: (a.bottom - b.top) / zoom + m};
   }
   var oTile = window.gfxTile;
@@ -332,14 +334,26 @@ window.CMLV = {xp: addXp, level: lvOf, points: pts, tree: TREE, buy: buy};
     if (WID && (x < WID.x0 || x > WID.x1 || y < WID.y0 || y > WID.y1)) return;
     return oTile.apply(this, arguments);
   };
-  var oDraw = window.draw;
+  var oDraw = window.draw, wTrakcie = false;
+  function zmienil(a, b){
+    return !a || !b || Math.abs(a.x0 - b.x0) > 1 || Math.abs(a.y0 - b.y0) > 1 || Math.abs(a.x1 - b.x1) > 1 || Math.abs(a.y1 - b.y1) > 1;
+  }
   if (typeof oDraw === 'function') window.draw = function(){
-    var nowy = widok(), BL = window.__baseLayer;
-    if (nowy && (!WID || nowy.x0 < WID.x0 - 1 || nowy.y0 < WID.y0 - 1 || nowy.x1 > WID.x1 + 1 || nowy.y1 > WID.y1 + 1 || Math.abs((nowy.x1 - nowy.x0) - (WID.x1 - WID.x0)) > R)){
-      if (BL) BL.sg = null;   /* wymuś przerysowanie terenu dla nowego widoku */
-    }
+    var nowy = widok(), BL = window.__baseLayer, res;
+    if (zmienil(nowy, WID) && BL) BL.sg = null;   /* wymuś przerysowanie terenu dla nowego widoku */
     WID = nowy;
-    return oDraw.apply(this, arguments);
+    res = oDraw.apply(this, arguments);
+    /* draw() układa mapę (layoutPan, wyśrodkowanie) dopiero w trakcie – jeśli widok po układzie jest inny
+       niż ten, dla którego przycięliśmy teren, narysuj jeszcze raz z poprawnym widokiem */
+    if (!wTrakcie){
+      var po = widok();
+      if (zmienil(po, WID)){
+        wTrakcie = true;
+        try { WID = po; if (window.__baseLayer) window.__baseLayer.sg = null; res = oDraw.apply(this, arguments); }
+        finally { wTrakcie = false; }
+      }
+    }
+    return res;
   };
   var t = 0;
   function poRuchu(){
