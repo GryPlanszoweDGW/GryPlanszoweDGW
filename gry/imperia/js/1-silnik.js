@@ -77,40 +77,10 @@ function genRivers(t,w,h){
     if(ok&&path.length>=5){path.forEach(x=>used.add(x));srcs.push(s0);out.push(path.map(x=>[+x.x.toFixed(2),+x.y.toFixed(2)]))}
   }
   return out}
-/* ---------- DUŻE RZEKI (żeglowne) ----------
-   Dolny bieg rzeki (od ujścia w górę) zamienia się w pasmo pól wody (typ 1) – statki pływają po nim jak po jeziorze.
-   Górny bieg zostaje małą rzeką na krawędziach pól (przeprawa +2 ruchu). Zapis w S.rb = [[indeks pola, kierunek nurtu 0-5], ...]. */
+/* ---------- DUŻE RZEKI (wyłączone – rzeki płyną wyłącznie krawędziami heksów) ---------- */
 function carveRivers(t,w,h,rv0,block){
-  const rv=rv0||genRivers(t,w,h),rb=[],out=[],have=new Set();
-  const DR=r=>r&1?[[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]]:[[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]];
-  const pxc=(x,y)=>{const r=Math.round((y-R-5)/(R*1.5)),q=Math.round((x-W/2-5-W*(r&1)/2)/W);return(q>=0&&r>=0&&q<w&&r<h)?r*w+q:-1};
-  const land=i=>i>=0&&t[i]>=2&&t[i]!=4&&!(block&&block.has(i));
-  const nbs=i=>{const q=i%w,r=(i-q)/w;return DR(r).map(([a,b])=>{const x=q+a,y=r+b;return x>=0&&y>=0&&x<w&&y<h?y*w+x:-1})};
-  rv.forEach(p=>{
-    const n=p.length,end=p[n-1];let sea=false;
-    for(let k=0;k<6&&!sea;k++){const a=Math.PI/3*k,i=pxc(end[0]+R*.5*Math.cos(a),end[1]+R*.5*Math.sin(a));if(i>=0&&t[i]<2)sea=true}
-    if(!sea||n<6){out.push(p);return}
-    const segN=Math.min(30,Math.max(3,Math.floor((n-1)*.7))),s0=n-1-segN;
-    let chain=[],cs=[],prev=-1;
-    for(let i=s0;i<n-1;i++){
-      const[x1,y1]=p[i],[x2,y2]=p[i+1],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,mx=(x1+x2)/2,my=(y1+y2)/2,nx=-dy/L*W/2,ny=dx/L*W/2;
-      const c=[pxc(mx+nx,my+ny),pxc(mx-nx,my-ny)].filter(land);if(!c.length)continue;
-      const pick=c.includes(prev)?prev:(prev>=0&&c.find(j=>nbs(prev).includes(j)))||c[0];
-      if(pick!==prev&&!chain.includes(pick)){chain.push(pick);cs.push(i);prev=pick}
-    }
-    let cut=0;for(let i=1;i<chain.length;i++)if(!nbs(chain[i-1]).includes(chain[i]))cut=i;
-    chain=chain.slice(cut);cs=cs.slice(cut);
-    if(chain.length<2){out.push(p);return}
-    const dirs=chain.map((c,i)=>i<chain.length-1?nbs(c).indexOf(chain[i+1]):-1);
-    const last=chain[chain.length-1];let bd=-1,bs=1e9;
-    nbs(last).forEach((j,k)=>{if(j<0||t[j]>=2||chain.includes(j))return;const q=j%w,r=(j-q)/w,[cx0,cy0]=C(q,r),d=Math.hypot(cx0-end[0],cy0-end[1]);if(d<bs){bs=d;bd=k}});
-    dirs[dirs.length-1]=bd>=0?bd:Math.max(0,dirs[dirs.length-2]);
-    chain.forEach((c,i)=>{t[c]=1;if(!have.has(c)){have.add(c);rb.push([c,dirs[i]])}});
-    const np=p.slice(0,cs[0]+1);if(np.length>=2)out.push(np)
-  });
-  /* pola nad rzeką stają się wybrzeżem (jak nad jeziorem) */
-  have.forEach(c=>nbs(c).forEach(j=>{if(j>=0&&t[j]==5)t[j]=6}));
-  return{rv:out,rb}}
+  const rv=rv0||genRivers(t,w,h);
+  return{rv,rb:[]}}
 const _rbE={m:new Map(),list:[]};let _rbRef=null,_rbC=_rbE;
 function rbData(){
   if(!S||!S.rb||!S.rb.length)return _rbE;if(S.rb===_rbRef)return _rbC;
@@ -1322,11 +1292,12 @@ function renderAct(mi){
     if(n>1&&u.mp>0){const cur=grpN>0&&grpN<=n?grpN:n;
       h+=`<div class="grp"><div class="grp-top"><b>Ile jednostek ruszyć?</b><span class="big"><span id="gcur">${cur}</span> <small>/ ${n}</small></span></div>
         <div class="stp"><button class="sq" onclick="setGrp(${cur-1},${n})" ${cur<=1?'disabled':''}>−</button><input type="range" min="1" max="${n}" value="${cur}" oninput="grpLive(this.value,${n})" onchange="render()"><button class="sq" onclick="setGrp(${cur+1},${n})" ${cur>=n?'disabled':''}>+</button></div>
-        <div class="chips"><button class="chip${cur==n?' on':''}" onclick="setGrp(${n},${n})">Wszystkie</button><button class="chip${cur==Math.ceil(n/2)&&n>2?' on':''}" onclick="setGrp(${Math.ceil(n/2)},${n})">Połowa</button><button class="chip${cur==1?' on':''}" onclick="setGrp(1,${n})">Tylko ta</button></div>
-        <div class="grp-c">Ruszysz: <b id="gcomp">${grpComp(u,cur)}</b><br>👉 Kliknij sąsiednie pole na mapie.</div></div>`}
-    else h+=`<div class="ac-n" style="margin:0 0 6px">👉 Kliknij sąsiednie pole na mapie, by się ruszyć lub zaatakować.</div>`;
+        <div class="chips"><button class="chip${cur==n?' on':''}" onclick="setGrp(${n},${n})">Wszystkie</button><button class="chip${cur==Math.ceil(n/2)&&n>2?' on':''}" onclick="setGrp(${Math.ceil(n/2)},${n})">Połowa</button><button class="chip${cur==1?' on':''}" onclick="setGrp(1,${n})">Tylko ta</button></div></div>`}
     let foundOk=false,foundWhy='';if(u.k=='S'){if(tt(u.q,u.r)==4)foundWhy='Nie w górach';else if(S.cities.some(c=>HD(c.q,c.r,u.q,u.r)<3))foundWhy='Za blisko miasta (min. 3 pola)';else foundOk=true}
-    h+=`<div class="ac-l">Akcje</div><div class="tiles">`+(u.k=='S'?tile('🏙️','Załóż miasto',foundOk?'Nowy ośrodek królestwa':foundWhy,null,my&&foundOk,'found()',''):'')+tile('⏭️','Zakończ ruch','Zostaw jednostkę na miejscu',null,my&&u.mp>0,'skip()','')+(()=>{const ci=S.cities.findIndex(c=>c.o==mi&&c.q==u.q&&c.r==u.r);return ci>=0?tile('🏰','Menu miasta','Rekrutacja i rozwój',null,true,`sel={k:'c',i:${ci}};render()`,''):''})()+`</div>`+wait;
+    const ci=S.cities.findIndex(c=>c.o==mi&&c.q==u.q&&c.r==u.r);
+    const acts=(u.k=='S'?tile('🏙️','Załóż miasto',foundOk?'Nowy ośrodek królestwa':foundWhy,null,my&&foundOk,'found()',''):'')+(ci>=0?tile('🏰','Menu miasta','Rekrutacja i rozwój',null,true,`sel={k:'c',i:${ci}};render()`,''):'');
+    if(acts)h+=`<div class="tiles" style="grid-template-columns:${u.k=='S'&&ci>=0?'1fr 1fr':'1fr'};margin-top:6px">${acts}</div>`;
+    h+=wait;
   }else{actHide();return}
   ACT.innerHTML=`<div class="ac">${h}</div>`;ACT.classList.add('on');
   if(key!==_actKey){_actKey=key;ACT.classList.remove('pop');void ACT.offsetWidth;ACT.classList.add('pop')}

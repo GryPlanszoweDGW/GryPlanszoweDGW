@@ -1121,10 +1121,8 @@ function decorateAct(mi){
       var cu2 = (grpN > 0 && grpN <= n) ? grpN : n;
       h += '<div class="grp"><div class="grp-top"><b>Ile jednostek ruszyć?</b><span class="big"><span id="gcur">' + cu2 + '</span> <small>/ ' + n + '</small></span></div>' +
         '<div class="stp"><button class="sq" onclick="fgSet(' + (cu2 - 1) + ',' + n + ')" ' + (cu2 <= 1 ? 'disabled' : '') + '>−</button><input type="range" min="1" max="' + n + '" value="' + cu2 + '" oninput="fgLive(this.value,' + n + ')" onchange="render()"><button class="sq" onclick="fgSet(' + (cu2 + 1) + ',' + n + ')" ' + (cu2 >= n ? 'disabled' : '') + '>+</button></div>' +
-        '<div class="chips"><button class="chip' + (cu2 == n ? ' on' : '') + '" onclick="fgSet(' + n + ',' + n + ')">Wszystkie</button><button class="chip' + (cu2 == Math.ceil(n / 2) && n > 2 ? ' on' : '') + '" onclick="fgSet(' + Math.ceil(n / 2) + ',' + n + ')">Połowa</button><button class="chip' + (cu2 == 1 ? ' on' : '') + '" onclick="fgSet(1,' + n + ')">Tylko ta</button></div>' +
-        '<div class="grp-c">Ruszysz: <b id="gcomp">' + cu2 + '× ' + sh.n + '</b><br>👉 Kliknij sąsiednie pole wody (rejs) albo brzeg (lądowanie).</div></div>';
+        '<div class="chips"><button class="chip' + (cu2 == n ? ' on' : '') + '" onclick="fgSet(' + n + ',' + n + ')">Wszystkie</button><button class="chip' + (cu2 == Math.ceil(n / 2) && n > 2 ? ' on' : '') + '" onclick="fgSet(' + Math.ceil(n / 2) + ',' + n + ')">Połowa</button><button class="chip' + (cu2 == 1 ? ' on' : '') + '" onclick="fgSet(1,' + n + ')">Tylko ta</button></div></div>';
     }
-    h += '<div class="ac-l">Akcje</div><div class="tiles">' + tileHtml(g, '⏭️', 'Zakończ ruch', 'Zostaw flotę na miejscu', null, my && u.mp > 0, 'skip()', '') + '</div>';
     if (!my) h += '<div class="ac-w">⏳ To nie Twoja tura – akcje odblokują się, gdy przyjdzie na Ciebie kolej.</div>';
     ACT.innerHTML = '<div class="ac">' + h + '</div>';
   }
