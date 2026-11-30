@@ -1346,6 +1346,21 @@ function hubShopBtn(){
   b.setAttribute('onclick',"hubSec('k')");
   ref.parentNode.insertBefore(b,ref.nextSibling);return b;
 }
+/* Wyrównanie wysokości: zakładki bez podzakładek (Serwery, Znajomi, Sklep) dostają pusty pasek
+   o wysokości paska podzakładek ze Statystyk, więc treść nie „skacze” przy przełączaniu. */
+function hubSubSpacer(sec,ss){
+  if(!ss)return;
+  let sp=document.getElementById('hubsubx');
+  if(!sp){sp=document.createElement('div');sp.id='hubsubx';sp.setAttribute('aria-hidden','true');sp.style.cssText='visibility:hidden;pointer-events:none;margin:0;padding:0;border:0;flex:none';ss.parentNode.insertBefore(sp,ss.nextSibling)}
+  const need=sec==='r'||sec==='f'||sec==='k';
+  if(!need){sp.style.display='none';return}
+  const was=ss.hidden,vis=ss.style.visibility,pos=ss.style.position;
+  if(was){ss.hidden=false;ss.style.visibility='hidden';ss.style.position='absolute'}
+  const cs=getComputedStyle(ss),h=ss.offsetHeight+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0);
+  if(was){ss.hidden=true;ss.style.visibility=vis;ss.style.position=pos}
+  sp.style.display='block';sp.style.height=h+'px';
+}
+window.addEventListener('resize',()=>{const a=document.querySelector('#hubsecr.on,#hubtab5.on,#hubtabk.on');if(a)hubSubSpacer('k',document.getElementById('hubsubs'))});
 function hubSec(x){
   if(x==='k')return hubTab(37);
   if(x==='r')return hubTab(36);
@@ -1361,6 +1376,7 @@ function hubTab(n){
   const setOn=(el,on)=>{if(!el)return;el.classList.toggle('on',on);el.setAttribute('aria-selected',on?'true':'false')};
   const sg=document.getElementById('hubsubg'),ss=document.getElementById('hubsubs');
   if(sg)sg.hidden=sec!=='g';if(ss)ss.hidden=sec!=='s';
+  hubSubSpacer(sec,ss);
   setOn(document.getElementById('hubsecg'),sec==='g');
   setOn(document.getElementById('hubsecs'),sec==='s');
   setOn(document.getElementById('hubsecr'),sec==='r');
