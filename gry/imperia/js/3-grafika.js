@@ -569,13 +569,19 @@ function fsSource(){
 '  float ea=smoothstep(-.5,1.,shore);',
 '  return vec4(col,ea);}',
 
+/* widoczność wygładzona między polami: woda poza zasięgiem wzroku ściemnia się płynnie, bez ostrej krawędzi heksów */
+'float visS(vec2 p,vec2 cr,float own){',
+'  float odd=mod(cr.y,2.);',
+'  float w0=1.-smoothstep(0.,1.,length(p-hexCenter(cr))/HW);float s=w0*own,ws=w0;',
+'  for(int k=0;k<6;k++){vec2 nc=cr+nbOff(k,odd);vec4 nt=tileAt(nc);float nb=nt.g>.5?nt.b:own;float wk=1.-smoothstep(0.,1.,length(p-hexCenter(nc))/HW);s+=wk*nb;ws+=wk;}',
+'  return s/ws;}',
 'void main(){',
 '  vec2 css=vec2(gl_FragCoord.x,uSize.y*uPx-gl_FragCoord.y)/uPx;',
 '  vec2 p=(css-uOrg)/uS;',
 '  vec3 P=vec3(0.);float A=0.;',
 '  vec2 cr=hexOf(p);vec4 t=tileAt(cr);',
 '  if(t.g>.5){',
-'    float ty=tyOf(t),dim=t.b>.5?1.:.45;',
+'    float ty=tyOf(t),dim=mix(.45,1.,visS(p,cr,t.b));',
 '    vec3 sc=vec3(.03,.07,.14);',
 /* cienie + cienie chmur */
 '    float sh=uS>.7?shadowAt(p)*.2*uShade:0.;',
