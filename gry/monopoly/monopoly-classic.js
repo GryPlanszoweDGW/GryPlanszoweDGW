@@ -90,8 +90,11 @@ const r6=()=>1+Math.floor(Math.random()*6);
 const shuf=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const arr=a=>Array.isArray(a)?a.map(Number):Object.values(a||{}).map(Number);
+/* tempo gry (ms) – większe = wolniej */
+const T_DICE=95,T_DICE_N=14,T_AFTER_DICE=900,T_STEP=420,T_STEP_FAST=170,T_CORNER=350,T_JUMP=700,T_BEFORE_FIN=800,T_CARD=10000,T_TOAST=4800;
 const myUid=()=>typeof onlinePlayerId!=='undefined'?onlinePlayerId:null;
 
+let dm=null,lv=null,cardT=null;
 let G=null,ONL=false,ROOM=null,CODE='',root=null,shown={rid:-1,m:[],ev:0},vis=[],anim=false,aid=0,modal=null,toastT=null,statDone=false;
 const mine=()=>!ONL||(!!G&&!!G.P[G.cur]&&G.P[G.cur].uid===myUid());
 const cp=()=>G.P[G.cur];
@@ -103,13 +106,13 @@ function snd(k){try{const m={dice:typeof SND5!=='undefined'?SND5:null,pay:typeof
 function create(players,money){
   return {P:players.map(p=>({uid:p.uid||null,n:p.n,c:p.c,m:money,pos:0,j:0,jt:0,out:0,gf:0,sk:0})),cur:0,ph:'roll',d:[1,1],dbl:0,
     o:Array(40).fill(-1),h:Array(40).fill(0),mg:Array(40).fill(0),k1:shuf(SZ.length),k2:shuf(CH.length),p1:0,p2:0,
-    lg:['Gra rozpoczęta! Powodzenia!'],rid:0,pend:null,win:-1,rev:1,ev:null,by:null,mode:'classic'};
+    lg:['Gra rozpoczęta! Powodzenia!'],rid:0,rt:[],cds:[],pend:null,win:-1,rev:1,ev:null,by:null,mode:'classic'};
 }
 function norm(s){
   const d=arr(s.d);
   return {P:Object.values(s.P||{}).map(p=>({uid:p.uid||null,n:String(p.n||'Gracz'),c:String(p.c||'#e63946'),m:Number(p.m)||0,pos:Number(p.pos)||0,j:Number(p.j)||0,jt:Number(p.jt)||0,out:Number(p.out)||0,gf:Number(p.gf)||0,sk:Number(p.sk)||0})),
     cur:Number(s.cur)||0,ph:s.ph||'roll',d:d.length===2?d:[1,1],dbl:Number(s.dbl)||0,o:arr(s.o),h:arr(s.h),mg:arr(s.mg),
-    k1:arr(s.k1),k2:arr(s.k2),p1:Number(s.p1)||0,p2:Number(s.p2)||0,lg:Object.values(s.lg||{}).map(String),rid:Number(s.rid)||0,
+    k1:arr(s.k1),k2:arr(s.k2),p1:Number(s.p1)||0,p2:Number(s.p2)||0,lg:Object.values(s.lg||{}).map(String),rid:Number(s.rid)||0,rt:arr(s.rt),cds:Object.values(s.cds||{}).map(c=>({k:String(c.k||''),t:String(c.t||'')})),
     pend:s.pend?{t:s.pend.t,i:Number(s.pend.i)||0,amt:Number(s.pend.amt)||0,cred:s.pend.cred==null?-1:Number(s.pend.cred),each:Number(s.pend.each)||0}:null,
     win:s.win==null?-1:Number(s.win),rev:Number(s.rev)||0,ev:s.ev?{id:Number(s.ev.id)||0,k:s.ev.k||'',t:String(s.ev.t||'')}:null,by:s.by||null,mode:'classic'};
 }
@@ -131,16 +134,20 @@ function pay(p,amt,cred,each){
   if(p.m>=amt){p.m-=amt;credit(cred,amt,each||0)}
   else{G.pend={t:'debt',amt,cred,each:each||0};log(p.n+' musi zapłacić '+amt+' €, ale brakuje gotówki!');ev('debt',p.n+' nie ma pieniędzy! Sprzedaj domy lub zastaw posesje.')}
 }
+/* trasa pionka (do animacji): n = idź naprzód na pole n, 100+n = skok, 300+n = cofanie, 200 = pokaż kartę */
+function stepTo(p,to){p.pos=to;if(G.rt)G.rt.push(to)}
+function backTo(p,to){p.pos=to;if(G.rt)G.rt.push(300+to)}
 function moveTo(p,to,collect){
   if(collect&&to<p.pos){p.m+=200;log(p.n+' mija START: +200 €')}
-  p.pos=to;
+  stepTo(p,to);
 }
-function goJail(p){p.pos=10;p.j=1;p.jt=0;G.dbl=0;log(p.n+' idzie do więzienia!');ev('jail','👮 '+p.n+' trafia do więzienia!')}
+function goJail(p){p.pos=10;if(G.rt)G.rt.push(110);p.j=1;p.jt=0;G.dbl=0;log(p.n+' idzie do więzienia!');ev('jail','👮 '+p.n+' trafia do więzienia!')}
 function drawCard(p,kind){
   const deck=kind==='sz'?SZ:CH,ord=kind==='sz'?G.k1:G.k2,ptr=kind==='sz'?G.p1:G.p2;
   const c=deck[ord[ptr%ord.length]];
   if(kind==='sz')G.p1++;else G.p2++;
-  ev('card',(kind==='sz'?'🎲 SZANSA\n':'📦 KASA SPOŁECZNA\n')+c.text);log(p.n+' ('+(kind==='sz'?'Szansa':'Kasa')+'): '+c.text);
+  if(G.rt){G.rt.push(200);G.cds.push({k:kind,t:c.text})}
+  log(p.n+' ('+(kind==='sz'?'Szansa':'Kasa')+'): '+c.text);
   switch(c.x){
     case 'go':moveTo(p,0,true);break;
     case 'mv':moveTo(p,c.to,true);land(p);break;
@@ -149,7 +156,7 @@ function drawCard(p,kind){
     case 'cash':if(c.a>=0)p.m+=c.a;else pay(p,-c.a,-1);break;
     case 'gf':p.gf++;break;
     case 'skip':p.sk=(p.sk||0)+1;break;
-    case 'back':p.pos=(p.pos+37)%40;land(p);break;
+    case 'back':backTo(p,(p.pos+37)%40);land(p);break;
     case 'jail':goJail(p);break;
     case 'rep':{let t=0;for(let i=0;i<40;i++)if(G.o[i]===G.cur&&G.h[i]>0)t+=G.h[i]===5?c.H:G.h[i]*c.h;if(t>0)pay(p,t,-1);break}
     case 'eachpay':{const n=G.P.filter((q,i)=>i!==G.cur&&!q.out).length;pay(p,c.a*n,-2,c.a);break}
@@ -202,23 +209,24 @@ function roll(mode){
     if(G.ph==='after'&&G.dbl>0&&!cp().j){G.ph='roll'}
     if(G.ph!=='roll')return false;
     const p=cp();
+    G.rt=[p.pos];G.cds=[];
     if(p.j&&mode==='pay'){if(p.m<50)return false;p.m-=50;p.j=0;p.jt=0;log(p.n+' płaci 50 € i wychodzi z więzienia.')}
     else if(p.j&&mode==='card'){if(p.gf<1)return false;p.gf--;p.j=0;p.jt=0;log(p.n+' używa karty i wychodzi z więzienia.')}
     const a=r6(),dbl=a===6,s=a;G.d=[a,0];G.rid++;
     log(p.n+' rzuca: '+a+(dbl?' (szóstka!)':''));
     if(p.j){
-      if(dbl){p.j=0;p.jt=0;G.dbl=0;log(p.n+' wyrzuca szóstkę i wychodzi z więzienia.');p.pos=(p.pos+s)%40;land(p)}
+      if(dbl){p.j=0;p.jt=0;G.dbl=0;log(p.n+' wyrzuca szóstkę i wychodzi z więzienia.');stepTo(p,(p.pos+s)%40);land(p)}
       else{
         p.jt++;
         if(p.jt>=3){
           p.j=0;p.jt=0;G.dbl=0;log(p.n+' po 3 próbach płaci 50 € i wychodzi.');pay(p,50,-1);
-          if(!G.pend){const o=p.pos;p.pos=(p.pos+s)%40;if(p.pos<o)p.m+=0;land(p)}
+          if(!G.pend){stepTo(p,(p.pos+s)%40);land(p)}
         }else log(p.n+' nie wyrzuca szóstki (próba '+p.jt+'/3).');
       }
     }else{
       if(dbl){G.dbl++;if(G.dbl>=3){log(p.n+' wyrzuca trzecią szóstkę z rzędu!');goJail(p);settle();return}}else G.dbl=0;
       const np=p.pos+s;if(np>=40){p.m+=200;log(p.n+' mija START: +200 €')}
-      p.pos=np%40;land(p);
+      stepTo(p,np%40);land(p);
     }
     settle();
   });
@@ -321,16 +329,16 @@ function centerHTML(){
     row=`<div class="cmrow"><button class="cmb${canRoll?' pulse':''}" ${canRoll?'':'disabled'} onclick="CM.roll()">🎲 Rzuć kostką</button><button class="cmb${canBuy?' pulse':''}" ${canBuy?'':'disabled'} onclick="CM.buy()">💸 Kup</button><button class="cmb${canEnd&&ph==='after'?' pulse':''}" ${canEnd?'':'disabled'} onclick="CM.endTurn()">👋 Zakończ turę</button></div>`;
   }
   const man=my?'<button class="cmb ghost" onclick="CM.manage()">🏠 Posesje</button>':'';
-  return `<div class="cmlogo">MONOPOLY</div><div class="cmturn" style="--tc:${esc(p.c)}">Tura: <b>${esc(p.n)}</b></div><div id="cmd">${die(d[0])}</div><div class="cmctl">${info}${row}${extra}${man}</div><div class="cmlast">${esc(G.lg[G.lg.length-1]||'')}</div>`;
+  return `<div class="cmlogo">MONOPOLY</div><div class="cmturn" style="--tc:${esc(p.c)}">Tura: <b>${esc(p.n)}</b></div><div id="cmd">${die(d[0])}</div><div class="cmctl">${info}${row}${extra}${man}</div><div class="cmlast">${esc((lv||G.lg)[(lv||G.lg).length-1]||'')}</div>`;
 }
 function sideHTML(){
   let h='';
   G.P.forEach((p,k)=>{
     const props=[];for(let i=0;i<40;i++)if(G.o[i]===k)props.push(i);
     const chips=props.map(i=>{const f=T[i];const col=f[0]==='st'?GC[f[2]]:f[0]==='rr'?'#555':'#aaa';return `<span class="cmchip${G.mg[i]?' mg':''}" style="background:${col}" onclick="CM.info(${i})" title="${esc(f[1])}">${G.h[i]>0?(G.h[i]===5?'H':G.h[i]):''}</span>`}).join('');
-    h+=`<div class="cmpl${k===G.cur&&G.ph!=='over'?' act':''}${p.out?' out':''}" data-pl="${k}" style="border-left-color:${esc(p.c)}"><div class="plh"><span class="dot" style="background:${esc(p.c)}"></span><b>${esc(p.n)}</b>${p.j?'<span title="W więzieniu">⛓️</span>':''}${p.gf?'<span title="Karta wyjścia z więzienia">🎫'+p.gf+'</span>':''}${p.sk?'<span title="Ominie następną kolejkę">⏭️</span>':''}<span class="mn">${p.out?'BANKRUT':p.m+' €'}</span></div><div class="chips">${chips||'<small>brak posesji</small>'}</div></div>`;
+    h+=`<div class="cmpl${k===G.cur&&G.ph!=='over'?' act':''}${p.out?' out':''}" data-pl="${k}" style="border-left-color:${esc(p.c)}"><div class="plh"><span class="dot" style="background:${esc(p.c)}"></span><b>${esc(p.n)}</b>${p.j?'<span title="W więzieniu">⛓️</span>':''}${p.gf?'<span title="Karta wyjścia z więzienia">🎫'+p.gf+'</span>':''}${p.sk?'<span title="Ominie następną kolejkę">⏭️</span>':''}<span class="mn">${p.out?'BANKRUT':(dm&&dm[k]!=null?dm[k]:p.m)+' €'}</span></div><div class="chips">${chips||'<small>brak posesji</small>'}</div></div>`;
   });
-  h+='<div class="cmlgh">Dziennik gry</div><div class="cmlgl">'+G.lg.slice(-14).reverse().map(x=>'<div>'+esc(x)+'</div>').join('')+'</div>';
+  h+='<div class="cmlgh">Dziennik gry</div><div class="cmlgl">'+(lv||G.lg).slice(-14).reverse().map(x=>'<div>'+esc(x)+'</div>').join('')+'</div>';
   return h;
 }
 
@@ -362,7 +370,7 @@ function cardsHTML(){
 function ensureRoot(){
   if(root&&document.body.contains(root))return;
   root=document.createElement('div');root.id='cm';
-  root.innerHTML='<div id="cmbar"><button class="cmb ghost" onclick="CM.exit()">← Menu główne</button><b>MONOPOLY</b><span id="cmbadge"></span></div><div id="cmwrap"><div id="cmb"></div><div id="cmside"></div><div id="cmcards"></div></div><div id="cmmodal" hidden></div><div id="cmtoast"></div>';
+  root.innerHTML='<div id="cmbar"><button class="cmb ghost" onclick="CM.exit()">← Menu główne</button><b>MONOPOLY</b><span id="cmbadge"></span></div><div id="cmwrap"><div id="cmb"></div><div id="cmside"></div><div id="cmcards"></div></div><div id="cmcard" hidden></div><div id="cmmodal" hidden></div><div id="cmtoast"></div>';
   document.body.appendChild(root);
   root.querySelector('#cmmodal').addEventListener('click',e=>{if(e.target.id==='cmmodal')closeModal()});
 }
@@ -376,52 +384,92 @@ function render(){
   root.querySelector('#cmbadge').textContent=ONL?'online · '+CODE:'lokalnie';
   if(modal)drawModal();
 }
+function floatAt(i,d){
+  const el=root&&root.querySelector('[data-pl="'+i+'"]');if(!el||!d)return;
+  const s=document.createElement('span');s.className='fl '+(d>0?'up':'dn');s.textContent=(d>0?'+':'−')+Math.abs(d)+' €';
+  el.appendChild(s);setTimeout(()=>s.remove(),2400);
+}
 function fx(diffs){
   let neg=false;
-  diffs.forEach((d,i)=>{
-    if(!d)return;if(d<0)neg=true;
-    const el=root&&root.querySelector('[data-pl="'+i+'"]');if(!el)return;
-    const s=document.createElement('span');s.className='fl '+(d>0?'up':'dn');s.textContent=(d>0?'+':'−')+Math.abs(d)+' €';
-    el.appendChild(s);setTimeout(()=>s.remove(),1700);
-  });
+  diffs.forEach((d,i)=>{if(!d)return;if(d<0)neg=true;floatAt(i,d)});
   if(neg)snd('pay');
 }
 function toast(t){
   if(!root)return;const e=root.querySelector('#cmtoast');e.innerHTML=esc(t).replace(/\n/g,'<br>');e.classList.remove('show');void e.offsetWidth;e.classList.add('show');
-  clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),3200);
+  clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),T_TOAST);
 }
 function diceAnim(id,cb){
   snd('dice');let n=0;
   const iv=setInterval(()=>{
     if(id!==aid){clearInterval(iv);return}
     n++;const e=root&&root.querySelector('#cmd');
-    if(e&&n<8){e.classList.add('shake');e.innerHTML=die(r6())}
-    if(n>=8){clearInterval(iv);if(e){e.classList.remove('shake');e.innerHTML=die(G.d[0])}cb()}
-  },75);
+    if(e&&n<T_DICE_N){e.classList.add('shake');e.innerHTML=die(r6())}
+    if(n>=T_DICE_N){clearInterval(iv);if(e){e.classList.remove('shake');e.innerHTML=die(G.d[0])}setTimeout(()=>{if(id===aid)cb()},T_AFTER_DICE)}
+  },T_DICE);
 }
-function walk(id,cb){
-  const step=()=>{
-    if(id!==aid)return;let any=false;
-    G.P.forEach((p,i)=>{
-      if(vis[i]!==p.pos){any=true;const dist=(p.pos-vis[i]+40)%40;if(dist>12||dist===0)vis[i]=p.pos;else{vis[i]=(vis[i]+1)%40;snd('step')}}
-    });
-    render();
-    if(any)setTimeout(step,260);else cb();
+/* karta Szansa / Kasa społeczna na środku ekranu */
+function closeCard(){
+  clearTimeout(cardT);cardT=null;
+  const m=root&&root.querySelector('#cmcard');if(m){m.hidden=true;m.innerHTML=''}
+}
+function showCard(id,c,cb){
+  const m=root&&root.querySelector('#cmcard');
+  if(!m||!c){cb();return}
+  const sz=c.k==='sz';
+  m.innerHTML=`<div class="cmcd ${sz?'sz':'ch'}"><div class="cdh">${sz?'SZANSA':'KASA SPOŁECZNA'}</div><div class="cdq">${sz?'?':'€'}</div><div class="cdt">${esc(c.t)}</div><button class="cmb go" id="cmcok">OK</button><div class="cdbar"><i style="--dur:${T_CARD}ms"></i></div></div>`;
+  m.hidden=false;
+  let done=false;
+  const close=()=>{if(done)return;done=true;closeCard();if(id===aid)setTimeout(()=>{if(id===aid)cb()},350)};
+  m.querySelector('#cmcok').onclick=close;
+  cardT=setTimeout(close,T_CARD);
+}
+/* animacja trasy pionka gracza mi: kroki, skoki, karty i pieniądze za START */
+function runRoute(id,mi,rt,got,cds,cb){
+  let k=1,ci=0;
+  const next=()=>{
+    if(id!==aid)return;
+    if(k>=rt.length){cb();return}
+    const v=rt[k++];
+    if(v===200){showCard(id,cds[ci++],next);return}
+    if(v>=300){
+      const to=v-300;
+      const back=()=>{if(id!==aid)return;if(vis[mi]===to){setTimeout(next,T_CORNER);return}vis[mi]=(vis[mi]+39)%40;snd('step');render();setTimeout(back,T_STEP)};
+      back();return;
+    }
+    if(v>=100){setTimeout(()=>{if(id!==aid)return;vis[mi]=v-100;render();setTimeout(next,T_JUMP)},T_CORNER);return}
+    const dist=(v-vis[mi]+40)%40,iv=dist>12?T_STEP_FAST:T_STEP;
+    const go=()=>{
+      if(id!==aid)return;
+      if(vis[mi]===v){setTimeout(next,T_CORNER);return}
+      vis[mi]=(vis[mi]+1)%40;snd('step');
+      const pass=vis[mi]===0;
+      if(pass){dm[mi]=(dm[mi]||0)+200;got[mi]+=200}
+      render();
+      if(pass){floatAt(mi,200);snd('pay');setTimeout(go,T_STEP+500)}else setTimeout(go,iv);
+    };
+    go();
   };
-  step();
+  next();
 }
 function present(first){
   const id=++aid;
   const rolled=!first&&G.rid!==shown.rid;
+  const prevM=(shown.m||[]).slice(),prevLg=shown.lg||G.lg.slice();
   const diffs=G.P.map((p,i)=>shown.m.length&&shown.m[i]!=null?p.m-shown.m[i]:0);
-  shown.m=G.P.map(p=>p.m);shown.rid=G.rid;
+  shown.m=G.P.map(p=>p.m);shown.rid=G.rid;shown.lg=G.lg.slice();
   const evn=G.ev&&G.ev.id!==shown.ev?G.ev:null;if(G.ev)shown.ev=G.ev.id;
-  if(first){vis=G.P.map(p=>p.pos);anim=false;render();return}
-  const moving=G.P.some((p,i)=>vis[i]!==p.pos);
-  const fin=()=>{if(id!==aid)return;anim=false;render();fx(diffs);if(evn)toast(evn.t)};
-  if(!rolled&&!moving){fin();return}
+  closeCard();
+  if(first||!rolled){
+    vis=G.P.map(p=>p.pos);anim=false;dm=null;lv=null;render();
+    if(!first){fx(diffs);if(evn)toast(evn.t)}
+    return;
+  }
+  const mi=G.cur,rt=(G.rt&&G.rt.length)?G.rt:[G.P[mi].pos],got=G.P.map(()=>0);
+  vis=G.P.map(p=>p.pos);vis[mi]=rt[0]%100;
+  dm=G.P.map((p,i)=>prevM[i]!=null?prevM[i]:p.m);lv=prevLg;
+  const fin=()=>{if(id!==aid)return;anim=false;dm=null;lv=null;render();fx(diffs.map((d,i)=>d-got[i]));if(evn)toast(evn.t)};
   anim=true;render();
-  if(rolled)diceAnim(id,()=>walk(id,fin));else walk(id,fin);
+  diceAnim(id,()=>runRoute(id,mi,rt,got,G.cds||[],()=>setTimeout(fin,T_BEFORE_FIN)));
 }
 
 /* ---------- okna ---------- */

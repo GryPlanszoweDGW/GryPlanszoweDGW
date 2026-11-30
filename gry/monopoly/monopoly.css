@@ -360,7 +360,7 @@ button,.lgbtn{transition:none}
 .mrow .mbt{width:100%;margin:2px 0 0}
 .mbox .cmb{margin-top:10px;max-width:none}
 #cmtoast{position:fixed;left:50%;top:18%;transform:translate(-50%,-30px) scale(.8);z-index:40;background:#fff;color:#10231a;border:4px solid #ffd84a;border-radius:16px;padding:14px 22px;font-size:clamp(17px,3.4vw,26px);font-weight:700;text-align:center;box-shadow:0 14px 36px #000a;pointer-events:none;opacity:0;width:min(92vw,460px)}
-#cmtoast.show{animation:toastIn 3.2s ease both}
+#cmtoast.show{animation:toastIn 4.8s ease both}
 @media (prefers-reduced-motion:reduce){
 #cm *{animation:none!important}
 }
@@ -391,6 +391,8 @@ button,.lgbtn{transition:none}
 @keyframes cmPulse{50%{transform:scale(1.045)}}
 @keyframes dotb{50%{transform:translateY(-.4em)}}
 @keyframes flUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-8px) scale(1.2)}100%{transform:translateY(-46px);opacity:0}}
+@keyframes cardIn{0%{transform:perspective(900px) rotateY(90deg) scale(.7);opacity:0}100%{transform:none;opacity:1}}
+@keyframes cdTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @keyframes toastIn{0%{opacity:0;transform:translate(-50%,-30px) scale(.8)}10%{opacity:1;transform:translate(-50%,0) scale(1.04)}16%{transform:translate(-50%,0) scale(1)}85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}
 
 #ogBack{display:none!important}
@@ -473,3 +475,16 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 /* przycisk gry lokalnej – jak na wzorze (szeroki, półprzezroczysty) */
 .og-main .og-btn.og-ghost{background:#ffffff1f;border:2px solid #ffffff66;color:#fff;font-size:clamp(16px,3.6vw,19px);padding:12px 16px;box-shadow:0 4px 0 #0003;animation:none}
 .og-main .og-btn.og-ghost:hover:not(:disabled){background:#ffffff33}
+
+/* ===== karty Szansa / Kasa społeczna na ekranie ===== */
+#cmcard{position:fixed;inset:0;z-index:50;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px}
+#cmcard[hidden]{display:none}
+.cmcd{width:min(92vw,420px);border-radius:22px;border:5px solid var(--ink);box-shadow:10px 10px 0 #0009;padding:22px 22px 16px;text-align:center;color:var(--ink);animation:cardIn .6s cubic-bezier(.2,1.1,.3,1) both}
+.cmcd.sz{background:linear-gradient(160deg,#ffd77a,#ff9a3c)}
+.cmcd.ch{background:linear-gradient(160deg,#b4e0ff,#5aa9ff)}
+.cmcd .cdh{font-weight:800;font-size:clamp(22px,5vw,32px);letter-spacing:.08em}
+.cmcd .cdq{font-size:clamp(48px,13vw,76px);font-weight:800;line-height:1;margin:6px 0;opacity:.85}
+.cmcd .cdt{font-size:clamp(20px,4.6vw,27px);font-weight:700;line-height:1.25;margin:10px 0 16px}
+#cm .cmcd .cmb{max-width:none;width:100%;background:var(--ink);color:#fff}
+.cmcd .cdbar{height:6px;border-radius:3px;background:#0003;margin-top:14px;overflow:hidden}
+.cmcd .cdbar i{display:block;height:100%;background:var(--ink);transform-origin:left;animation:cdTimer var(--dur,10s) linear forwards}
