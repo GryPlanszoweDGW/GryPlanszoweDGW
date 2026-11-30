@@ -393,19 +393,18 @@ window.initBattle = function(atkP, A0, D0, q, r){
     var ty = tt(q, r), i0 = r * S.w + q, cells = makeCells(q, r, ty);
     applyStructs(cells, {city: S.cities.find(function(c){ return c.q == q && c.r == r; }), house: (S.hs || []).includes(i0), tower: (S.tw || []).includes(i0), q: q, r: r});
     setupWalls(Bt, cells);
-    /* oblężenie: atakujący startują na SAMYM KRAŃCU planszy (po swojej stronie), daleko od murów – muszą dojść */
+    /* atakujący ZAWSZE startują na samym krańcu planszy (po swojej stronie) – przy mieście, wsi, domku i wieży;
+       przy oblężeniu dodatkowo poza strefą murów, więc muszą dojść */
     var mid = cells.find(function(c){ return c.a == 0 && c.b == 0; }), nmax = 0;
-    Object.keys(Bt.walls).forEach(function(ci){ nmax = Math.max(nmax, hd(cells[ci], mid)); });
-    if (nmax > 0){
-      var dv = Bt.dv || [-1, 0], ax = -dv[0] * (BR - 1), ay = -dv[1] * (BR - 1);
-      var out = cells.filter(function(c){ return c.play && c.sub.mv < 99 && !c.block && hd(c, mid) > nmax; })
-        .sort(function(p, q){ return Math.hypot(p.ux - ax, p.uy - ay) - Math.hypot(q.ux - ax, q.uy - ay); });
-      var occ = {}; Bt.units.forEach(function(u){ if (u.side !== 0) occ[u.cell] = 1; });
-      Bt.units.filter(function(u){ return u.side === 0; }).forEach(function(u){
-        var c = out.find(function(c){ return !occ[c.i]; });
-        if (c){ occ[c.i] = 1; u.cell = c.i; u.c0 = c.i; }
-      });
-    }
+    Object.keys(Bt.walls || {}).forEach(function(ci){ nmax = Math.max(nmax, hd(cells[ci], mid)); });
+    var dv = Bt.dv || [-1, 0], ax = -dv[0] * (BR - 1), ay = -dv[1] * (BR - 1);
+    var out = cells.filter(function(c){ return c.play && c.sub.mv < 99 && !c.block && (nmax <= 0 || hd(c, mid) > nmax); })
+      .sort(function(p, q){ return Math.hypot(p.ux - ax, p.uy - ay) - Math.hypot(q.ux - ax, q.uy - ay); });
+    var occ = {}; Bt.units.forEach(function(u){ if (u.side !== 0) occ[u.cell] = 1; });
+    Bt.units.filter(function(u){ return u.side === 0; }).forEach(function(u){
+      var c = out.find(function(c){ return !occ[c.i]; });
+      if (c){ occ[c.i] = 1; u.cell = c.i; u.c0 = c.i; }
+    });
   } catch (e) { if (window.console) console.warn('Imperia siege init:', e); }
   return Bt;
 };
@@ -464,6 +463,9 @@ async function wallAttack(Bt, att, ci){
     applyRubble(Bt); rebuild();
   }
   att.attacked = true; att.mvLeft = 0; Bt.ver++;
+  /* zdarzenie ataku na mur – dzięki temu drugi gracz online zobaczy animację (wc = kratka muru) */
+  Bt.ev = {n: ((Bt.ev && Bt.ev.n) || 0) + 1, a: att.id, d: -1000 - ci, wc: ci, m: melee ? 1 : 0, r: att.k === 'A' ? 1 : 0, h: 1, c: 0, f: 0, x: dmg, k: 0, dead: w.h <= 0 ? 1 : 0, nat: 0};
+  Bt.evn = Bt.ev.n;
   bsave(Bt); fzHud(); fzRedraw();
 }
 
@@ -527,16 +529,43 @@ window.aiAct = async function(Bt, u){
 var _sync = window.syncBattleFrom;
 if (typeof _sync === 'function'){
   window.syncBattleFrom = function(B, R){
-    var skip = B.busy || B.aiRun, r = _sync.apply(this, arguments);
+    var skip = B.busy || B.aiRun, prevN = B.evn || 0, wev = !!(R && R.ev && R.ev.wc != null && R.ev.n > prevN), r = _sync.apply(this, arguments);
     try {
       if (!skip && R.walls){
         var now = performance.now();
         Object.keys(R.walls).forEach(function(ci){ var o = B.walls && B.walls[ci], n = R.walls[ci]; if (o && n.h < o.h) B.fl.push({ci: +ci, text: '−' + (o.h - n.h), col: '#ffb86b', t0: now}); });
         B.walls = R.walls;
-        if (applyRubble(B)) rebuild();
+        if (!wev && applyRubble(B)) rebuild();      /* przy ataku na mur gruz pojawi się po animacji */
       }
     } catch (e) {}
     return r;
+  };
+}
+
+/* animacja ataku na mur widziana u drugiego gracza online */
+var _replayAtk = window.replayAttack;
+if (typeof _replayAtk === 'function'){
+  window.replayAttack = async function(B, ev, old){
+    if (!ev || ev.wc == null) return _replayAtk.apply(this, arguments);
+    var live = function(){ return FZ && FZ.battle === B; };
+    if (!live()) return;
+    try {
+      var cells = FZ.cells, ci = ev.wc, att = B.units.find(function(u){ return u.id === ev.a; }) || (old && old.get(ev.a));
+      if (!att || !cells[att.cell] || !cells[ci]) return;
+      var def = {id: -1000 - ci, cell: ci, side: 1, k: 'W', hp: 1};
+      if (ev.r){ (B.pr = B.pr || []).push({a: att.cell, b: ci, t0: performance.now()}); fzRedraw(); await sleep(520); if (!live()) return; }
+      else if (ev.m){ try { fzWindup(att, def, false); } catch (e) {} await sleep(200); if (!live()) return; }
+      try { if (ev.m) await fzStrike(att, def, true, false, false); else fzImpact(att, def, {crit: false, melee: false}); } catch (e) {}
+      if (!live()) return;
+      if (ev.dead){
+        try {
+          var P = [FZ.ccx + cells[ci].ux * FZ.s, FZ.ccy + cells[ci].uy * FZ.s];
+          fzShards(P[0], P[1], 16, ['#a2a8ac', '#7f8589', '#d9dee2']); fzDust(P[0], P[1] + FZ.s * .3, 12, '#bfb08a', .6, 1.4);
+          fzFx({k: 'shock', x: P[0], y: P[1], col: '#d9dee2', big: true, dur: 560}); fzShake(10, 420); sfx('thud');
+        } catch (e) {}
+      }
+    } catch (e) { if (window.console) console.warn('Imperia wall replay:', e); }
+    finally { if (live()){ try { if (applyRubble(B)) rebuild(); } catch (e) {} B.ver++; fzRedraw(); } }
   };
 }
 

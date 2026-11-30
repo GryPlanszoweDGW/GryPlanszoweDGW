@@ -650,7 +650,7 @@ function spread(Bt, A0, q, r){
   var occ = {};
   Bt.units.forEach(function(u){ if (u.side !== 0 || org[u.gid] === mainK) occ[u.cell] = 1; });
 
-  var nA = mine.length, anc = Math.min(BR - 2.5, .91 * Math.sqrt(Math.max(nA, 1)) + BR * .3);
+  var nA = mine.length, anc = BR - 1;   /* sam kraniec planszy */
   var t = C(q, r), sides = 1;
   Object.keys(kinds).forEach(function(k){
     if (k === mainK) return;
