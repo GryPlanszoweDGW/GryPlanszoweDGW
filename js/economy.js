@@ -32,26 +32,18 @@ st.textContent=`#walletbar{display:none;flex-direction:column;align-items:stretc
 #walletbar .wxch img{display:block}
 #walletbar .wnext{font-size:.9rem;opacity:.8;text-align:center}
 @keyframes wpulse{from{transform:scale(1)}to{transform:scale(1.05)}}
-/* tablet i telefon: pasek konta przestaje wisieć nad treścią (wchodzi w układ), portfel się zmniejsza */
-@media(max-width:900px){
-#accbar:has(#walletbar.on){position:static!important;align-self:flex-end;max-width:100%}
-#walletbar{min-width:170px}
-#walletbar .wchip{font-size:1.3rem;padding:5px 14px 5px 6px;gap:10px}
-#walletbar .wchip img{width:36px;height:36px}
-#walletbar .wclaim{padding:10px 14px}
-}
-@media(max-width:600px){
-#walletbar.on{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(82vw,250px);min-width:0}
-#walletbar .wchip{font-size:1.05rem;padding:4px 10px 4px 5px;gap:6px;min-width:0}
-#walletbar .wchip img{width:26px;height:26px}
-#walletbar .wchip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-#walletbar .wxch,#walletbar .wclaim,#walletbar .wnext{grid-column:1/-1}
-#walletbar .wxch{font-size:.8rem;padding:6px 8px;gap:4px}
-#walletbar .wxch img{width:16px;height:16px}
-#walletbar .wclaim{font-size:.9rem;padding:9px 10px}
-#walletbar .wnext{font-size:.78rem}
-}
-@media(max-width:360px){#walletbar.on{width:min(86vw,220px)}#walletbar .wchip{font-size:.95rem}#walletbar .wchip img{width:22px;height:22px}}
+/* tablet i telefon: portfel pod głównym napisem, po prawej, mały */
+#walletbar[data-mob]{align-self:flex-end;margin:-6px 0 0;width:min(70vw,240px);min-width:0;gap:6px}
+#walletbar[data-mob].on{display:grid;grid-template-columns:1fr 1fr}
+#walletbar[data-mob] .wchip{font-size:1rem;padding:3px 10px 3px 4px;gap:6px;min-width:0;border-width:1.5px}
+#walletbar[data-mob] .wchip img{width:24px;height:24px}
+#walletbar[data-mob] .wchip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#walletbar[data-mob] .wxch,#walletbar[data-mob] .wclaim,#walletbar[data-mob] .wnext{grid-column:1/-1}
+#walletbar[data-mob] .wxch{font-size:.72rem;padding:5px 8px;gap:4px;border-radius:12px;border-width:1.5px}
+#walletbar[data-mob] .wxch img{width:14px;height:14px}
+#walletbar[data-mob] .wclaim{font-size:.78rem;padding:7px 10px;border-radius:12px}
+#walletbar[data-mob] .wnext{font-size:.7rem}
+@media(max-width:380px){#walletbar[data-mob]{width:min(78vw,200px)}#walletbar[data-mob] .wchip{font-size:.9rem}#walletbar[data-mob] .wchip img{width:20px;height:20px}}
 #econToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;transition:.3s;z-index:9999;background:#222;color:#fff;border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.1rem;pointer-events:none}
 #econToast.on{opacity:1;transform:translate(-50%,0)}`;
 document.head.appendChild(st);
@@ -64,10 +56,15 @@ function toast(html){
 }
 const gainHTML=(d,c,why)=>(d?`+${fmt(d)} ${icon('d',26)}`:'')+(d&&c?' ':'')+(c?`+${fmt(c)} ${icon('c',26)}`:'')+(why?` <span style="font-weight:400;opacity:.8">${why}</span>`:'');
 
+const mq=window.matchMedia?window.matchMedia('(max-width:900px)'):{matches:false};
 function bar(){
-  const host=document.querySelector('#accbar .acc-actions');if(!host)return null;
+  const mob=mq.matches,h1=mob?document.querySelector('#hub>h1'):null;
+  const host=h1?null:document.querySelector('#accbar .acc-actions');
+  if(!h1&&!host)return null;
   let el=document.getElementById('walletbar');
-  if(!el||el.parentNode!==host){el=document.createElement('div');el.id='walletbar';host.appendChild(el)} /* po przycisku osiągnięć */
+  if(!el){el=document.createElement('div');el.id='walletbar'}
+  if(h1){if(h1.nextElementSibling!==el)h1.after(el);el.setAttribute('data-mob','')} /* pod głównym napisem, po prawej */
+  else{if(el.parentNode!==host)host.appendChild(el);el.removeAttribute('data-mob')} /* po przycisku osiągnięć */
   return el;
 }
 /* „Zalogowany: Nick” (i avatar) na górę, równo z przyciskiem Konto, a nie na środek wysokiej kolumny */
@@ -196,5 +193,6 @@ if(typeof window.accBar==='function'){
   const orig=window.accBar;
   window.accBar=function(){const r=orig.apply(this,arguments);try{sync()}catch(e){console.warn('ECON:',e)}return r};
 }
+if(mq.addEventListener)mq.addEventListener('change',()=>render());else if(mq.addListener)mq.addListener(()=>render());
 if(document.readyState!=='loading')sync();else document.addEventListener('DOMContentLoaded',sync);
 })();
