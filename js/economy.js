@@ -34,9 +34,9 @@ st.textContent=`#walletbar{display:none;flex-direction:column;align-items:stretc
 @keyframes wpulse{from{transform:scale(1)}to{transform:scale(1.05)}}
 /* tablet i telefon: mały portfel pod głównym napisem, po prawej; wisi nad układem (absolute), więc nic nie przesuwa */
 #walletanchor{position:relative;align-self:stretch;height:0;margin:-22px 0;z-index:6}
-#walletstack{position:absolute;top:2px;right:-14px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-#walletstack .acc-actions{display:flex;flex-direction:column;align-items:flex-end;gap:0}
-#walletstack .ach-launch{width:38px;height:38px}
+#walletstack{position:absolute;top:2px;right:-14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#walletstack .acc-actions{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:4px}
+#walletstack .ach-launch{width:58px;height:58px}
 #walletbar[data-mob]{position:static;margin:0;width:112px;min-width:0;gap:3px}
 #walletbar[data-mob].on{display:grid;grid-template-columns:1fr 1fr}
 #walletbar[data-mob] .wchip{font-size:.66rem;padding:1px 5px 1px 2px;gap:3px;min-width:0;border-width:1px}
@@ -48,7 +48,7 @@ st.textContent=`#walletbar{display:none;flex-direction:column;align-items:stretc
 #walletbar[data-mob] .wxch img{width:9px;height:9px}
 #walletbar[data-mob] .wclaim{font-size:.54rem;padding:3px 4px;border-radius:8px}
 #walletbar[data-mob] .wnext{display:none}
-@media(min-width:601px){#walletstack .ach-launch{width:44px;height:44px}#walletbar[data-mob]{width:128px}#walletbar[data-mob] .wchip{font-size:.72rem}#walletbar[data-mob] .wchip img{width:16px;height:16px}#walletbar[data-mob] .wxch{font-size:.54rem}#walletbar[data-mob] .wclaim{font-size:.58rem}}
+@media(min-width:601px){#walletstack .ach-launch{width:68px;height:68px}#walletbar[data-mob]{width:128px}#walletbar[data-mob] .wchip{font-size:.72rem}#walletbar[data-mob] .wchip img{width:16px;height:16px}#walletbar[data-mob] .wxch{font-size:.54rem}#walletbar[data-mob] .wclaim{font-size:.58rem}}
 @media(max-width:380px){#walletbar[data-mob]{width:104px}#walletstack{right:-16px}}
 #econToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;transition:.3s;z-index:9999;background:#222;color:#fff;border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.1rem;pointer-events:none}
 #econToast.on{opacity:1;transform:translate(-50%,0)}`;
