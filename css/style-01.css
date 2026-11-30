@@ -37,8 +37,8 @@ body{margin:0;background:var(--bg);color:#f3f6ef;font-family:"Barlow Condensed",
 .hubtabs button{background:#ffffff14;color:#fff;border:2px solid #ffffff44;font-size:clamp(18px,3.2vw,30px);padding:10px 24px;border-radius:6px}
 .hubtabs button.on{background:var(--acc);color:#10231a;border-color:var(--acc)}
 .hubtabs[hidden]{display:none}
-.hubsec{gap:0;flex-wrap:nowrap;width:min(100%,640px);flex:none;border:2px solid #ffffff44;border-radius:10px;overflow:hidden}
-.hubsec button{flex:1 1 0;min-width:0;white-space:nowrap;border:0!important;border-radius:0!important;background:#ffffff0d!important;font-weight:800;font-size:clamp(14px,4.2vw,30px)!important;padding:12px clamp(6px,2vw,28px)!important}
+.hubsec{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;width:fit-content;max-width:100%;flex:none;border:2px solid #ffffff44;border-radius:10px;overflow:hidden}
+.hubsec button{min-width:0;white-space:nowrap;text-align:center;border:0!important;border-radius:0!important;background:#ffffff0d!important;font-weight:800;font-size:clamp(12px,2.7vw,23px)!important;padding:10px clamp(6px,1.2vw,16px)!important}
 .hubsec button+button{border-left:2px solid #ffffff33!important}
 .hubsec button[style*="display:none"]{display:none!important}
 #hub{justify-content:flex-start!important}
