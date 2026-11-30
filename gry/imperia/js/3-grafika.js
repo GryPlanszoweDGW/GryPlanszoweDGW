@@ -915,7 +915,7 @@ function frame(ts){
   /* nakładka leży W planszy (#pan) i przewija się razem z mapą natywnie – woda nie spóźnia się za palcem.
      Jest większa od widoku (zapas z każdej strony) i przesuwana dopiero, gdy widok zbliży się do jej krawędzi. */
   /* tylko ekran dotykowy: nakładka w #pan (natywne przewijanie). Komputer: stała nakładka na całym widoku, pełna rozdzielczość. */
-  var panEl = document.getElementById('pan'), touch = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), wantPar = (touch && panEl) ? panEl : document.body;
+  var panEl = document.getElementById('pan'), touch = false   /* nakładka w #pan wyłączona: ruch palcem jest teraz synchroniczny (JS), więc stała nakładka się nie spóźnia */, wantPar = (touch && panEl) ? panEl : document.body;
   if (cv.parentNode !== wantPar){ wantPar.appendChild(cv); cv.__bx = ''; FX.box = null; }
   var inPan = wantPar === panEl, wv, hv, bxL = rc.left, bxT = rc.top;
   if (inPan){

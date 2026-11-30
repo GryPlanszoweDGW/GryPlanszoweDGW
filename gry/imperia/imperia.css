@@ -553,3 +553,8 @@ body.inbattle #turnBanner{display:none!important}
 #room label.rm-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:12px;background:#ffffff10;border:1px solid #f0cc8340;text-align:left}
 #room label.rm-row>span{flex:1 1 auto;min-width:0}
 #room label.rm-row input[type=checkbox]{flex:0 0 22px!important;width:22px!important;height:22px!important;min-width:22px;margin:0!important;padding:0!important;position:static!important}
+
+#ilToggles{display:flex;flex-direction:column;width:100%;margin:10px 0}
+#ilToggles label.rm-row,#room label.rm-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:12px;background:#ffffff10;border:1px solid #f0cc8340;text-align:left;font-size:16px;font-weight:600;color:#f5e7cb;cursor:pointer}
+#ilToggles label.rm-row>span{flex:1 1 auto;min-width:0}
+#ilToggles label.rm-row input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;min-width:22px;margin:0;padding:0}

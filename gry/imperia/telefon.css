@@ -82,3 +82,6 @@ html,body,#game,#wrap,#pan,#cv,#fzw,#fzw *,#fzc{-webkit-tap-highlight-color:tran
   .card td,.card th{padding:5px 6px!important}
   #side li,#side p,#side div{font-size:inherit}
 }
+
+/* telefon: ruch mapy obsługuje JS (spójnie z wodą i nazwami miast) */
+@media (pointer:coarse){#wrap{touch-action:none;overscroll-behavior:contain}}

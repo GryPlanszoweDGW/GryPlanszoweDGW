@@ -639,6 +639,42 @@ if (wrap){
     mapZoomAt(next, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
     pin.any = true;
   }, {passive: false});
+  /* telefon: przesuwanie mapy palcem robimy w JS (a nie natywnym przewijaniem) – dzięki temu woda, nazwy miast i inne nakładki
+     są przesuwane w tej samej klatce co mapa i się nie rozjeżdżają. Z własną bezwładnością. */
+  (function(){
+    if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) return;
+    var pan = null, inert = 0, vx = 0, vy = 0;
+    function stopInert(){ if (inert){ cancelAnimationFrame(inert); inert = 0; } }
+    function ok(){ return S && !(typeof FZ !== 'undefined' && FZ); }
+    wrap.addEventListener('touchstart', function(e){
+      stopInert();
+      if (e.touches.length === 1 && ok()){ var t = e.touches[0]; pan = {x: t.clientX, y: t.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop, mv: false, lx: t.clientX, ly: t.clientY, lt: performance.now()}; vx = vy = 0; }
+      else pan = null;
+    }, {passive: true});
+    wrap.addEventListener('touchmove', function(e){
+      if (!pan || e.touches.length !== 1) { pan = null; return; }
+      var t = e.touches[0], dx = t.clientX - pan.x, dy = t.clientY - pan.y;
+      if (!pan.mv){ if (Math.hypot(dx, dy) < 8) return; pan.mv = true; }
+      if (e.cancelable) e.preventDefault();
+      wrap.scrollLeft = pan.sl - dx; wrap.scrollTop = pan.st - dy;
+      var now = performance.now(), dt = Math.max(1, now - pan.lt);
+      vx = .8 * vx + .2 * ((pan.lx - t.clientX) / dt * 16); vy = .8 * vy + .2 * ((pan.ly - t.clientY) / dt * 16);
+      pan.lx = t.clientX; pan.ly = t.clientY; pan.lt = now;
+    }, {passive: false});
+    var end = function(e){
+      if (!pan) return; var mv = pan.mv; pan = null;
+      if (e.touches && e.touches.length) return;
+      if (!mv) return;
+      if (Math.hypot(vx, vy) < .6) return;
+      (function step(){
+        vx *= .94; vy *= .94;
+        if (Math.hypot(vx, vy) < .25){ inert = 0; return; }
+        wrap.scrollLeft += vx; wrap.scrollTop += vy; inert = requestAnimationFrame(step);
+      })();
+    };
+    wrap.addEventListener('touchend', end, {passive: true});
+    wrap.addEventListener('touchcancel', function(){ pan = null; }, {passive: true});
+  })();
   var endPin = function(e){
     if (!pin || e.touches.length >= 2) return;
     var any = pin.any; pin = null;
@@ -725,8 +761,8 @@ window.deployClick = function(px, py){
 var opts = document.querySelector('#ilLocalPane .il-opts');
 if (opts && !document.getElementById('lcInf')){
   var lb = document.createElement('label');
-  lb.style.cssText = 'display:flex;align-items:center;gap:10px;margin:0;cursor:pointer;font-weight:600';
-  lb.innerHTML = '<input type="checkbox" id="lcInf" style="width:20px;height:20px;margin:0;flex:none"><span>♾️ Nieskończone złoto</span>';
+  lb.className = 'rm-row';
+  lb.innerHTML = '<span>♾️ Nieskończone złoto</span><input type="checkbox" id="lcInf">';
   var tg = document.getElementById('ilToggles');
   if (tg) tg.insertBefore(lb, tg.firstChild); else opts.insertAdjacentElement('afterend', lb);
 }
