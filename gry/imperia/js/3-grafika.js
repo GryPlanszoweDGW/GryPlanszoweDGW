@@ -1196,10 +1196,17 @@ function frame(ts){
       waves(g, x, y, s * .8, hash(c.i * 3.7), t, .3);
     }
     var bw = FZ.bgWater || [];
+    /* pozycje z buildBg liczone przy starym ccx/ccy – przesuwamy je razem z mapą i przycinamy do heksa,
+       żeby fale nie „wychodziły” z wody na ląd podczas przesuwania */
+    var ref = FZ.bgRef || {ccx: ccx, ccy: ccy, Rb: FZ.Rb}, sk = (ref.Rb ? FZ.Rb / ref.Rb : 1) || 1;
     for (i = 0; i < bw.length; i++){
       var b = bw[i], al = b.vis ? .24 : .1;
-      waves(g, b.x, b.y - b.r * .35, b.r * .62, b.h, t, al);
-      waves(g, b.x, b.y + b.r * .4, b.r * .62, b.h + .37, t * 1.1, al);
+      var bx = ccx + (b.x - ref.ccx) * sk, by = ccy + (b.y - ref.ccy) * sk, br = b.r * sk;
+      if (bx < -br || by < -br || bx > w + br || by > h + br) continue;
+      g.save(); hexPath(g, bx, by, br * .97); g.clip();
+      waves(g, bx, by - br * .35, br * .62, b.h, t, al);
+      waves(g, bx, by + br * .4, br * .62, b.h + .37, t * 1.1, al);
+      g.restore();
     }
   }
   if (hi && !inB){
