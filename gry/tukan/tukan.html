@@ -362,6 +362,10 @@ startGame(randCode());
     else if(d.cmd==='boardSetup'){
       boardSetupMode=true;
       setOnlineBoardControls(true);
+      /* ustaw wariant planszy pokoju (Petit/Grande) ZANIM wylosujemy układ – inaczej zostaje domyślny Petit */
+      const bsVar=d.variant||window.__tkVariant||'petit';
+      window.__tkVariant=bsVar;
+      setVariant(bsVar);
       if(!window.__tkBoardSetupBtn){
         const b=document.createElement('button');b.id='tkBoardSetupDone';b.textContent='✓ Zapisz planszę i wróć do pokoju';
         b.style.cssText='position:fixed;z-index:9999;top:10px;left:50%;transform:translateX(-50%);background:#176b45;color:#fff;border:2px solid #fff;border-radius:999px;padding:10px 18px;font-weight:800;box-shadow:0 3px 12px #0006';
@@ -369,7 +373,7 @@ startGame(randCode());
         document.body.appendChild(b);window.__tkBoardSetupBtn=b;
       }
       lock(false,'',true,true);
-      if(!curCode||!/^[0-9]{4}$/.test(curCode))setupShuffle();else postBoardSeed(curCode);
+      if(!curCode||!/^[0-9]{4}$/.test(curCode))setupShuffle();else{startGame(curCode);postBoardSeed(curCode);}
       if(window.tukanStartHide)window.tukanStartHide();
     }
     else if(d.cmd==='claims'){globalClaims=d.claims||{};refreshAuto();renderHand();draw();}
