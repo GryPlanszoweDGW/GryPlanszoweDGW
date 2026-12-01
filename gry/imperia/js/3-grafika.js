@@ -1082,7 +1082,8 @@ function build(){
     cells.forEach(function(c){
       var x = ccx + c.ux * s, y = ccy + c.uy * s, t = c.sub;
       hexPath(lg, x, y, s + .5); lg.fillStyle = t.col; lg.fill();
-      lg.globalAlpha = .07 + c.n * .16; lg.fillStyle = c.n > .5 ? '#fff' : '#000'; hexPath(lg, x, y, s + .5); lg.fill();
+      if (t.art !== 'deep'){ lg.globalAlpha = .07 + c.n * .16; } else lg.globalAlpha = 0;   /* głęboka woda: jednolita, bez szumu */
+      lg.fillStyle = c.n > .5 ? '#fff' : '#000'; hexPath(lg, x, y, s + .5); lg.fill();
       if (owc){ lg.globalAlpha = .10; lg.fillStyle = N[S.pl[owc - 1].ni].c; hexPath(lg, x, y, s + .5); lg.fill(); }
       if (t.hgt > 0){ lg.globalAlpha = .10 * t.hgt; lg.fillStyle = '#fff'; hexPath(lg, x, y, s + .5); lg.fill(); }
       if (!c.play){ lg.globalAlpha = .22; lg.fillStyle = '#000'; hexPath(lg, x, y, s + .5); lg.fill(); }
@@ -1100,6 +1101,7 @@ function build(){
     cells.forEach(function(c){
       var x = ccx + c.ux * s, y = ccy + c.uy * s, kk, a1, a2, rr2 = s - .9;
       var water = WATER_ART[c.sub.art] ? .6 : 1;
+      if (c.sub.art === 'deep') return;   /* głęboka woda: bez krawędzi podpól */
       [[3, 6, 'rgba(255,255,255,' + (.16 * water).toFixed(3) + ')'], [0, 3, 'rgba(0,0,0,' + (.20 * water).toFixed(3) + ')']].forEach(function(e){
         g.beginPath();
         for (kk = e[0]; kk < e[1]; kk++){ a1 = Math.PI / 180 * (60 * kk - 30); a2 = a1 + Math.PI / 3; g.moveTo(x + rr2 * Math.cos(a1), y + rr2 * Math.sin(a1)); g.lineTo(x + rr2 * Math.cos(a2), y + rr2 * Math.sin(a2)); }
@@ -1195,19 +1197,7 @@ function frame(ts){
       if (x < -s || y < -s || x > w + s || y > h + s) continue;
       waves(g, x, y, s * .8, hash(c.i * 3.7), t, .3);
     }
-    var bw = FZ.bgWater || [];
-    /* pozycje z buildBg liczone przy starym ccx/ccy – przesuwamy je razem z mapą i przycinamy do heksa,
-       żeby fale nie „wychodziły” z wody na ląd podczas przesuwania */
-    var ref = FZ.bgRef || {ccx: ccx, ccy: ccy, Rb: FZ.Rb}, sk = (ref.Rb ? FZ.Rb / ref.Rb : 1) || 1;
-    for (i = 0; i < bw.length; i++){
-      var b = bw[i], al = b.vis ? .24 : .1;
-      var bx = ccx + (b.x - ref.ccx) * sk, by = ccy + (b.y - ref.ccy) * sk, br = b.r * sk;
-      if (bx < -br || by < -br || bx > w + br || by > h + br) continue;
-      g.save(); hexPath(g, bx, by, br * .97); g.clip();
-      waves(g, bx, by - br * .35, br * .62, b.h, t, al);
-      waves(g, bx, by + br * .4, br * .62, b.h + .37, t * 1.1, al);
-      g.restore();
-    }
+    /* fale na sąsiednich polach wody (dookoła wybranego pola) usunięte – zostają tylko fale wewnątrz wybranego pola */
   }
   if (hi && !inB){
     for (i = 0; i < 3; i++){
