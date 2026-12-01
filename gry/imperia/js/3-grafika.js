@@ -468,7 +468,11 @@ function fsSource(){
 'vec2 h22(vec2 p){return vec2(h21(p),h21(p+vec2(41.7,13.3)));}',
 'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);',
 '  return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}',
-'float fbm(vec2 p){return .5*vn(p)+.3*vn(p*2.1+7.)+.2*vn(p*4.3+3.);}',
+/* szum gradientowy (Perlin) + obrót każdej oktawy: brak prostokątnych „kwadratów” na wodzie i chmurach, które dawał szum wartościowy na siatce */
+'float gn(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);',
+'  float a=dot(h22(i)-.5,f),b=dot(h22(i+vec2(1.,0.))-.5,f-vec2(1.,0.)),c=dot(h22(i+vec2(0.,1.))-.5,f-vec2(0.,1.)),d=dot(h22(i+vec2(1.,1.))-.5,f-vec2(1.,1.));',
+'  return mix(mix(a,b,u.x),mix(c,d,u.x),u.y)*1.8+.5;}',
+'float fbm(vec2 p){float s=.5*gn(p);p=mat2(.8,.6,-.6,.8)*p*2.1+7.;s+=.3*gn(p);p=mat2(.8,.6,-.6,.8)*p*2.03+3.;s+=.2*gn(p);return s;}',
 
 /* siatka heksów (odd-r, jak C(q,r) w grze) */
 'vec2 hexOf(vec2 p){',
