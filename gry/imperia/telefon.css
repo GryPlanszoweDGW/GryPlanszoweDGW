@@ -54,9 +54,15 @@ html,body,#game,#wrap,#pan,#cv,#fzw,#fzw *,#fzc{-webkit-tap-highlight-color:tran
   #act .unit .u-st{grid-area:stats;justify-content:flex-start;gap:2px}
   #act .unit .s{grid-area:desc;font-size:10px;line-height:1.2}
   #act .unit .u-up{grid-area:up;font-size:10px}
-  #act .tiles button.tile:not(.unit){min-width:0;min-height:44px;padding:5px!important;grid-template-columns:20px minmax(0,1fr) auto;column-gap:4px}
+  /* kafelki „Rozwój miasta”/budowa: ikona ma własną kolumnę 30px (wcześniej 20px przy ikonie 28px – nachodziła na tekst),
+     w pierwszym wierszu ikona + nazwa + cena, opis pod spodem na całą szerokość */
+  #act .tiles button.tile:not(.unit){min-width:0;min-height:44px;padding:6px!important;grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"e n pr" "s s s";align-items:center;align-content:start;gap:4px 6px}
+  #act .tile:not(.unit) .e{width:30px;height:30px;font-size:17px;box-sizing:border-box;overflow:hidden}
+  #act .tile:not(.unit) .n{font-size:12px;line-height:1.15;min-width:0}
+  #act .tile:not(.unit) .s{font-size:10.5px;line-height:1.3;min-width:0;align-self:start}
+  #act .tile:not(.unit) .pr{padding:2px 7px;font-size:11px;white-space:nowrap}
   #act .tile .n,#act .tile .s{overflow-wrap:anywhere}
-  #act .tile .e{font-size:17px}
+  #act .tile.unit .e{font-size:17px}
   #act .ac-l{margin:5px 0 3px;letter-spacing:0;font-size:10px}
   #act .ac-n,#act .grp-c{font-size:10px;line-height:1.3}
   #act button.sq{width:36px;height:36px}
@@ -85,3 +91,8 @@ html,body,#game,#wrap,#pan,#cv,#fzw,#fzw *,#fzc{-webkit-tap-highlight-color:tran
 
 /* telefon: ruch mapy obsługuje JS (spójnie z wodą i nazwami miast) */
 @media (pointer:coarse){#wrap{touch-action:none;overscroll-behavior:contain}}
+
+/* bardzo wąskie telefony: kafelki budowy/rozwoju w jednej kolumnie, żeby nazwy nie łamały się w środku słowa */
+@media (max-width:380px){
+  #act .tiles:not(.units){grid-template-columns:1fr!important}
+}
