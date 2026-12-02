@@ -123,7 +123,11 @@ async function mutate(fn){
   if(!uid)return false;
   let ok=false;
   try{
-    const r=await fbDB.ref(path()).transaction(cur=>{const n=fn(norm(cur));return n||undefined});
+    const r=await fbDB.ref(path()).transaction(cur=>{
+      const base=(cur==null)?(W||readLocal()):cur; /* pierwsze wywołanie bywa null */
+      const n=fn(norm(base));
+      return n||undefined;
+    });
     if(!r.committed)return false;
     W=norm(r.snapshot.val());ok=true;
   }catch(e){
