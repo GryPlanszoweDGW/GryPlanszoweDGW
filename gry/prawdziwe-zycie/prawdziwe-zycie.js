@@ -1250,7 +1250,9 @@
     // oświetlenie sufitowe
     const lightMat = new THREE.MeshBasicMaterial({color:0xffffff});
     [-7,-1,5].forEach(lz => [-14,-5,5,14].forEach(lx => box(3,0.08,0.5,lightMat,lx,H-0.06,lz,false)));
-    [-10,10].forEach(lx => { const pl = new THREE.PointLight(0xfff4e0,0.7,40); pl.position.set(SX+lx,4.6,SZ); scene.add(pl); });
+    { const pls = []; [-10,10].forEach(lx => { const pl = new THREE.PointLight(0xfff4e0,0,40); pl.userData.on = 0.7; pl.position.set(SX+lx,4.6,SZ); scene.add(pl); pls.push(pl); });
+    setInterval(() => { let pp; try { pp = player.position; } catch(e){ return; } const on = Math.abs(pp.x-SX) < w/2 && Math.abs(pp.z-SZ) < d/2; pls.forEach(l => l.intensity = on ? l.userData.on : 0); }, 150);   // światło tylko, gdy gracz jest w środku – inaczej prześwituje przez ściany
+    }
     BUILDINGS.push({x:SX, z:SZ, w:w, d:d, open:true});
   })();
   let supInside = false;
@@ -1393,7 +1395,9 @@
     // oświetlenie sufitowe i światło wnętrza
     const lightMat = new THREE.MeshBasicMaterial({color:0xf2f8ff});
     [-8,0,8].forEach(lz => [-8,0,8].forEach(lx => box(3,0.08,0.5,lightMat,lx,H-0.06,lz,false)));
-    [-6,6].forEach(lx => { const pl = new THREE.PointLight(0xf4f8ff,0.8,32); pl.position.set(SX+lx,4.2,SZ); scene.add(pl); });
+    { const pls = []; [-6,6].forEach(lx => { const pl = new THREE.PointLight(0xf4f8ff,0,32); pl.userData.on = 0.8; pl.position.set(SX+lx,4.2,SZ); scene.add(pl); pls.push(pl); });
+    setInterval(() => { let pp; try { pp = player.position; } catch(e){ return; } const on = Math.abs(pp.x-SX) < w/2 && Math.abs(pp.z-SZ) < d/2; pls.forEach(l => l.intensity = on ? l.userData.on : 0); }, 150);   // światło tylko, gdy gracz jest w środku – inaczej prześwituje przez ściany
+    }
 
     // sprzedawca
     const npc5 = new THREE.Group();
@@ -2523,8 +2527,8 @@
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc)}));
     sign.position.set(0, 3.55, d/2+0.04); grp.add(sign); carExterior.push(sign);
 
-    // puste podesty wystawowe
-    [[-4.6,-0.6]].forEach(q => {
+    // puste podesty wystawowe (nic jeszcze nie ma na sprzedaż)
+    [[-4.6,-0.6],[2.2,-0.6]].forEach(q => {
       put(new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,0.18,28), lamb(0x90a4ae)), q[0], 0.13, q[1]);
       col(q[0], q[1], 2.4, 2.4);
     });
@@ -2574,17 +2578,14 @@
   function buyCar(){
     if(hasCar){ toast('Masz już auto 🚗'); return; }
     if(!payAny(CAR_PRICE, 'zakup auta')){ toast(`Auto kosztuje ${CAR_PRICE} monet 🪙 – masz ${coins()}${bank.opened?` + ${bank.balance} na koncie`:''}`); return; }
-    setCarModel('std'); pcar.bodyMat.color.setHex(PLAYER_CAR_COLOR);
     placeCar(POP_X + 2.6, CAR.z, 0); carFuel = 100; fuelLowWarned = fuelEmptyWarned = false;   // nowe auto ma pełny bak
     closeDialog(); renderInv(); renderShop();
     toast('Kupiłeś auto 🚗 Czeka przed salonem na ulicy Poprzecznej – podejdź i naciśnij F');
   }
   function openCarTalk(){
-    const W = '🚗 Darek, doradca', exit = {label:'Wyjdź', fn:closeDialog};
-    const stdBtn = {label:`Kup auto (${CAR_PRICE} 🪙)`, fn:() => buyCar()};
-    const pay = 'Płacisz monetami przy sobie, a brakującą część pobiorę z konta bankowego. Po zakupie auto czeka przed salonem.';
-    if(!hasCar){ say(`Witaj w salonie samochodowym! Mam na sprzedaż auto osobowe za ${CAR_PRICE} 🪙. ${pay}`, [stdBtn, exit], W, 'car'); return; }
-    say('Auto już masz. Na razie nic więcej nie mamy na sprzedaż 🚗', [exit], W, 'car');
+    if(hasCar){ say('Auto już masz – jeździ się nim świetnie! Na razie nic więcej nie mamy na sprzedaż 🚗', [{label:'Wyjdź', fn:closeDialog}], '🚗 Darek, doradca', 'car'); return; }
+    say(`Witaj w salonie samochodowym! Mam jedno auto na sprzedaż – wygląda jak te na ulicach, ale jest twoje. Cena: ${CAR_PRICE} 🪙. Płacisz monetami przy sobie, a brakującą część pobiorę z konta bankowego. Po zakupie auto czeka przed salonem.`,
+      [{label:`Kup auto (${CAR_PRICE} 🪙)`, fn:buyCar}, {label:'Wyjdź', fn:closeDialog}], '🚗 Darek, doradca', 'car');
   }
 
   // ===== Lakiernik za salonem: przemalowanie auta na dowolny kolor RGB za 50 monet =====
@@ -4349,7 +4350,6 @@
       if(now !== inside){ inside = now; ext.forEach(m => m.visible = !now); } }, 150);
   })();
 
-
   // Drzewa (instancje – szybkie nawet przy setkach sztuk)
   const treeColl = [];
   const spots = [];
@@ -5586,14 +5586,12 @@
     }
   }
 
-  // ===== Auto gracza (kupione w salonie: za 300 monet): W/S gaz i hamulec / wsteczny, A/D skręt, Spacja – hamulec, B – hamulec ręczny, F – wsiądź / wysiądź =====
+  // ===== Auto gracza (kupione w salonie za 300 monet): W/S gaz i hamulec / wsteczny, A/D skręt, Spacja – hamulec, B – hamulec ręczny, F – wsiądź / wysiądź =====
   let hasCar = false, carDriving = false, carV = 0, carHeading = 0;
   let handbrake = true, hbHintT = 0;                                   // hamulec ręczny (B): zaciągnięty = auto stoi, zwolniony = stacza się z pochyłości
   let carFuel = 100, fuelLowWarned = false, fuelEmptyWarned = false;   // paliwo auta w % (pełny bak po zakupie)
   let steerLvl = 0;                                                    // poziom ulepszenia skrętu u mechanika (0–3)
-  const pcarStd = buildCarModel(PLAYER_CAR_COLOR);   // model auta gracza
-  let pcar = pcarStd, carModelId = 'std';                              // aktywny model
-  function setCarModel(id){ carModelId = 'std'; pcar = pcarStd; pcarStd.group.visible = false; }   // po zmianie modelu wołaj placeCar()
+  const pcar = buildCarModel(PLAYER_CAR_COLOR);
   pcar.group.rotation.order = 'YXZ';                                   // najpierw kierunek jazdy, potem przechył (nos góra/dół) w układzie auta
   let carPitch = 0;                                                    // aktualny przechył auta (rad; ujemny = nos w górę)
   let carBank = 0;                                                     // przechył boczny auta (rad; dodatni = prawa strona wyżej), gdy stoi bokiem do stoku
@@ -5869,8 +5867,8 @@
     if(paintUiOpen) closePaintUI(false);
     steerLvl = (c && c.has) ? Math.max(0, Math.min(MECH_PRICES.length, (+c.s) | 0)) : 0;
     carFuel = (c && c.has && c.f !== undefined && isFinite(+c.f)) ? Math.max(0, Math.min(100, +c.f)) : 100; fuelLowWarned = fuelEmptyWarned = false;   // stary zapis bez paliwa → pełny bak
-    if(c && c.has && isFinite(+c.x) && isFinite(+c.z)){ setCarModel('std'); placeCar(+c.x, +c.z, +c.r || 0); pcar.bodyMat.color.setHex(isFinite(+c.c) ? (+c.c & 0xffffff) : PLAYER_CAR_COLOR); handbrake = c.hb === undefined ? true : !!(+c.hb); }
-    else { hasCar = false; setCarModel('std'); pcarStd.bodyMat.color.setHex(PLAYER_CAR_COLOR); }
+    if(c && c.has && isFinite(+c.x) && isFinite(+c.z)){ placeCar(+c.x, +c.z, +c.r || 0); pcar.bodyMat.color.setHex(isFinite(+c.c) ? (+c.c & 0xffffff) : PLAYER_CAR_COLOR); handbrake = c.hb === undefined ? true : !!(+c.hb); }
+    else { hasCar = false; pcar.group.visible = false; pcar.bodyMat.color.setHex(PLAYER_CAR_COLOR); }
   }
   function spawnTrafficCar(car){
     const route = TRAFFIC_ROUTES[Math.floor(Math.random()*TRAFFIC_ROUTES.length)]();
@@ -7954,7 +7952,7 @@
   const nbOutdoors = () => !homeInside && !restInside && !shopInside && !bankInside && !furnInside && !agdInside && !mechInside && !paintInside && !carInside && !clothInside && !barberInside;
   function nbrAction(){
     if(!nbOutdoors()) return null;
-    if(nbCanTalk()) return {text:'F – porozmawiaj z Henrykiem 👋 (albo napisz do niego na czacie – T)', run:() => openNbrTalk(false)};
+    if(nbCanTalk()) return {text:'F – porozmawiaj z Henrykiem 👋', run:() => openNbrTalk(false)};
     if(NB.state === 'home' && Math.hypot(player.position.x - nbH7.dx, player.position.z - nbH7.dz) < 2.4) return {text:'F – zapukaj do domu nr 7 🚪', run:knockNbr};
     if(NB.state === 'away' && Math.hypot(player.position.x - nbH7.dx, player.position.z - nbH7.dz) < 2.4) return {text:'F – zapukaj do domu nr 7 🚪', run:() => toast('Pukasz… nikt nie otwiera. Henryk pojechał autobusem 🚌')};
     return null;
@@ -8353,7 +8351,7 @@
     if(inCab){
       const c = Math.cos(carHeading), sn = Math.sin(carHeading), lx = 0.42, lz = -0.12;         // oczy kierowcy: lewa strona, lekko za środkiem
       const ex = p.x + lx*c + lz*sn, ez = p.z - lx*sn + lz*c;
-      const ey = p.y + (pcar.eyeY || 1.5), tl = carPitch*Math.cos(yaw - carHeading);   // przechył auta pochyla widok, gdy patrzysz do przodu
+      const ey = p.y + 1.5, tl = carPitch*Math.cos(yaw - carHeading);   // przechył auta pochyla widok, gdy patrzysz do przodu
       camera.position.set(ex, ey, ez);
       camera.lookAt(ex - Math.sin(yaw)*Math.cos(pitch), ey + Math.sin(pitch + tl), ez - Math.cos(yaw)*Math.cos(pitch));
     } else if(firstPerson){
@@ -8587,7 +8585,7 @@
       deliv: job.delivered|0,
       mats: JSON.stringify(Object.keys(doormats)),
       furn: JSON.stringify(placedDesks.slice(0,40).map(pd => ({k:pd.kind||'desk', x:+pd.wall.x.toFixed(2), z:+pd.wall.z.toFixed(2), r:svRot4(pd.mesh.rotation.y), c:pd.computer ? (Math.round(pd.computer.rotation.y/Math.PI) & 1) : -1, p:pd.pizza ? +pd.pizza.t.toFixed(1) : -1}))),
-      car: JSON.stringify(hasCar ? {has:true, m:carModelId, x:+pcar.group.position.x.toFixed(2), z:+pcar.group.position.z.toFixed(2), r:+carHeading.toFixed(3), c:pcar.bodyMat.color.getHex(), s:steerLvl, f:+carFuel.toFixed(1), hb:handbrake ? 1 : 0} : {has:false}),
+      car: JSON.stringify(hasCar ? {has:true, x:+pcar.group.position.x.toFixed(2), z:+pcar.group.position.z.toFixed(2), r:+carHeading.toFixed(3), c:pcar.bodyMat.color.getHex(), s:steerLvl, f:+carFuel.toFixed(1), hb:handbrake ? 1 : 0} : {has:false}),
       upper: JSON.stringify({h:upperApp.hired?1:0, n:upperApp.done|0, e:upperApp.earned|0}),
       phone: JSON.stringify({plug:!!chargerPlugged, home:chargerHome ? chargerHome.id : '', dock:!!phoneDocked, bat:+(+phoneBattery).toFixed(1)}),
       pos: JSON.stringify(svPos())
@@ -8871,7 +8869,6 @@
     chatBubble(player, 2.65, text);
     if(mp.room && mp.me) mp.me.update({m:text, mt:Date.now()}).catch(() => {});
     januszReply(text);
-    henrykReply(text);
   }
 
   // ===== Janusz (sprzedawca mebli) odpowiada na czat, gdy stoisz w Mebelku blisko niego =====
@@ -8911,150 +8908,6 @@
       if(!furnNpc) return;
       chatLine('Janusz', ans);
       chatBubble(furnNpc, 3.0, ans);
-    }, 700 + Math.min(ans.length, 80) * 12);
-  }
-  // ===== Henryk (sąsiad) odpowiada na czat – na wszystko, gdy stoisz blisko niego na dworze =====
-  // Ma zdanie w każdej sprawie: temat rozpoznaje po słowach kluczowych, a gdy nie rozpozna – i tak coś powie (opinia, wspomnienie, rada).
-  let henrykBusy = false, henrykLast = '';
-  function henrykAnswer(raw){
-    const t = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
-    const has = (...ws) => ws.some(x => new RegExp('\\b' + (x.endsWith('$') ? x.slice(0,-1) + '\\b' : x)).test(t));
-    const pick = a => { let r; do { r = a[Math.floor(Math.random()*a.length)]; } while(a.length > 1 && r === henrykLast); return henrykLast = r; };
-    const h = nbHour(), hh = String(Math.floor(h)).padStart(2,'0'), mm = String(Math.floor(h%1*60)).padStart(2,'0');
-    const q = raw.includes('?');
-
-    // proste rachunki: „ile to 12*3?”, „2+2”
-    const m = t.replace(/,/g, '.').match(/(-?\d+(?:\.\d+)?)\s*(\+|-|\*|x|\/|:|razy|plus|minus|podzielic na|dzielone przez)\s*(-?\d+(?:\.\d+)?)/);
-    if(m){
-      const a = parseFloat(m[1]), b = parseFloat(m[3]), o = m[2];
-      let r = o === '+' || o === 'plus' ? a + b : o === '-' || o === 'minus' ? a - b : o === '*' || o === 'x' || o === 'razy' ? a * b : (b === 0 ? null : a / b);
-      if(r === null) return 'Przez zero? Tego nawet w szkole nie uczyli, bo świat by się skończył!';
-      r = Math.round(r*1000)/1000;
-      return pick([`${r}. Liczyłem w pamięci, bez kalkulatora!`, `To będzie ${r}. Stara szkoła, panie!`, `Wychodzi ${r}. Chyba że się pomyliłem, ale nie sądzę.`]);
-    }
-
-    if(has('glup','idiot','debil','kretyn','spadaj','zamknij sie','chamsk','dziad$','stary pierdziel'))
-      return pick(['No no, kulturalnie! Za moich czasów młodzież miała więcej szacunku.','Aha. Ja to puszczę mimo uszu, bo jestem wychowany.','Nie bądź taki, bo jabłka nie dostaniesz!']);
-    if(has('kocham','lubie cie','jestes fajny','jestes super','dobry z ciebie'))
-      return pick(['Oj, aż mi się cieplej zrobiło. Ty też porządny człowiek!','Miło słyszeć, sąsiedzie! Nie każdy dziś tak powie.']);
-    if(has('czesc','hej','siema','witam','witaj','dzien dobry','dobry wieczor','dobry ranek','elo','yo$','halo','hejka','cześć'))
-      return pick([h < 18 ? 'Dzień dobry, sąsiedzie! Pięknie dziś, co?' : 'Dobry wieczór! Spacerek przed snem?', 'No witam, witam! Co tam u ciebie?', 'O, wzajemnie! Miło kogoś spotkać.']);
-    if(has('do widzenia','nara','na razie','pa$','papa','do jutra','do zobaczenia','spadam','ide juz','zegnaj','dobranoc'))
-      return pick(['Do zobaczenia! Wpadaj pod siódemkę.','Trzymaj się ciepło, sąsiedzie!','Idź z Bogiem, a jak coś – pukaj do mnie!']);
-    if(has('dzieki','dziekuj','dziena','thx','dzieki'))
-      return pick(['Nie ma za co, od tego są sąsiedzi!','Drobiazg! Kiedyś ty mi pomożesz.']);
-    if(has('przepraszam','sorry','wybacz','sory'))
-      return pick(['Nic się nie stało, ja nie pamiętliwy.','Spokojnie, każdemu się zdarza. Mnie częściej niż każdemu!']);
-
-    if(has('jak sie masz','co slychac','jak leci','jak tam','jak zdrowie','jak sie czujesz','co u ciebie'))
-      return nbHowAreYou();
-    if(has('co robisz','co porabiasz','gdzie idziesz','dokad','co tu robisz','czym sie zajmujesz','co dzis robisz')){
-      if(NB.state === 'busWait' || NB.state === 'toBus') return 'Czekam na autobus – wybieram się na małą przejażdżkę!';
-      if(NB.state === 'ride') return 'Jadę autobusem. Sam nie wiem gdzie wysiądę, lubię niespodzianki!';
-      if(NB.state === 'back') return NB.bag ? 'Wracam ze sklepu, kupiłem trochę zapasów.' : 'Wracam do domu, nogi już proszą o odpoczynek.';
-      if(NB.trip && NB.trip.what) return `Właśnie ${NB.trip.what}.`;
-      return 'Chodzę, oddycham, patrzę na świat. Emerytura to ciężka praca!';
-    }
-    if(has('kim jestes','jak sie nazywasz','jak masz na imie','imie','przedstaw','kto ty','kim ty'))
-      return 'Henryk, sąsiad spod siódemki. Znam tu każdy płot i każdego psa!';
-    if(has('ile masz lat','wiek','ile lat','stary jestes','urodzin','rocznik'))
-      return pick(['Tyle ile trzeba. Kto by tam liczył – za to wszystko pamiętam!','Siwe włosy mam od dawna, a lat… powiedzmy, że sporo.']);
-    if(has('gdzie mieszkasz','twoj dom','dom nr 7','siodemk','pod siodemka','zaprosisz','mozna wejsc','wpuscisz','wejsc do'))
-      return pick(['Dom numer 7, ten z numerem nad drzwiami. Wejść nie możesz – bałagan mam, wstyd!','Pod siódemką mieszkam. Możesz zapukać, jak będę w domu, ale do środka nie zapraszam.']);
-    if(has('jestes ai','jestes botem','bot$','sztuczn','chatgpt','claude','gpt','robot','jestes prawdziw'))
-      return pick(['Jaki znów bot? Ja jestem Henryk, z krwi i kości! No… z pikseli, ale to szczegół.','Sztuczna, nie sztuczna – jak umiem pogadać, to chyba dobrze?']);
-    if(has('rodzin','zona','mezem','dzieci','syn','corka','wnuk','wnucz','rodzic','mama','tata','brat','siostr'))
-      return pick(['Rodzina to podstawa. Dzwonią czasem, a wnuki to najlepsze, co mnie spotkało!','Rodzina daleko, ale myślami blisko. Ty dzwoń do swoich, póki możesz.']);
-    if(has('dziewczyn','chlopak','randk','slub','zakochan','milosc','flirt','zwiazek','narzeczon'))
-      return pick(['Miłość? Trzeba być szczerym i nie zapominać o kwiatkach. Ot, cała filozofia!','Jak się trafi odpowiednia osoba, to czas stanie. Ja swoją poznałem na tańcach!']);
-
-    if(has('pogod','deszcz','pada','slonc','snieg','mroz','zimn','cieplo','cieply','upal','wiatr','burza','chmur','mgla'))
-      return pick(['Pogoda zawsze jest dobra, tylko ubranie czasem źle dobrane!','Mówiłem, że się zmieni. Kolana mnie nie zawodzą, one czują pogodę!','Za moich czasów to dopiero były zimy… i lata, i wiosny. Wszystko było bardziej!']);
-    if(has('godzin','ktora','czas$','ktora jest','ktora godzina','ktora teraz'))
-      return pick([`Mam tu zegarek, jest mniej więcej ${hh}:${mm}.`, `Będzie koło ${hh}:${mm}. Czas leci jak szalony!`]);
-    if(has('data$','jaki dzis dzien','jaki dzien','dzisiaj','dzis jest','dzien tygodnia'))
-      return `Dzień jak co dzień, sąsiedzie – ${hh}:${mm} na zegarze. Najważniejsze, że żyjemy!`;
-
-    // świat gry
-    if(has('zapk','telefon','komorka','smartfon','rower'))
-      return 'W „Zapce” telefon kupisz za 5 monet, a rower za 25. Rower to wygoda, polecam 🚲';
-    if(has('marek','kucharz','dostaw','restaurac','zamowieni','kurier'))
-      return 'Marek, kucharz, szuka dostawców i płaci 4 monety za zamówienie. Ja mam nogi nie te, ale tobie się przyda!';
-    if(has('bank','konto','rachun','saldo','kredyt','lokat','oszczed'))
-      return 'W banku założysz konto za darmo. Dostaniesz numer rachunku i saldo w telefonie. Ja i tak wolę gotówkę w skarpecie!';
-    if(has('supermarket','panda','pande','zakupy','kupic','sklep'))
-      return 'Supermarket Pandy jest otwarty od ósmej do dwudziestej drugiej, więc zakupy lepiej robić w dzień. A „Zapka” bliżej!';
-    if(has('mebel','mebelek','janusz','biurk','krzes','szaf','lamp'))
-      return `Mebelek ma Janusz, porządny człowiek! Biurko ${DESK_PRICE}, krzesło ${CHAIR_PRICE}, szafa ${WARDROBE_PRICE}, lampa ${LAMP_PRICE} monet.`;
-    if(has('kopaln','kopac','kilof','rud','wegiel','kamien'))
-      return 'Kopalnia to ciężka robota i kurz w nosie. Ja tam w młodości dość się nasiedziałem pod ziemią, teraz wolę świeże powietrze!';
-    if(has('autobus','przystan','pks','tramwaj','pociag','jazd','komunikacj'))
-      return 'Autobus linii 1 jeżdżę po okolicy z czystej ciekawości. Wysiadam, gdzie mnie poniesie – polecam, to tańsze niż kino!';
-    if(has('auto$','samochod','salon','lakiern','mechanik','stacj','paliw','benzyn','tankow','prawo jazdy','motor'))
-      return pick(['Samochód to wydatek, ale jak masz, to wygoda. Ja się cieszę nogami i autobusem!','Stacja paliw, mechanik, lakiernik – wszystko tu jest. Tylko pamiętaj tankować, bo piechotą daleko!']);
-    if(has('fryzjer','cut','strzyz','broda','ubrani','zara','ciuch','buty','spodnie','koszul','sukien'))
-      return 'Ubranie to wizytówka, sąsiedzie. Ja mam kaszkiet i sweter od lat i nie narzekam!';
-    if(has('pieni','monet','kasa','kasy','kasa$','bogat','biedn','zarob','prac','praca','pensj','wyplat','robota','zlot'))
-      return pick(['Pieniądze szczęścia nie dają, ale spokój przy rachunkach tak. Pracuj uczciwie i odkładaj!','Za moich czasów pensja była mała, ale i bułka tańsza. Ty rozglądaj się za dostawami, Marek płaci!','Złota rada: wydawaj mniej, niż zarabiasz. Reszta to szczegóły.']);
-
-    if(has('jablk','jablko'))
-      return NB.apples > 0 ? 'Jabłka mam z własnego zapasu. Jak się trochę lepiej poznamy, to kiedyś się podzielę!' : 'Jabłka mi się skończyły, ale po zakupach znów będą!';
-    if(has('jedzen','jedz$','jesc$','glodn','obiad','kolacj','sniadanie','zupa','pierog','bigos','schabow','kotlet','chleb','kielbas','ciast','zarcie','smaczn','gotowa','przepis'))
-      return pick(['Dobry obiad to podstawa. Zupa na początek, kotlet i kompot – i człowiek żyje!','Jedz regularnie, sąsiedzie, bo głodny człowiek to zły człowiek.','Ja to najbardziej lubię rosół w niedzielę. I nic mnie nie przekona, że jest coś lepszego!']);
-    if(has('kaw','herbat','piwo','piwa','wodk','alkohol','wino','napoj','pic$','napic'))
-      return pick(['Kawa rano, herbata po obiedzie. Reszta to dodatki!','Piwko od święta nie zaszkodzi, ale z umiarem. Ja już swoje wypiłem w młodości.']);
-    if(has('chor','zdrow','boli','bol$','lekarz','kregoslup','leki','grypa','przeziebi','szpital','dentyst','kaszel','goraczk'))
-      return pick(['Zdrowie to skarb. Ruszaj się, jedz jabłka, a lekarza omijaj szerokim łukiem!','Jak coś boli, to do lekarza, a nie na przeczekanie. Ja przeczekiwałem i teraz kolana wiedzą wszystko o pogodzie.']);
-    if(has('spac','spisz','zmeczon','senn','nuda','nudze','nudno','wypoczy','spanie'))
-      return pick(['Sen to najlepsze lekarstwo. Ja idę spać z kurami, wstaję z kogutami.','Zmęczony? Usiądź na ławce, popatrz na ludzi. Nuda to dopiero początek dobrego dnia!']);
-    if(has('pilk','mecz','futbol','sport','bieg','gimnast','silown','pływ','plyw','rowerem','kibic','gol$'))
-      return pick(['Mecz oglądam z kanapy, krzyczę na sędziego i czuję się trenerem. Najlepszy sport!','Sport to zdrowie. Ja swój trening robię codziennie – spacer do Zapki i z powrotem.']);
-    if(has('muzyk','piosenk','spiew','radio','koncert','disco','polo','rock','gitara','taniec','tance'))
-      return pick(['Kiedyś to były piosenki, które się śpiewało przy ognisku. Do dziś znam połowę na pamięć!','Muzyka to dusza. Radyjko u mnie gra od rana, sąsiedzi się nie skarżą… chyba.']);
-    if(has('film','serial','kino','telewiz','tv$','ksiazk','czytac','gazet','teatr','bajk'))
-      return pick(['Telewizor to u mnie towarzysz od lat, ale książka lepsza – wyobraźnię rozwija!','Film dobry, jak się coś z niego wynosi. A gazety czytam od deski do deski.']);
-    if(has('pies','psa','kot$','kota','ptak','zwierz','chomik','ryb','kon$','krow','kury','kura'))
-      return pick(['Zwierzaki to dobrzy kompani. Pies nie zapyta, czemu późno wracasz!','Kot to filozof, pies to przyjaciel. Mnie by się przydał jeden i drugi.']);
-    if(has('ogrod','kwiat','warzyw','pomidor','rosl','trawa','drzew','las$','grzyb','dzialk'))
-      return pick(['Ogródek to moja pasja. Pomidory same się nie wyhodują, trzeba z nimi porozmawiać!','Co posadzisz, to wyrośnie, jak się pamięta o wodzie. Taka prosta filozofia!']);
-    if(has('polityk','rzad','prezydent','wybory','premier','sejm','partia','podatk','ustaw','glosowa'))
-      return pick(['Polityka? Za moich czasów też wszyscy się kłócili. Ja wolę ogródek i spokój.','O polityce lepiej przy obiedzie nie gadać. Każdy ma rację, a zupa stygnie!']);
-    if(has('komputer','internet','laptop','konsol','gra$','gry$','granie','youtube','facebook','telefon','technolog','apk','aplikacj'))
-      return pick(['Te komputery to cuda, ale ja wolę rozmowę twarzą w twarz. Tak jak teraz!','Internet, internet… wnuk mi tłumaczył, ale ja i tak wolę gazetę.']);
-    if(has('sens zycia','po co zyjemy','co jest wazne','szczescie','co robic w zyciu','rada','poradz','doradz','co mam robic','pomoz','pomoc','nie wiem co'))
-      return pick(['Rada Henryka: wstawaj rano, jedz porządnie, bądź uczciwy i pozdrawiaj sąsiadów. To naprawdę wystarczy!','Sens życia? Dobrzy ludzie, dobre jedzenie i ławka w słońcu. Reszta to dodatki.','Jak nie wiesz co robić, to idź na spacer. Odpowiedź sama przyjdzie, a jak nie – to chociaż zdrowie!']);
-    if(has('zart','dowcip','kawal','rozsmiesz','smieszne','humor','smiesz'))
-      return pick(['Przychodzi baba do lekarza… a lekarz na urlopie. Taki to dowcip, co życie pisze!','Wiesz, co mówi jedna ściana do drugiej? „Spotkamy się na rogu!” Stary, ale działa.','Dlaczego komputer idzie do lekarza? Bo złapał wirusa! Wnuk mnie nauczył.']);
-    if(has('historia','wojna','dawniej','kiedys','za mlodu','za twoich czasow','wspomnien','opowiedz'))
-      return pick(['Za moich czasów wszystko było prostsze: mniej sklepów, więcej ludzi na ulicy. I jabłka smaczniejsze!','Opowiadać mogę godzinami, ale kolana już ciężko mnie na ławce trzymają. Pytaj konkretnie!']);
-    if(t.split(/\s+/).length <= 3 && has('tak$','nie$','ok$','okej','no$','aha','hmm','hm$','mhm','noo','jasne','pewnie','wlasnie','dobra$','spoko'))
-      return pick(['No właśnie. Ja też tak myślę.','Zgadza się! Mądry z ciebie człowiek.','Mhm. Czasem lepiej mało powiedzieć niż dużo.']);
-
-    // pytania ogólne – Henryk zawsze ma zdanie
-    if(/^(czy|czyz|a czy)\b/.test(t)) return pick(['Oczywiście, że tak! Cała okolica to wie.','Nie, nie, nie. Sprawdzałem!','Tak, tak, ale z umiarem.','Ja bym powiedział, że raczej tak. Kolana mi to podpowiadają.']);
-    if(/^(dlaczego|czemu|po co)\b/.test(t)) return pick(['Bo tak już jest od zawsze, sąsiedzie!','Bo ktoś kiedyś tak zdecydował i nikt tego nie odkręcił.','A bo ludzie tacy już są. Ja się nad tym nie zastanawiam, a żyję dobrze.']);
-    if(/^(kiedy|od kiedy|do kiedy)\b/.test(t)) return pick(['Kiedyś. Może jutro, może pojutrze – tak to jest z terminami.','Jak będzie trzeba, to będzie. Cierpliwości!']);
-    if(/^(gdzie|skad|dokad)\b/.test(t)) return pick(['Gdzieś tu niedaleko, trzeba się rozejrzeć. Okolica nie jest duża!','Prosto, a potem jak ci serce podpowie. Mapę masz w telefonie!']);
-    if(/^(kto|kogo|komu)\b/.test(t)) return pick(['Ktoś na pewno, ale nie pamiętam kto. Starość!','Wszyscy wiedzą, tylko nikt nie powie. Taka okolica!']);
-    if(/^(ile|jak duzo|jak wiele)\b/.test(t)) return pick(['Ile trzeba. Nie za dużo, nie za mało – złoty środek!','Sporo, sąsiedzie, sporo. Ale ja bym nie liczył.']);
-    if(/^(jak|w jaki sposob)\b/.test(t)) return pick(['Powoli, z głową i bez nerwów. Tak się robi wszystko!','Po staremu, jak człowiek się nauczy. Mnie dziadek pokazał, to ci pokażę!']);
-    if(/^(co|czym|czego|jaki|jaka|jakie|ktory|ktora)\b/.test(t) || q)
-      return pick(['Dobre pytanie! Ja bym powiedział, że wszystko zależy od okoliczności.','Hm, jak mnie życie nauczyło: lepiej się nie spieszyć z odpowiedzią. Ale odpowiem – tak!','Odpowiem tak: kto pyta, ten nie błądzi. A reszta jakoś się ułoży.','To jest sprawa bardziej skomplikowana, niż się wydaje. Ale generalnie – będzie dobrze!']);
-
-    // zwykłe zdanie, którego nie rozpoznano – i tak jakiś komentarz
-    return pick([
-      'Ciekawe, co mówisz. Za moich czasów też tak bywało!','A wiesz, że masz rację? Człowiek się uczy całe życie.','Hm, to dość trafne. Opowiedz mi coś więcej, bo lubię posłuchać!','Racja, racja. Ja to zawsze mówiłem – najważniejszy jest spokój.','Aha. A ja ci powiem, że wszystko się kiedyś poukłada.','Ho, ho! No to się porobiło. Ale damy radę!','Tak, tak. Młodzi to dziś mają ciekawe sprawy. Ja się tylko przysłuchuję!'
-    ]);
-  }
-  function henrykReply(text){
-    if(henrykBusy || !nbr.visible || !nbOutdoors() || nbrDist() > 7) return;
-    henrykBusy = true;
-    const ans = henrykAnswer(text);
-    setTimeout(() => {
-      henrykBusy = false;
-      if(!nbr.visible) return;
-      chatLine('Henryk', ans);
-      chatBubble(nbr, 3.2, ans);
     }, 700 + Math.min(ans.length, 80) * 12);
   }
   function chatRemote(R, d, nm){
@@ -9247,7 +9100,7 @@
       const cp = pcar.group.position, pfx = Math.sin(carHeading), pfz = Math.cos(carHeading);
       const dx = player.position.x - cp.x, dz = player.position.z - cp.z;
       if(Math.abs(dx) < 4 && Math.abs(dz) < 4){
-        const R = 0.35, hl = pcar.hl || 2.1, hw = 0.95;
+        const R = 0.35, hl = 2.1, hw = 0.95;
         const along = dx*pfx + dz*pfz, lat = dx*pfz - dz*pfx;                            // oś wzdłuż auta i oś poprzeczna (prawa strona = +lat)
         const qa = Math.max(-hl, Math.min(hl, along)), ql = Math.max(-hw, Math.min(hw, lat));
         const ea = along - qa, el = lat - ql, dd = Math.hypot(ea, el);

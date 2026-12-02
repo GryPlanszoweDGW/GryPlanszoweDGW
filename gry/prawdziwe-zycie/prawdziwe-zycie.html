@@ -8,10 +8,10 @@ if(!ok){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catc
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Real life</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;600;700&display=swap"><link rel="stylesheet" href="prawdziwe-zycie.css">
+<link rel="stylesheet" href="prawdziwe-zycie.css">
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sels=['#pauseScreen','#rlStart'];
+  var sel='#pauseScreen';
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -19,21 +19,10 @@ if(!ok){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catc
     return r.width>40&&r.height>40&&cs.display!=='none'&&cs.visibility!=='hidden';
   }
   function send(){
-    var l=false;try{l=sels.some(function(q){return shown(document.querySelector(q))})}catch(x){}
+    var l=false;try{l=shown(document.querySelector(sel))}catch(x){}
     try{window.parent.postMessage({type:'gmenu-lobby',lobby:l},'*')}catch(x){}
   }
   setInterval(send,250);send();
-})();
-</script>
-<script>/* ekran startowy: gra nie dostaje klawiszy (poza wpisywaniem kodu pokoju) */
-(function(){
-  function g(e){
-    if(!window.__rlGate)return;
-    var t=e.target;
-    if(t&&t.id==='rlCode'&&e.code!=='Escape')return;
-    e.stopImmediatePropagation();
-  }
-  ['keydown','keyup','keypress'].forEach(function(n){window.addEventListener(n,g,true)});
 })();
 </script>
 </head>
@@ -155,125 +144,7 @@ if(!ok){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catc
 <canvas id="mapCanvas" width="440" height="330" aria-label="Minimapa"></canvas>
 <div id="mapOverlay"><div id="mapCard"><h2>🗺️ Mapa miasta</h2><button id="mapClose">Zamknij (M / Esc)</button><canvas id="mapBigCanvas" width="880" height="660"></canvas><p>🟡 Ty · Szare budynki · Niebieskie obiekty usługowe · Ulice: Długa i Krótka · Kliknij mapę, aby przybliżyć to miejsce; kliknij ponownie, aby wrócić</p></div></div>
 <div id="stick"><div id="knob"></div></div>
-<div id="rlStart" role="dialog" aria-label="Prawdziwe życie – ekran startowy">
-  <div class="rl-bg" aria-hidden="true" id="rlBg"></div>
-  <button class="rl-back" id="rlBack" type="button">← Menu główne</button>
-  <div class="rl-wrap">
-    <div class="rl-logo" role="img" aria-label="Prawdziwe życie" id="rlLogo"></div>
-    <p class="rl-sub">Pracuj. Mieszkaj. Żyj po swojemu.</p>
-    <div class="rl-main" id="rlMain">
-      <button id="rlServers" type="button" class="rl-btn rl-gold"><span class="rl-ic">🖥️</span><span>Wybierz serwer</span></button>
-      <button id="rlJoinBtn" type="button" class="rl-btn rl-white"><span class="rl-ic">🚪</span><span>Dołącz do znajomego</span></button>
-    </div>
-    <div id="rlSrvArea" class="rl-pane"><h3>Wybierz serwer</h3><div id="rlSrvList"></div></div>
-    <div id="rlJoinArea" class="rl-pane"><label for="rlCode"><b>Kod pokoju od znajomego</b></label>
-      <div class="rl-join"><input id="rlCode" maxlength="4" placeholder="A8K2" autocomplete="off"><button id="rlJoin" type="button" class="rl-btn rl-green">Dołącz</button></div></div>
-    <div id="rlLobby" class="rl-lobby">
-      <span class="rl-badge" id="rlBadge">🌍 Prawdziwe życie · online</span>
-      <div class="rl-codewrap"><span id="rlCodeLbl">Kod pokoju</span><div class="rl-code" id="rlRoomCode"></div></div>
-      <div id="rlCount" class="rl-count"></div>
-      <div id="rlPlayers"></div>
-      <button id="rlEnter" type="button" class="rl-btn rl-gold"><span class="rl-ic">▶</span><span>Wejdź do gry</span></button>
-      <button id="rlCopy" type="button" class="rl-btn rl-ghost" style="margin-top:10px">📋 Kopiuj kod pokoju</button>
-      <button id="rlLeave" type="button" class="rl-btn rl-white" style="margin-top:10px"><span class="rl-ic">🚪</span><span>Opuść pokój</span></button>
-    </div>
-    <div id="rlErr" class="rl-err" role="alert"></div>
-    <button id="rlLocal" type="button" class="rl-local">🎲 Gra lokalnie na jednym urządzeniu</button>
-  </div>
-</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="prawdziwe-zycie.js"></script>
-<script>
-/* ===== ekran startowy / lobby (styl Monopoly) ===== */
-(function(){
-  var $=function(i){return document.getElementById(i)},st=$('rlStart');if(!st)return;
-  var inFrame=false;try{inFrame=window.parent!==window}catch(e){inFrame=true}
-  /* logo + pływające emotki */
-  var logo=$('rlLogo'),i=0;
-  ['PRAWDZIWE','ŻYCIE'].forEach(function(w){var ln=document.createElement('div');ln.className='rl-line';w.split('').forEach(function(c){var b=document.createElement('b');b.style.setProperty('--i',i++);b.textContent=c;ln.appendChild(b)});logo.appendChild(ln)});
-  var bg=$('rlBg');
-  ['🏠','🚗','🍕','💰','🛵','🎮','🌳','📱','🏙️','🍔','⚡','🧼'].forEach(function(e,k){var s=document.createElement('span');s.textContent=e;s.style.left=((k*8.7+3)%96)+'%';s.style.animationDuration=(14+(k*5)%11)+'s';s.style.animationDelay='-'+((k*3.3)%14)+'s';bg.appendChild(s)});
-  /* gra czeka za ekranem startowym (pauza) */
-  window.__rlGate=true;
-  var pb=$('pauseBtn');if(pb)pb.click();
-  function hide(){
-    if(!window.__rlGate)return;
-    window.__rlGate=false;st.classList.add('out');
-    setTimeout(function(){st.style.display='none'},500);
-    var r=$('resumeBtn');if(r)r.click();
-  }
-  $('rlLocal').onclick=hide;
-  $('rlEnter').onclick=hide;
-  /* jedyny przycisk „Menu główne” w lobby (jak w Monopoly) – klik w pasek strony głównej, w której siedzi ta ramka */
-  $('rlBack').onclick=function(){
-    try{
-      var a=window.frameElement;while(a&&!a.querySelector('.gmenu'))a=a.parentElement;
-      var g=(a&&a.querySelector('.gmenu'))||parent.document.querySelector('.gmenu');if(g){g.click();return}
-    }catch(e){}
-    try{parent.postMessage({type:'gmenu-back'},'*')}catch(e){}
-  };
-  /* pokoje: korzystamy z istniejącego mechanizmu multiplayera (ukryte przyciski panelu) */
-  var ja=$('rlJoinArea'),code=$('rlCode');
-  if(!inFrame){['rlServers','rlJoinBtn','rlJoin'].forEach(function(k){$(k).disabled=true});$('rlErr').textContent='Pokoje online działają po wgraniu gry na hosting z Firebase.'}
-  var sa=$('rlSrvArea'),sl=$('rlSrvList'),err=$('rlErr');
-  function srvRebuild(){
-    var rows=[].slice.call($('mpServers').querySelectorAll('.srv')),f=document.createDocumentFragment();
-    rows.forEach(function(r){
-      var j=r.querySelector('[data-srv]'),x=r.querySelector('[data-reset-srv]'),sm=r.querySelector('small'),sp=r.querySelector('span');
-      if(!j)return;
-      var code=j.getAttribute('data-srv'),row=document.createElement('div');row.className='rl-srv';
-      var nm=document.createElement('span');nm.textContent=(sp?sp.textContent.replace(sm?sm.textContent:'','').trim():code);
-      var ct=document.createElement('small');ct.textContent=sm?sm.textContent:'';
-      var bj=document.createElement('button');bj.type='button';bj.className='rl-sbtn';bj.textContent='➡ Dołącz';
-      bj.onclick=function(){err.textContent='';var b=$('mpServers').querySelector('[data-srv="'+code+'"]');if(b)b.click()};
-      row.appendChild(nm);row.appendChild(ct);row.appendChild(bj);
-      if(x){var bx=document.createElement('button');bx.type='button';bx.className='rl-sbtn rl-sdel';bx.textContent='🗑';bx.title='Usuń postęp na tym serwerze';
-        bx.onclick=function(){var b=$('mpServers').querySelector('[data-reset-srv="'+code+'"]');if(b)b.click()};row.appendChild(bx)}
-      f.appendChild(row);
-    });
-    sl.textContent='';sl.appendChild(f);
-  }
-  new MutationObserver(srvRebuild).observe($('mpServers'),{subtree:true,childList:true});
-  $('rlServers').onclick=function(){
-    var o=sa.style.display==='block';ja.style.display='none';sa.style.display=o?'none':'block';err.textContent='';
-    if(!o){var pn=$('mpPanel');if(pn.style.display!=='block'){$('mpBtn').click();$('mpBtn').click()}srvRebuild()}
-  };
-  $('rlJoinBtn').onclick=function(){var o=ja.style.display==='block';sa.style.display='none';ja.style.display=o?'none':'block';err.textContent='';if(!o)setTimeout(function(){code.focus()},60)};
-  function join(){var c=code.value.trim().toUpperCase();if(c.length!==4){$('rlErr').textContent='Kod pokoju ma 4 znaki.';return}$('mpCode').value=c;$('mpJoin').click()}
-  $('rlJoin').onclick=join;
-  code.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter')join()});
-  code.addEventListener('keyup',function(e){e.stopPropagation()});
-  code.addEventListener('keypress',function(e){e.stopPropagation()});
-  $('rlLeave').onclick=function(){$('mpLeave').click()};
-  $('rlCopy').onclick=function(){var c=$('mpRoomCode').textContent;if(!c)return;(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(function(){$('rlErr').textContent='Kod pokoju skopiowany.'}).catch(function(){$('rlErr').textContent='Kod pokoju: '+c})};
-  /* synchronizacja z panelem multiplayera */
-  function sync(){
-    var on=$('mpOn').style.display==='block'&&$('mpRoomCode').textContent;
-    st.classList.toggle('inlobby',!!on);
-    if(on){
-      var rc=$('mpRoomCode').textContent,isSrv=/^SRV\d$/.test(rc);
-      $('rlRoomCode').textContent=rc;$('rlCodeLbl').textContent=isSrv?'Serwer':'Kod pokoju';
-      $('rlBadge').textContent=isSrv?'🖥️ Serwer stały':'🌍 Prawdziwe życie · pokój online';
-      $('rlCopy').style.display=isSrv?'none':'';
-      var rows=[].slice.call($('mpList').children),h=document.createDocumentFragment();
-      rows.forEach(function(r,k){
-        var d=document.createElement('div'),dot=document.createElement('i'),ic=r.querySelector('i');
-        dot.style.background=ic&&/^#[0-9a-f]{6}$/i.test(ic.style.backgroundColor?rgbHex(ic.style.backgroundColor):'')?rgbHex(ic.style.backgroundColor):'#888';
-        var sp=document.createElement('span');sp.textContent=(k+1)+'. '+r.textContent;
-        d.appendChild(dot);d.appendChild(sp);h.appendChild(d);
-      });
-      var pl=$('rlPlayers');pl.textContent='';pl.appendChild(h);
-      $('rlCount').textContent='Gracze: '+rows.length+'/8 · możesz wejść do gry od razu, inni dołączą w trakcie.';sa.style.display='none';
-      $('rlErr').textContent='';
-    }else{
-      var m=$('mpMsg').textContent;if(m)$('rlErr').textContent=m;
-    }
-  }
-  function rgbHex(c){var m=String(c).match(/\d+/g);if(!m||m.length<3)return '';return '#'+m.slice(0,3).map(function(n){return ('0'+(+n).toString(16)).slice(-2)}).join('')}
-  new MutationObserver(sync).observe($('mpPanel'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style']});
-  sync();
-})();
-</script>
-
 </body>
 </html>
