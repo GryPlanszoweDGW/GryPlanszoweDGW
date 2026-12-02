@@ -250,8 +250,7 @@ function accAvatarHTML(src,color,size,name){
     +'#achievements .ach-progress{height:7px;margin-top:8px;border-radius:99px;background:#ffffff1c;overflow:hidden}'
     +'#achievements .ach-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ach-edge),#fff);box-shadow:0 0 8px var(--ach-glow)}'
     +'#achievements .ach-item.locked .ach-statue{filter:grayscale(.72) brightness(.65) drop-shadow(0 5px 4px #0008)}'
-    +'@media(max-width:1024px){#accbar .acc-actions{position:relative;z-index:1;margin-top:var(--ach-drop,110px)}}'
-    +'@media(max-width:520px){#accbar .acc-actions{margin-top:var(--ach-drop,96px)}}'
+    +'#achDock{display:flex;justify-content:center;flex:none;margin:0}#achDock .ach-launch{width:64px;height:64px}'
     +'@media(max-width:520px){#accbar .ach-launch{width:62px;height:62px}#achievements.frprofile-overlay{padding:8px}#achievements .frprofile-card{width:100%;max-height:94dvh;border-radius:19px!important}#achievements .ach-grid{grid-template-columns:1fr}#achievements .ach-statue{width:78px;height:122px}}'
     +'#frprofile .frprofile-tabs{display:flex;gap:8px;padding:12px 16px 0;background:#150a30;border-bottom:1px solid #ffffff20}'
     +'#frprofile .frprofile-tab{border:1px solid #ffffff25;border-bottom:0;border-radius:12px 12px 0 0;padding:10px 15px;background:#ffffff0b;color:#e8ddff;font:inherit;font-weight:800;font-size:13px;cursor:pointer;transition:background .16s,color .16s}'
@@ -340,6 +339,26 @@ function accAvatarBlock(){
   const nm=ACC.nick||(ACC.user&&(ACC.user.displayName||ACC.user.email))||'',col=/^#[0-9a-f]{6}$/i.test(ACC.col||'')?ACC.col:'#2a9df4';
   return `<div class="frprofile-avatar" style="--player-color:${col}">${accAvatarHTML(ACC.avatar,col,90,nm)}</div><div class="accavbtns"><input id="accavfile" type="file" accept="image/*" hidden onchange="accAvatarPick(this)"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="document.getElementById('accavfile').click()">${ACC.avatar?'Zmień zdjęcie':'Dodaj zdjęcie'}</button>${ACC.avatar?`<button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accAvatarRemove()">Usuń</button>`:''}</div>`;
 }
+/* Telefon/tablet (<=1024px): przycisk osiągnięć stoi na stałe pod panelem zakładek (zwykły element w układzie, bez przesuwania). */
+function accAchDockRemove(){const d=document.getElementById('achDock');if(d)d.remove()}
+function accAchPlace(){
+  const btn=document.getElementById('achLaunch');if(!btn)return;
+  let dock=document.getElementById('achDock');
+  if(window.innerWidth>1024){
+    if(dock){const home=document.querySelector('#accbar .acc-actions');if(home)home.appendChild(btn);dock.remove()}
+    return;
+  }
+  const g=document.getElementById('hubsecg');
+  const cands=[g&&g.parentElement,document.getElementById('hubsubg'),document.getElementById('hubsubs'),document.getElementById('hubsubx')].filter(Boolean);
+  if(!cands.length)return;
+  let anchor=cands[0];
+  cands.forEach(c=>{if(anchor.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING)anchor=c});
+  if(!dock){dock=document.createElement('div');dock.id='achDock'}
+  if(dock.parentNode!==anchor.parentNode||dock.previousElementSibling!==anchor)anchor.parentNode.insertBefore(dock,anchor.nextSibling);
+  if(btn.parentNode!==dock)dock.appendChild(btn);
+}
+window.addEventListener('resize',accAchPlace);
+window.addEventListener('orientationchange',()=>setTimeout(accAchPlace,150));
 function accBar(){
   const msgBtn=document.getElementById('msgAdminBtn');if(msgBtn)msgBtn.style.display=ACC.admin?'block':'none';
   if(typeof ideaRender==='function'){ideaRender();ideasInit()}
@@ -348,11 +367,13 @@ function accBar(){
   const t5=document.getElementById('hubtab5');if(t5){t5.style.display=ACC.user?'':'none';if(!ACC.user&&document.getElementById('frbox'))hubTab(1)}
   const el=document.getElementById('accbar');if(!el)return;
   if(!accNet()){el.innerHTML='<span class="lgnote">Gość (konta po wgraniu na hosting)</span>';return}
+  accAchDockRemove();
   el.classList.toggle('acc-in',!!ACC.user);
   el.innerHTML=ACC.user
     ?`<div class="acc-top">${accAvatarHTML(ACC.avatar,ACC.col,24,ACC.nick||ACC.user.displayName||ACC.user.email)}<span>Zalogowany: <b>${lgEsc(ACC.nick||ACC.user.displayName||ACC.user.email||'konto')}</b></span><button class="lgbtn" type="button" onclick="accOpen()">Konto</button></div><div class="acc-actions"><button class="ach-launch" id="achLaunch" type="button" aria-label="Osiągnięcia" title="Osiągnięcia"><img src="assets/achievements-icon.webp" alt="" aria-hidden="true" draggable="false"></button></div>`
     :`<span class="lgnote">Gość</span><button class="lgbtn go" onclick="accOpen('login')">Zaloguj się</button><button class="lgbtn" onclick="accOpen('register')">Utwórz konto</button>`;
   const achBtn=document.getElementById('achLaunch');if(achBtn)achBtn.addEventListener('click',achOpen);
+  accAchPlace();
 }
 /* ===== OSIĄGNIĘCIA: kolekcja statuetek za rozegrane partie ===== */
 const ACH_LEVELS=[
