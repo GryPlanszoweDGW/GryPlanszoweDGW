@@ -160,7 +160,6 @@ async function exchange(times){
   times=Math.max(1,int(times)||1);
   if(busy||!uid||!W)return false;
   if(W.donuts<RATE*times){toast('Potrzebujesz '+fmt(RATE*times)+' '+icon('d',22)+' (masz '+fmt(W.donuts)+')');return false}
-  if(!confirm('Wymienić '+fmt(RATE*times)+' pączków na '+fmt(times)+' '+(times===1?'monetę':'monet')+' DGW?'))return false;
   busy=true;
   const ok=await mutate(w=>w.donuts>=RATE*times?Object.assign({},w,{donuts:w.donuts-RATE*times,dgw:w.dgw+times}):null);
   busy=false;
