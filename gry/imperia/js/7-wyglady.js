@@ -844,3 +844,73 @@ window.gfxCastle = function(g, x, y, col, lv, sel){
   });
   (document.body ? Promise.resolve() : new Promise(function(r){ document.addEventListener('DOMContentLoaded', r); })).then(function(){ document.body.appendChild(b); });
 })();
+
+/* ==========================================================
+   STYL „NOWY” (Imperia Nova) – podstawki pod budynkami
+   Okrągły kamienny cokół z pierścieniem w kolorze nacji i miękkim cieniem – budynki lepiej odcinają się od terenu,
+   a własność jest czytelna na pierwszy rzut oka. Włączane przełącznikiem „Styl grafiki” w panelu „✨ Efekty”.
+   Owija końcowe wersje gfxHouse / gfxTower / gfxCastle (po wszystkich wyglądach nacji).
+   ========================================================== */
+(function(){
+'use strict';
+var h0 = window.gfxHouse, t0 = window.gfxTower, c0 = window.gfxCastle;
+/* ---- styl PROSTY: geometryczne budynki, dach / flaga w kolorze nacji ---- */
+function fl(){ return typeof flatOn === 'function' && flatOn(); }
+function fRect(g, x, y, w, h, c){ g.fillStyle = c; g.fillRect(x, y, w, h); }
+function fTri(g, a, b, c2, col){ g.fillStyle = col; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c2[0], c2[1]); g.closePath(); g.fill(); g.lineWidth = .8; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke(); }
+function fShadow(g, rx){ g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(1, 9, rx, 3, 0, 0, 7); g.fill(); }
+function fHouse(g, col, up){
+  fShadow(g, 12);
+  fRect(g, -8, -1, 16, 9, '#efe6cf'); g.lineWidth = .8; g.strokeStyle = 'rgba(0,0,0,.3)'; g.strokeRect(-8, -1, 16, 9);
+  fTri(g, [-10.5, -1], [0, -11.5], [10.5, -1], col);
+  fRect(g, -2, 3, 4, 5, '#6b4a30');
+  if (up){ g.fillStyle = '#f0c85a'; g.beginPath(); g.arc(0, -14, 2, 0, 7); g.fill(); }
+}
+function fTower(g, col){
+  fShadow(g, 9);
+  fRect(g, -5.5, -8, 11, 16, '#c9c4b6'); g.lineWidth = .8; g.strokeStyle = 'rgba(0,0,0,.3)'; g.strokeRect(-5.5, -8, 11, 16);
+  for (var i = 0; i < 3; i++) fRect(g, -5.5 + i * 4.2, -11, 2.6, 3.4, '#c9c4b6');
+  fRect(g, -5.5, -3, 11, 3.2, col);
+  fRect(g, -1.6, 3, 3.2, 5, '#4a3a2a');
+}
+function fCastle(g, col, lv){
+  fShadow(g, 21);
+  fRect(g, -16, -2, 32, 11, '#cfc9b9'); g.lineWidth = .8; g.strokeStyle = 'rgba(0,0,0,.3)'; g.strokeRect(-16, -2, 32, 11);
+  [-1, 1].forEach(function(s){ var x0 = s < 0 ? -19 : 11; fRect(g, x0, -10, 8, 19, '#bfb9a8'); g.strokeRect(x0, -10, 8, 19); fTri(g, [x0 - 1.4, -10], [x0 + 4, -19], [x0 + 9.4, -10], col); });
+  fRect(g, -6.5, -15, 13, 24, '#dcd6c6'); g.strokeRect(-6.5, -15, 13, 24);
+  fTri(g, [-8, -15], [0, -26], [8, -15], col);
+  if (lv >= 2) fRect(g, -6.5, -9, 13, 2, '#f0c85a');
+  if (lv >= 3){ fRect(g, -.5, -33, 1, 8, '#3d3226'); fRect(g, .5, -33, 6, 3.6, col); }
+  g.fillStyle = '#4a3a2a'; g.beginPath(); g.moveTo(-3.4, 9); g.lineTo(-3.4, 4.6); g.arc(0, 4.6, 3.4, Math.PI, 0); g.lineTo(3.4, 9); g.closePath(); g.fill();
+}
+function plate(g, px, py, rx, ry, col, lv){
+  g.save(); g.translate(px, py);
+  g.fillStyle = 'rgba(8,14,26,.30)'; g.beginPath(); g.ellipse(2, 2.8, rx + 1.4, ry + 1.2, 0, 0, 7); g.fill();
+  g.fillStyle = '#7d7358'; g.beginPath(); g.ellipse(0, 1.9, rx, ry, 0, 0, 7); g.fill();
+  var gr = g.createLinearGradient(-rx, -ry, rx, ry); gr.addColorStop(0, '#f3ecd4'); gr.addColorStop(1, '#bcae86');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fill();
+  g.lineWidth = lv > 1 ? 2.1 : 1.6; g.strokeStyle = col; g.beginPath(); g.ellipse(0, 0, rx - 2.3, ry - 1.1, 0, 0, 7); g.stroke();
+  if (lv > 2){ g.lineWidth = .9; g.strokeStyle = '#f0c85a'; g.beginPath(); g.ellipse(0, 0, rx - .9, ry - .4, 0, 0, 7); g.stroke(); }
+  g.lineWidth = .8; g.strokeStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(0, -.2, rx - .6, ry - .3, 0, Math.PI * 1.08, Math.PI * 1.7); g.stroke();
+  g.restore();
+}
+if (typeof h0 === 'function') window.gfxHouse = function(g, x, y, col, up){
+  if (fl()){ g.save(); g.translate(x, y + 1); var s0 = up ? 1.14 : 1; g.scale(s0, s0); fHouse(g, col, up); g.restore(); return; }
+  if (typeof novaOn === 'function' && novaOn()){ g.save(); g.translate(x, y + 1); var s = up ? 1.14 : 1; g.scale(s, s); plate(g, 0, 8, 16.5, 5.6, col, up ? 2 : 1); g.restore(); }
+  return h0.apply(this, arguments);
+};
+if (typeof t0 === 'function') window.gfxTower = function(g, x, y, col){
+  if (fl()){ g.save(); g.translate(x, y + 1); fTower(g, col); g.restore(); return; }
+  if (typeof novaOn === 'function' && novaOn()){ g.save(); g.translate(x, y + 1); plate(g, 0, 9.2, 14.5, 4.8, col, 1); g.restore(); }
+  return t0.apply(this, arguments);
+};
+if (typeof c0 === 'function') window.gfxCastle = function(g, x, y, col, lv, sel){
+  if (fl()){ g.save(); g.translate(x, y + 2); g.scale(.86, .86); fCastle(g, col, lv || 1); if (sel){ g.strokeStyle = '#fff'; g.lineWidth = 2.6; gHexPath(g, (R - 1) / .86); g.stroke(); } g.restore(); return; }
+  if (typeof novaOn === 'function' && novaOn()){ g.save(); g.translate(x, y + 2); g.scale(.86, .86); plate(g, 0, 10, 24.5, 7, col, lv || 1); g.restore(); }
+  return c0.apply(this, arguments);
+};
+var st = document.createElement('style');
+st.textContent = 'html.ist-nova #ifsBtn{color:#fff3d4;background:linear-gradient(180deg,rgba(46,64,96,.92),rgba(20,30,50,.94));border:1px solid rgba(240,205,130,.7);border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)}' +
+  'html.ist-nova #ifsBtn:hover{background:linear-gradient(180deg,rgba(62,84,122,.96),rgba(26,38,62,.97))}';
+document.head.appendChild(st);
+})();

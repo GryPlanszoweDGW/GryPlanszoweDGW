@@ -796,17 +796,27 @@ window.genPeaks = function(t, w, h){
 var PAD = 0.75;                            /* ile promienia szczyt może wystawać ponad górną krawędź pola */
 window.gfxPeakBase = function(g, v, se){
   var i;
+  if (flatOn()){ g.save(); gHexPath(g, R + .6); g.clip(); g.fillStyle = gPal(4, se)[0]; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6); g.fillStyle = 'rgba(16,22,38,.3)'; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6); g.restore(); return; }
   gfxTerrain(g, 4, v, se);
-  g.save(); gHexPath(g, R + .6); g.clip(); g.fillStyle = 'rgba(16,22,38,.42)'; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6); g.restore();
+  g.save(); gHexPath(g, R + .6); g.clip(); g.fillStyle = flatOn() ? 'rgba(16,22,38,.3)' : atlasOn() ? 'rgba(58,40,22,.4)' : 'rgba(16,22,38,.42)'; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6); g.restore();
+  if (flatOn()) return;
   gEll(g, 0, R * .56, W * .38, R * .18, 'rgba(0,0,0,.4)');
   /* ciemna obwódka – pole „zamknięte” */
-  g.strokeStyle = 'rgba(8,12,22,.6)'; g.lineWidth = 1.6; g.beginPath();
+  g.strokeStyle = atlasOn() ? 'rgba(46,30,16,.7)' : 'rgba(8,12,22,.6)'; g.lineWidth = 1.6; g.beginPath();
   for (i = 0; i < 6; i++){ var a = Math.PI / 180 * (60 * i - 30), px = (R - .8) * Math.cos(a), py = (R - .8) * Math.sin(a); i ? g.lineTo(px, py) : g.moveTo(px, py); }
   g.closePath(); g.stroke();
 };
 
 window.gfxPeakTop = function(g, v, se){
-  var rn = gRng(8888 + v * 61 + se * 7), snowy = se === 3, i;
+  if (atlasOn()){ gAtlasPeaks(g, v, se); return; }   /* styl Atlas: odręczne szczyty z kreskowaniem */
+  if (flatOn()){   /* styl Prosty: trzy płaskie trójkąty z białymi czapami */
+    [[-W * .22, R * .48, R * 1.05, W * .21, '#8e959b'], [W * .22, R * .52, R * 1.18, W * .22, '#7b838a'], [0, R * .58, R * 2.05, W * .34, '#a3aaaf']].forEach(function(p){
+      g.fillStyle = p.length > 4 ? p[4] : '#999'; g.beginPath(); g.moveTo(p[0] - p[3], p[1]); g.lineTo(p[0], p[1] - p[2]); g.lineTo(p[0] + p[3], p[1]); g.closePath(); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(p[0], p[1] - p[2]); g.lineTo(p[0] + p[3] * .36, p[1] - p[2] * .64); g.lineTo(p[0] - p[3] * .36, p[1] - p[2] * .64); g.closePath(); g.fill();
+    });
+    return;
+  }
+  var rn = gRng(8888 + v * 61 + se * 7), snowy = se === 3, i, nv = novaOn();
   var peaks = [
     {x: -W * .22, b: R * .48, h: R * 1.05, w: W * .21},
     {x:  W * .22, b: R * .52, h: R * 1.18, w: W * .22},
@@ -816,9 +826,9 @@ window.gfxPeakTop = function(g, v, se){
     var ax = p.x + (rn() - .5) * W * .08, ay = p.b - p.h, lx = p.x - p.w, rx = p.x + p.w;
     var mx = p.x + (rn() - .5) * p.w * .35;
     /* jasna ściana (lewa) i ciemna (prawa) */
-    g.fillStyle = gLin(g, lx, ay, mx, p.b, snowy ? '#cfd9de' : '#a9b4bb', '#69767f');
+    g.fillStyle = gLin(g, lx, ay, mx, p.b, snowy ? '#d8e2e7' : (nv ? '#bcc6cc' : '#a9b4bb'), nv ? '#7a8892' : '#69767f');
     g.beginPath(); g.moveTo(lx, p.b); g.lineTo(lx + p.w * .35, p.b - p.h * .38); g.lineTo(ax, ay); g.lineTo(mx, p.b); g.closePath(); g.fill();
-    g.fillStyle = gLin(g, ax, ay, rx, p.b, '#5d6a73', '#2f3a43');
+    g.fillStyle = gLin(g, ax, ay, rx, p.b, nv ? '#56636e' : '#5d6a73', nv ? '#283440' : '#2f3a43');
     g.beginPath(); g.moveTo(mx, p.b); g.lineTo(ax, ay); g.lineTo(rx - p.w * .3, p.b - p.h * .42); g.lineTo(rx, p.b); g.closePath(); g.fill();
     /* skalne żebra */
     g.strokeStyle = 'rgba(15,22,30,.35)'; g.lineWidth = 1; g.beginPath();
@@ -829,7 +839,8 @@ window.gfxPeakTop = function(g, v, se){
     g.fillStyle = '#f6f9fb';
     g.beginPath(); g.moveTo(ax, ay); g.lineTo(zl, sy); g.lineTo(zl + (ax - zl) * .35, sy - p.h * .08); g.lineTo(ax - p.w * .06, sy + p.h * .05);
     g.lineTo(ax + p.w * .12, sy - p.h * .05); g.lineTo(ax + p.w * .26, sy + p.h * .04); g.lineTo(zr, sy); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(120,150,175,.45)';
+    g.fillStyle = nv ? 'rgba(105,145,185,.5)' : 'rgba(120,150,175,.45)';
+    if (nv){ g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = .9; g.beginPath(); g.moveTo(lx + p.w * .35, p.b - p.h * .38); g.lineTo(ax, ay); g.stroke(); }
     g.beginPath(); g.moveTo(ax, ay); g.lineTo(zr, sy); g.lineTo(ax + p.w * .26, sy + p.h * .04); g.lineTo(ax + p.w * .12, sy - p.h * .05); g.closePath(); g.fill();
   });
 };
@@ -843,7 +854,7 @@ var PK = {pr: 0, base: {}, top: {}};
 function peakSprite(kind, q, r, pr){
   var se = (typeof wxSeasonIdx === 'function') ? wxSeasonIdx(S.round) : 1, v = Math.floor(seeded(q, r) * 8) % 8, prk = Math.round(pr * 40);
   if (PK.pr !== prk){ PK.base = {}; PK.top = {}; PK.pr = prk; }
-  var bag = PK[kind], key = v + '|' + se, sp = bag[key], SW = W + 4, up = Math.ceil(R * PAD) + 2, SH = 2 * R + 4 + up;
+  var bag = PK[kind], key = v + '|' + se + '|' + gStyleKey(), sp = bag[key], SW = W + 4, up = Math.ceil(R * PAD) + 2, SH = 2 * R + 4 + up;
   if (!sp){
     var cw = Math.ceil(SW * pr), ch = Math.ceil(SH * pr);
     sp = document.createElement('canvas'); sp.width = cw; sp.height = ch;

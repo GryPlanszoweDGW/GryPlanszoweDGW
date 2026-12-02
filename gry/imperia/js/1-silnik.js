@@ -739,6 +739,23 @@ function hex(x,y,r){cx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/180*(60*
 var BRD_JAG=3.6,BRD_SEG=6,BRD_VTX=3.4,BRD_OFF=1.2;
 /* wybór w panelu „✨ Efekty”: granice naturalne (domyślnie) albo proste, po krawędziach pól */
 function brdNat(){return!(window.IFX&&window.IFX.opt&&window.IFX.opt.natb===false)}
+/* STYL GRAFIKI: „Nowy” (Imperia Nova, domyślny) albo „Klasyczny” – przełącznik w panelu „✨ Efekty” (opcja IFX.opt.nova) */
+function flatOn(){return!!(window.IFX&&window.IFX.opt&&window.IFX.opt.flat===true)}   /* styl „Prosty” (płaskie kolory, proste ikony) */
+function novaOn(){return!flatOn()&&!(window.IFX&&window.IFX.opt&&window.IFX.opt.nova===false)}
+/* styl „Atlas” (ręcznie malowana mapa na pergaminie): pola/góry/mgła mają własny wygląd, reszta jak „Nowy” */
+function atlasOn(){return!flatOn()&&!!(window.IFX&&window.IFX.opt&&window.IFX.opt.atlas===true)}
+function gStyleKey(){return flatOn()?'f':atlasOn()?'a':novaOn()?'n':'c'}
+/* Nova: podstawka pod jednostką (okrągły żeton z kolorem nacji) – rysowana na bieżącym cx w układzie jednostki */
+function novaToken(col,sel){const g=cx;g.save();
+  if(flatOn()){g.fillStyle='rgba(0,0,0,.16)';g.beginPath();g.ellipse(1,9,10,3.6,0,0,7);g.fill();g.fillStyle=col;g.beginPath();g.ellipse(0,8,9,3.4,0,0,7);g.fill();
+    g.lineWidth=sel?2:1;g.strokeStyle=sel?'#fff':'rgba(0,0,0,.4)';g.stroke();g.restore();return}
+  g.fillStyle='rgba(10,16,28,.34)';g.beginPath();g.ellipse(1.6,9.4,12.4,4.8,0,0,7);g.fill();
+  g.fillStyle='rgba(10,16,28,.5)';g.beginPath();g.ellipse(0,9.4,11.2,4.4,0,0,7);g.fill();
+  const gr=g.createLinearGradient(-9,4,9,12);gr.addColorStop(0,'#f6efd9');gr.addColorStop(1,'#b9ac86');
+  g.fillStyle=gr;g.beginPath();g.ellipse(0,8,11.2,4.4,0,0,7);g.fill();
+  g.lineWidth=1.7;g.strokeStyle=col;g.beginPath();g.ellipse(0,8,9.3,3.5,0,0,7);g.stroke();
+  g.lineWidth=.8;g.strokeStyle=sel?'#ffffff':'rgba(255,255,255,.45)';g.beginPath();g.ellipse(0,7.6,10.6,4,0,Math.PI*1.05,Math.PI*1.95);g.stroke();
+  g.restore()}
 function brdNb(r){return r&1?[[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]]:[[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]]}
 function brdHash(a,b,c){let h=(Math.imul(a|0,73856093)^Math.imul(b|0,19349663)^Math.imul(c|0,83492791)^Math.imul(S.w|0,2654435761))>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;h=Math.imul(h,3266489917)>>>0;h^=h>>>16;return(h>>>0)/4294967296}
 function brdLand(q,r){return q>=0&&r>=0&&q<S.w&&r<S.h&&+S.t[r*S.w+q]>=2}
@@ -791,11 +808,22 @@ function brdTile(q,r,x,y,ow,fillP,lineP){
   FP.closePath()}
 /* rysuje kolory państw i ich granice (linia jest przycięta do własnego terytorium, więc sąsiedzi stykają się dokładnie na wspólnej, poszarpanej linii) */
 function brdDraw(cx,fillP,lineP){
+  const nv=novaOn(),fl=flatOn();
   for(const o in fillP){const col=N[S.pl[o-1].ni].c;
-    cx.globalAlpha=.28;cx.fillStyle=col;cx.fill(fillP[o]);cx.globalAlpha=1;
+    cx.globalAlpha=fl?.3:nv?.2:.28;cx.fillStyle=col;cx.fill(fillP[o]);cx.globalAlpha=1;
     cx.save();cx.clip(fillP[o]);cx.lineJoin='round';cx.lineCap='round';
-    cx.lineWidth=7;cx.strokeStyle=col;cx.stroke(lineP[o]);
-    cx.lineWidth=1.3;cx.strokeStyle='rgba(0,0,0,.4)';cx.stroke(lineP[o]);
+    if(fl){cx.lineWidth=5;cx.strokeStyle=col;cx.stroke(lineP[o])}
+    else if(nv){
+      /* Nova: wewnętrzna poświata państwa + wyraźna linia graniczna z jasnym rdzeniem */
+      cx.globalAlpha=.22;cx.lineWidth=17;cx.strokeStyle=col;cx.stroke(lineP[o]);
+      cx.globalAlpha=.45;cx.lineWidth=9;cx.stroke(lineP[o]);
+      cx.globalAlpha=1;cx.lineWidth=4.2;cx.stroke(lineP[o]);
+      cx.lineWidth=1.1;cx.strokeStyle='rgba(255,255,255,.55)';cx.stroke(lineP[o]);
+      cx.lineWidth=.8;cx.strokeStyle='rgba(8,14,26,.45)';cx.stroke(lineP[o])
+    }else{
+      cx.lineWidth=7;cx.strokeStyle=col;cx.stroke(lineP[o]);
+      cx.lineWidth=1.3;cx.strokeStyle='rgba(0,0,0,.4)';cx.stroke(lineP[o])
+    }
     cx.restore()}}
 
 function seeded(x,y){const v=Math.sin(x*127.1+y*311.7+S.w*17)*43758.5453;return v-Math.floor(v)}
@@ -1036,7 +1064,7 @@ function draw(V){
      Wcześniej była rysowana od zera przy KAŻDEJ klatce animacji ruchu / efektów = główne źródło lagów na dużych mapach. */
   {
     let se_=1;try{se_=typeof wxSeasonIdx==='function'?wxSeasonIdx(S.round):1}catch(e){}
-    const BL=window.__baseLayer||(window.__baseLayer={}),sg={pr:pixelRatio,bw:boardW,bh:boardH,own:S.own||'',seen:spec?'*':S.pl[mi].seen,se:se_,t:S.t,mi,bl:!!(window.IFX&&window.IFX.opt&&window.IFX.opt.blend===false),rd:S.round,spec:!!spec,n:S.pl.length,nb:brdNat()};
+    const BL=window.__baseLayer||(window.__baseLayer={}),sg={pr:pixelRatio,bw:boardW,bh:boardH,own:S.own||'',seen:spec?'*':S.pl[mi].seen,se:se_,t:S.t,mi,bl:!!(window.IFX&&window.IFX.opt&&window.IFX.opt.blend===false),rd:S.round,spec:!!spec,n:S.pl.length,nb:brdNat(),nv:novaOn(),fl:flatOn(),at:atlasOn()};
     const big=cv.width*cv.height>13e6;   /* gigantyczny canvas: bez warstwy cache (oszczędza ~100+ MB pamięci) */
     let hit=!big&&!!(BL.c&&BL.c.width===cv.width&&BL.c.height===cv.height&&BL.V&&BL.V.length===V.length&&BL.sg);
     if(hit){for(const k in sg)if(BL.sg[k]!==sg[k]){hit=false;break}}
@@ -1064,7 +1092,7 @@ function draw(V){
   }
   if(nat)brdDraw(cx,ownP,brdP);
   else for(const o in ownP){cx.globalAlpha=.28;cx.fillStyle=N[S.pl[o-1].ni].c;cx.fill(ownP[o]);cx.globalAlpha=1}
-  cx.fillStyle='rgba(0,0,0,.55)';cx.fill(dimP);
+  cx.fillStyle=flatOn()?'rgba(20,26,36,.5)':atlasOn()?'rgba(36,24,10,.5)':novaOn()?'rgba(7,14,30,.52)':'rgba(0,0,0,.55)';cx.fill(dimP);
   /* granice proste – po krawędziach pól */
   if(!nat&&S.own){const DR=r=>r&1?[[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]]:[[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]];
    cx.lineWidth=3.5;cx.lineCap='round';
@@ -1092,7 +1120,13 @@ function draw(V){
   (S.hs||[]).forEach(i=>{if(!V[i])return;const[x,y]=C(i%S.w,Math.floor(i/S.w)),ow=+S.own[i];gfxHouse(cx,x,y,ow?N[S.pl[ow-1].ni].c:'#9b9b9b',(S.hup||[]).includes(i))});
   (S.tw||[]).forEach(i=>{if(!V[i])return;const[x,y]=C(i%S.w,Math.floor(i/S.w)),ow=+S.own[i];gfxTower(cx,x,y,ow?N[S.pl[ow-1].ni].c:'#888')});
   S.cities.forEach((c,ci)=>{if(!V[c.r*S.w+c.q])return;const[x,y]=C(c.q,c.r),col=N[S.pl[c.o].ni].c;gfxCastle(cx,x,y,col,c.lv||1,sel&&sel.k=='c'&&sel.i==ci);
-    if(c.nm){const lv=c.lv||1,t=c.nm+(lv>1?' '+'★'.repeat(lv-1):'');cx.save();cx.translate(x,y);cx.font='bold 9px system-ui';cx.textAlign='center';cx.lineWidth=2.6;cx.strokeStyle='rgba(8,15,24,.92)';cx.fillStyle='#f6e9c6';cx.strokeText(t,0,19);cx.fillText(t,0,19);cx.restore()}});
+    if(c.nm){const lv=c.lv||1,t=c.nm+(lv>1?' '+'★'.repeat(lv-1):'');cx.save();cx.translate(x,y);cx.font='bold 9px system-ui';cx.textAlign='center';
+      if(novaOn()){const tw=cx.measureText(t).width+12,bx=-tw/2,by=13,bh=12,rr=6;
+        cx.beginPath();cx.moveTo(bx+rr,by);cx.lineTo(bx+tw-rr,by);cx.arcTo(bx+tw,by,bx+tw,by+rr,rr);cx.lineTo(bx+tw,by+bh-rr);cx.arcTo(bx+tw,by+bh,bx+tw-rr,by+bh,rr);cx.lineTo(bx+rr,by+bh);cx.arcTo(bx,by+bh,bx,by+bh-rr,rr);cx.lineTo(bx,by+rr);cx.arcTo(bx,by,bx+rr,by,rr);cx.closePath();
+        const pg=cx.createLinearGradient(0,by,0,by+bh);pg.addColorStop(0,'rgba(24,36,58,.88)');pg.addColorStop(1,'rgba(10,18,32,.92)');
+        cx.fillStyle=pg;cx.fill();cx.lineWidth=1;cx.strokeStyle=col;cx.stroke();cx.fillStyle='#fbefcf';cx.fillText(t,0,19.5)}
+      else{cx.lineWidth=2.6;cx.strokeStyle='rgba(8,15,24,.92)';cx.fillStyle='#f6e9c6';cx.strokeText(t,0,19);cx.fillText(t,0,19)}
+      cx.restore()}});
   // Podczas bitwy mapa w tle nie pokazuje jednostek ani ich znaczników.
   if(typeof FZ!=='undefined'&&FZ&&FZ.battle)return;
   // Duża strzałka nad wojownikiem jasno pokazuje gotowość do ataku.
@@ -1129,6 +1163,7 @@ function draw(V){
     const m=items.length,sc=m>2?.62:m>1?.74:1,gap=m>2?9:12;
     items.forEach((it,j)=>{const[x0,y0]=unitPos(it.l[0]),x=x0+(j-(m-1)/2)*gap,y=y0,col=N[S.pl[it.o].ni].c,selI=it.l.some(u=>sel&&sel.k=='u'&&sel.id==u.id),mil=MIL(it.k);
       cx.save();cx.translate(x,y);cx.scale(sc,sc);cx.globalAlpha=it.o==mi&&it.l.every(u=>u.mp==0)?.62:1;
+      if((novaOn()||flatOn())&&it.k!=='S')novaToken(col,selI);
       const march=landMarchPose(it.l[0],performance.now());
       // Obwódka pozostaje na ziemi, a figurki unoszą się i kołyszą w rytmie kroków.
       if(march&&selI){cx.save();cx.strokeStyle='#fff';cx.lineWidth=1.8;cx.beginPath();cx.ellipse(0,4,13,8.5,0,0,7);cx.stroke();cx.restore();}
