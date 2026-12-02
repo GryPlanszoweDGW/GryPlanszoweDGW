@@ -250,7 +250,7 @@ function accAvatarHTML(src,color,size,name){
     +'#achievements .ach-progress{height:7px;margin-top:8px;border-radius:99px;background:#ffffff1c;overflow:hidden}'
     +'#achievements .ach-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ach-edge),#fff);box-shadow:0 0 8px var(--ach-glow)}'
     +'#achievements .ach-item.locked .ach-statue{filter:grayscale(.72) brightness(.65) drop-shadow(0 5px 4px #0008)}'
-    +'#achDock{display:flex;justify-content:flex-end;width:100%;flex:none;margin:0}#achDock .ach-launch{width:64px;height:64px}'
+    +'#achDock{position:relative;width:100%;height:0;flex:none;margin:0;padding:0;z-index:5}#achDock .ach-launch{position:absolute;top:6px;right:0;width:64px;height:64px}'
     +'@media(max-width:520px){#accbar .ach-launch{width:62px;height:62px}#achievements.frprofile-overlay{padding:8px}#achievements .frprofile-card{width:100%;max-height:94dvh;border-radius:19px!important}#achievements .ach-grid{grid-template-columns:1fr}#achievements .ach-statue{width:78px;height:122px}}'
     +'#frprofile .frprofile-tabs{display:flex;gap:8px;padding:12px 16px 0;background:#150a30;border-bottom:1px solid #ffffff20}'
     +'#frprofile .frprofile-tab{border:1px solid #ffffff25;border-bottom:0;border-radius:12px 12px 0 0;padding:10px 15px;background:#ffffff0b;color:#e8ddff;font:inherit;font-weight:800;font-size:13px;cursor:pointer;transition:background .16s,color .16s}'
