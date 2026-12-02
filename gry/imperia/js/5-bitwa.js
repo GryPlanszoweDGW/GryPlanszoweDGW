@@ -356,6 +356,7 @@ if (typeof _gfxCastle === 'function'){
 /* ---------------------------------------------------------- 2) MURY DO ZBURZENIA */
 var WALLK = {mur: 1, brama: 1, wieza: 1, palisada: 1};
 var WNAME = {mur: 'Mur', brama: 'Brama', wieza: 'Wieża muru', palisada: 'Palisada'};
+function cityOf(Bt){ return S.cities.find(function(c){ return c.q == Bt.q && c.r == Bt.r; }); }
 function cityLv(Bt){ var c = S.cities.find(function(c){ return c.q == Bt.q && c.r == Bt.r; }); return c ? (c.lv || 1) : 1; }
 var WALL_HP_MUL = 2;   /* mnożnik wytrzymałości murów: 1 = ok. 3–5 uderzeń wojownika na odcinek, 2 = ok. 7–10 */
 function wallHp(k, lv){ var b = Math.max(0, lv - 2), v = k === 'mur' ? 16 + 8 * b : k === 'wieza' ? 22 + 8 * b : k === 'brama' ? 10 + 6 * b : 7; return Math.round(v * DMG_SCALE * WALL_HP_MUL); }   /* DMG_SCALE – skala jak obrażenia jednostek */
@@ -367,10 +368,10 @@ function wallIds(Bt){ return Bt && Bt.walls ? Object.keys(Bt.walls).map(Number).
 function setupWalls(Bt, cells){
   if (!Bt || Bt.walls) return;
   Bt.walls = {};
-  var lv = cityLv(Bt);
+  var lv = cityLv(Bt), wb = (cityOf(Bt) || {}).wb || {};   /* wb – mury zburzone w poprzednich bitwach (czekają na odbudowę) */
   cells.forEach(function(c){
     if (c.a == 0 && c.b == 0) return;                         /* środek (cytadela / wieża / dwór) nie jest murem */
-    if (c.play && c.sub && c.sub.st && WALLK[c.sub.k]){ var m = wallHp(c.sub.k, lv); Bt.walls[c.i] = {h: m, m: m, k: c.sub.k}; }
+    if (c.play && c.sub && c.sub.st && WALLK[c.sub.k]){ var m = wallHp(c.sub.k, lv); Bt.walls[c.i] = {h: wb[c.i] ? 0 : m, m: m, k: c.sub.k}; }
   });
 }
 /* zburzone mury → gruz w kratce (i przebudowa tła) */
@@ -417,6 +418,53 @@ window.openBattleView = function(B){
     if (Bt){ if (!Bt.walls) setupWalls(Bt, FZ.cells); if (applyRubble(Bt)) rebuild(); fzHud(); }
   } catch (e) {}
   return r;
+};
+
+
+/* ---------------------------------------------------------- ODBUDOWA MURÓW
+   Mury zburzone w bitwie zostają zburzone: zapisujemy je w mieście (city.wb = {kratka: rodzaj}).
+   Kolejna bitwa zaczyna się z gruzami w tych miejscach, dopóki właściciel nie odbuduje murów za złoto. */
+var WALL_REBUILD = {mur: 3, brama: 5, wieza: 7, palisada: 2};   /* koszt odcinka (złoto) – mnożony przez poziom miasta */
+function wallRepairCost(c){
+  var lv = (c && c.lv) || 1, mul = lv >= 3 ? 2 : 1, t = 0;
+  Object.keys((c && c.wb) || {}).forEach(function(ci){ t += (WALL_REBUILD[c.wb[ci]] || 3) * mul; });
+  return t;
+}
+function wallBrokenCount(c){ return Object.keys((c && c.wb) || {}).length; }
+var _finWallsB = window.finishBattle;
+window.finishBattle = function(){
+  try {
+    var Bt = FZ && FZ.battle;
+    if (Bt && Bt.phase === 'over' && !Bt.fin && Bt.walls){
+      var c = cityOf(Bt);
+      if (c){
+        c.wb = c.wb || {};
+        Object.keys(Bt.walls).forEach(function(ci){ if (Bt.walls[ci].h <= 0) c.wb[ci] = Bt.walls[ci].k; });
+        if (!wallBrokenCount(c)) delete c.wb;
+      }
+    }
+  } catch (e) { if (window.console) console.warn('Imperia walls save:', e); }
+  return _finWallsB.apply(this, arguments);
+};
+function rebuildWalls(c, silent){
+  if (!c || !wallBrokenCount(c)) return false;
+  var p = S.pl[c.o], cost = wallRepairCost(c);
+  if (S.bt && S.bt.q == c.q && S.bt.r == c.r){ if (!silent){ msg = 'Trwa bitwa o to miasto – nie można teraz odbudować murów.'; render(); } return false; }
+  if ((p.g || 0) < cost){ if (!silent){ msg = 'Za mało złota na odbudowę murów (' + cost + ').'; render(); } return false; }
+  p.g -= cost; delete c.wb;
+  if (!silent){ try { sfx('build'); } catch (e) {} msg = 'Mury miasta ' + (c.nm || '') + ' odbudowane za ' + cost + ' złota.'; save(); render(); }
+  return true;
+}
+window.rebuildCityWalls = function(){
+  if (!mineTurn() || !sel || sel.k != 'c') return;
+  var c = S.cities[sel.i]; if (!c || c.o != S.turn) return;
+  rebuildWalls(c, false);
+};
+/* AI odbudowuje mury, gdy stać je na to (z zapasem złota na wojsko) */
+var _runAIWalls = window.runAI;
+window.runAI = function(){
+  try { S.cities.forEach(function(c){ if (c.o == S.turn && S.pl[c.o].ai && wallBrokenCount(c) && (S.pl[c.o].g || 0) >= wallRepairCost(c) + 40) rebuildWalls(c, true); }); } catch (e) {}
+  return _runAIWalls.apply(this, arguments);
 };
 
 /* atakujący nie wchodzą na nieruszone mury (obrońcy – tak) */

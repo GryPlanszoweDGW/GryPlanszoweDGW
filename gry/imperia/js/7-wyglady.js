@@ -906,7 +906,6 @@ if (typeof t0 === 'function') window.gfxTower = function(g, x, y, col){
 };
 if (typeof c0 === 'function') window.gfxCastle = function(g, x, y, col, lv, sel){
   if (fl()){ g.save(); g.translate(x, y + 2); g.scale(.86, .86); fCastle(g, col, lv || 1); if (sel){ g.strokeStyle = '#fff'; g.lineWidth = 2.6; gHexPath(g, (R - 1) / .86); g.stroke(); } g.restore(); return; }
-  if (typeof novaOn === 'function' && novaOn()){ g.save(); g.translate(x, y + 2); g.scale(.86, .86); plate(g, 0, 10, 24.5, 7, col, lv || 1); g.restore(); }
   return c0.apply(this, arguments);
 };
 var st = document.createElement('style');

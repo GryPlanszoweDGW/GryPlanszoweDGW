@@ -20,6 +20,7 @@ function gEll(g, x, y, rx, ry, fill){ g.fillStyle = fill; g.beginPath(); g.ellip
 function gPal(ty, se){
   if (flatOn()) return gPalFlat(ty, se);
   if (atlasOn()) return gPalAtlas(ty, se);
+  if (paintOn()) return PNT.pal(ty, se);
   if (novaOn()) return gPalNova(ty, se);
   switch (ty){
     case 0: return se === 3 ? ['#3f80ad', '#2a5f88'] : ['#2f78b0', '#1c5384'];
@@ -235,6 +236,7 @@ function gArtWater(g, rn, v, se, lake){
 function gfxTerrain(g, ty, v, se, mask, lake){
   if (flatOn()) return gFlatTerrain(g, ty, v, se, mask, lake);
   if (atlasOn()) return gAtlasTerrain(g, ty, v, se, mask, lake);
+  if (paintOn()) return PNT.terrain(g, ty, v, se, mask, lake);
   if (novaOn()) return gNovaTerrain(g, ty, v, se, mask, lake);
   var rn = gRng(ty * 977 + v * 131 + 7), P = gPal(ty, se);
   g.save(); gHexPath(g, R + .6); g.clip();
@@ -826,6 +828,669 @@ function gAtlasTerrain(g, ty, v, se, mask, lake){
   g.restore(); GS = null;
 }
 
+/* ======================================================================
+   STYL „MALOWANY” – teren
+   Malarskie kafelki: światłocień kierunkowy, mikro-rzeźba, bogate biomy, 4 pory roku,
+   organiczne linie brzegowe. Zamknięte w osobnym zakresie, żeby nie ruszać pozostałych stylów.
+   Przełącznik: panel „✨ Efekty” → Styl grafiki → Malowany (opcja IFX.opt.paint).
+   ====================================================================== */
+var PNT = (function(){
+/* ---------- palety: [góra-światło, dół-cień] wg terenu i pory roku (0 wiosna, 1 lato, 2 jesień, 3 zima) ---------- */
+function gPal(ty, se){
+  switch (ty){
+    case 0: return se === 3 ? ['#3b759e', '#24527a'] : ['#256da3', '#154976'];
+    case 1: return se === 3 ? ['#79bcd7', '#559ab8'] : ['#4cb2d6', '#2e86b2'];
+    case 2: return se === 3 ? ['#ebd69e', '#cfa966'] : ['#eed38a', '#cfa04e'];
+    case 3: return [['#4e9450', '#316e38'], ['#3f8244', '#275c31'], ['#927a39', '#6c5627'], ['#dbe7ed', '#b7cbd6']][se];
+    case 4: return se === 3 ? ['#cad6de', '#9cb0bc'] : ['#88949b', '#637079'];
+    case 6: return se === 3 ? ['#dde5e9', '#becbd2'] : ['#f3e4b4', '#d6be82'];
+    case 7: return se === 3 ? ['#92a59d', '#70837b'] : se === 2 ? ['#6a7a4c', '#4f5e38'] : ['#5e7f54', '#435f3e'];
+    default: return [['#9ac767', '#78a94c'], ['#8ebb5c', '#6d9d44'], ['#c4ae59', '#9f893a'], ['#ebf3f7', '#cce0e9']][se];
+  }
+}
+
+/* miękka plama koloru (malarskie cieniowanie podłoża) */
+function gBlot(g, x, y, r, rgb, a){
+  var gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
+  gr.addColorStop(.58, 'rgba(' + rgb + ',' + (a * .42).toFixed(3) + ')');
+  gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+
+/* subtelna mikro-rzeźba podłoża: delikatne fale światła i cienia bez szwów na krawędziach */
+function gGround(g, rn, lt, dk, cnt){
+  for (var i = 0; i < cnt; i++){
+    var x = (rn() - .5) * 34, y = (rn() - .5) * 34, r = 6.5 + rn() * 8.5;
+    gBlot(g, x, y, r, i % 2 ? lt : dk, i % 2 ? .21 : .16);
+  }
+  gBlot(g, -7, -9, 17, lt, .11);
+  gBlot(g, 8, 10, 16, dk, .09);
+}
+
+/* ---------- linia brzegowa: płycizna, mokry piasek i koronkowa piana wchodzą w ląd ---------- */
+function gShoreD(p, s){ var u = Math.min(1, Math.max(0, (s + R / 2) / R)), env = Math.sin(Math.PI * u); return SHORE_D + env * (Math.sin(s * .42 + p.p1) * p.a1 + Math.sin(s * .93 + p.p2) * p.a2 + 1.5 * env); }
+function gShoreP(k, s, d){ var a = Math.PI / 180 * 60 * k, c = Math.cos(a), sn = Math.sin(a), ap = W / 2 - d; return [c * ap - sn * s, sn * ap + c * s]; }
+function gWet(x, y, m){
+  if (!GS) return false; m = m || 0;
+  for (var k = 0; k < 6; k++){ var p = GS[k]; if (!p) continue; var a = Math.PI / 180 * 60 * k, c = Math.cos(a), sn = Math.sin(a); if (W / 2 - (c * x + sn * y) < gShoreD(p, -sn * x + c * y) + m) return true; }
+  return false;
+}
+function gShore(g, mask, lake, se, v){
+  var rn = gRng(mask * 131 + lake * 17 + se * 7 + (v % 3) * 53 + 11), win = se === 3, ext = R / 2 + 10, k, j, i, s;
+  GS = [null, null, null, null, null, null];
+  for (k = 0; k < 6; k++) if (mask >> k & 1) GS[k] = {p1: rn() * 6.28, p2: rn() * 6.28, a1: 1.5 + rn() * 1.4, a2: .75 + rn() * .95};
+  function zone(k, off){ var P = GS[k], q = gShoreP(k, -ext, -5); g.moveTo(q[0], q[1]); for (var s = -ext; s <= ext + .01; s += GST){ q = gShoreP(k, s, gShoreD(P, s) + off); g.lineTo(q[0], q[1]); } q = gShoreP(k, ext, -5); g.lineTo(q[0], q[1]); g.closePath(); }
+  function line(k, off){ var P = GS[k], q = gShoreP(k, -ext, gShoreD(P, -ext) + off); g.moveTo(q[0], q[1]); for (var s = -ext + GST; s <= ext + .01; s += GST){ q = gShoreP(k, s, gShoreD(P, s) + off); g.lineTo(q[0], q[1]); } }
+  /* miękki pas mokrego piasku / szronu przy brzegu */
+  for (k = 0; k < 6; k++) if (GS[k]){
+    g.beginPath(); zone(k, 5.4); g.fillStyle = win ? 'rgba(130,152,172,.16)' : 'rgba(116,86,44,.16)'; g.fill();
+    g.beginPath(); zone(k, 2.8); g.fillStyle = win ? 'rgba(112,138,162,.20)' : 'rgba(104,76,38,.20)'; g.fill();
+  }
+  /* wielostopniowa płycizna: morska toń -> turkus -> jasny seledyn przy samej pianie */
+  for (k = 0; k < 6; k++) if (GS[k]){
+    var lk = lake >> k & 1, a = gShoreP(k, 0, -1), b = gShoreP(k, 0, SHORE_D + 3.4), gr = g.createLinearGradient(a[0], a[1], b[0], b[1]);
+    if (win){
+      gr.addColorStop(0, 'rgba(136,184,208,.98)'); gr.addColorStop(.45, 'rgba(174,214,230,.95)');
+      gr.addColorStop(.82, 'rgba(218,238,247,.90)'); gr.addColorStop(1, 'rgba(238,248,252,.86)');
+    } else if (lk){
+      gr.addColorStop(0, 'rgba(66,178,198,.98)'); gr.addColorStop(.52, 'rgba(106,204,208,.94)');
+      gr.addColorStop(.85, 'rgba(164,232,216,.88)'); gr.addColorStop(1, 'rgba(202,242,226,.78)');
+    } else {
+      gr.addColorStop(0, 'rgba(42,148,184,.98)'); gr.addColorStop(.5, 'rgba(84,188,204,.94)');
+      gr.addColorStop(.84, 'rgba(154,226,214,.88)'); gr.addColorStop(1, 'rgba(198,240,224,.78)');
+    }
+    g.beginPath(); zone(k, 0); g.fillStyle = gr; g.fill();
+  }
+  /* delikatna koronkowa piana i kryształki fali */
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (k = 0; k < 6; k++) if (GS[k] && GFOAM > 0){
+    g.save();
+    for (j = 0; j < 6; j++) if (j !== k && GS[j]){ g.beginPath(); g.rect(-70, -70, 140, 140); zone(j, .4); g.clip('evenodd'); }
+    g.beginPath(); line(k, 1.3); g.strokeStyle = win ? 'rgba(230,246,255,.26)' : ('rgba(255,255,255,' + (GFOAM < 1 ? .16 : .26) + ')'); g.lineWidth = 3.8 * GFOAM; g.stroke();
+    g.beginPath(); line(k, 0); g.strokeStyle = win ? 'rgba(244,251,255,.92)' : ('rgba(255,255,255,' + (GFOAM < 1 ? .76 : .92) + ')'); g.lineWidth = 1.45 * GFOAM; g.stroke();
+    if (!win && GFOAM >= 1){
+      g.setLineDash([5.5, 4.5]); g.lineDashOffset = k * 3.1;
+      g.beginPath(); line(k, -3.2); g.strokeStyle = 'rgba(255,255,255,.36)'; g.lineWidth = .95; g.stroke();
+      g.setLineDash([]);
+    }
+    for (i = 0; i < (GFOAM < 1 ? 5 : 14); i++){
+      s = (rn() - .5) * 2 * (R / 2 + 2.5);
+      var q = gShoreP(k, s, gShoreD(GS[k], s) + (rn() - .4) * 2.8);
+      g.fillStyle = 'rgba(255,255,255,' + (.42 + rn() * .42) + ')';
+      g.beginPath(); g.arc(q[0], q[1], (.38 + rn() * .58) * (GFOAM < 1 ? .6 : 1), 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+}
+
+function gfxShoreMask(q, r, ty, force){
+  if (!S || !S.t || ty < 2) return [0, 0];
+  var all = force || (typeof spec !== 'undefined' && spec), seen = all ? null : S.pl[meIdx()].seen;
+  var dr = (r & 1) ? [[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]] : [[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]], m = 0, lk = 0;
+  for (var k = 0; k < 6; k++){
+    var nq = q + dr[k][0], nr = r + dr[k][1]; if (nq < 0 || nr < 0 || nq >= S.w || nr >= S.h) continue;
+    var i = nr * S.w + nq; if (seen && seen[i] != '1') continue;
+    var nt = +S.t[i]; if (nt < 2){ m |= 1 << k; if (nt === 1) lk |= 1 << k; }
+  }
+  return [m, lk];
+}
+
+/* ---------- malarskie elementy krajobrazu ---------- */
+function gPine(g, x, y, s, c1, c2, snow){
+  var dk = gShade(c2, -.24), hi = gShade(c1, .16);
+  /* miękki cień rzucany w prawo-dół */
+  gEll(g, x + s * .28, y + s * .14, s * .56, s * .21, 'rgba(10,24,18,.28)');
+  /* smukły pień */
+  g.fillStyle = '#4e3722'; g.fillRect(x - s * .08, y - s * .12, s * .16, s * .30);
+  /* 4 rzeźbione piętra gałęzi z łagodnie wygiętymi końcami */
+  for (var i = 0; i < 4; i++){
+    var by = y - s * .02 - i * s * .33, w = s * (.58 - i * .105), top = by - s * .50;
+    /* ciemny spód piętra */
+    g.fillStyle = dk;
+    g.beginPath(); g.moveTo(x - w * .92, by - s * .04); g.quadraticCurveTo(x, by + s * .14, x + w * .92, by - s * .04); g.lineTo(x, by - s * .12); g.closePath(); g.fill();
+    /* oświetlona lewa strona */
+    g.fillStyle = c1;
+    g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x - w * .45, top + (by - top) * .62, x - w, by); g.quadraticCurveTo(x - w * .4, by + s * .07, x, by + s * .03); g.closePath(); g.fill();
+    /* zacieniona prawa strona */
+    g.fillStyle = c2;
+    g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x + w * .45, top + (by - top) * .62, x + w, by); g.quadraticCurveTo(x + w * .4, by + s * .07, x, by + s * .03); g.closePath(); g.fill();
+    /* błysk słońca na lewej krawędzi */
+    if (!snow){
+      g.strokeStyle = hi; g.lineWidth = Math.max(.45, s * .055);
+      g.beginPath(); g.moveTo(x - s * .03, top + s * .06); g.quadraticCurveTo(x - w * .45, top + (by - top) * .6, x - w * .85, by - s * .02); g.stroke();
+    }
+    /* śnieg zimowy – miękkie czapy na gałęziach */
+    if (snow){
+      var sy = top + (by - top) * .62;
+      g.fillStyle = '#f6fbfe';
+      g.beginPath(); g.moveTo(x, top);
+      g.quadraticCurveTo(x - w * .38, sy - s * .04, x - w * .68, sy);
+      g.quadraticCurveTo(x - w * .22, sy + s * .08, x, sy + s * .02);
+      g.quadraticCurveTo(x + w * .24, sy + s * .06, x + w * .64, sy - s * .01);
+      g.quadraticCurveTo(x + w * .35, sy - s * .06, x, top); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(145,182,208,.45)';
+      g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x + w * .35, sy - s * .06, x + w * .64, sy - s * .01); g.quadraticCurveTo(x + w * .24, sy + s * .06, x, sy + s * .02); g.closePath(); g.fill();
+    }
+  }
+}
+
+function gTree(g, x, y, s, c1, c2){
+  var dk = gShade(c2, -.24), hi = gShade(c1, .2);
+  gEll(g, x + s * .25, y + s * .14, s * .62, s * .23, 'rgba(12,26,14,.26)');
+  /* pień z drobnym rozszerzeniem przy ziemi */
+  g.fillStyle = '#553c24';
+  g.beginPath(); g.moveTo(x - s * .11, y + s * .16); g.lineTo(x - s * .07, y - s * .42); g.lineTo(x + s * .08, y - s * .42); g.lineTo(x + s * .12, y + s * .16); g.closePath(); g.fill();
+  /* kłębiasta korona: ciemny spód -> bryła główna -> oświetlone kępy -> ciepły refleks */
+  gEll(g, x + s * .08, y - s * .56, s * .56, s * .38, dk);
+  gEll(g, x + s * .22, y - s * .72, s * .44, s * .36, c2);
+  gEll(g, x - s * .22, y - s * .64, s * .44, s * .36, c2);
+  gEll(g, x, y - s * .84, s * .54, s * .42, c1);
+  gEll(g, x - s * .22, y - s * .88, s * .35, s * .28, hi);
+  gEll(g, x + s * .06, y - s * .98, s * .26, s * .2, hi);
+  gEll(g, x - s * .24, y - s * .96, s * .18, s * .13, 'rgba(255,250,210,.26)');
+}
+
+function gPeak(g, x, y, w, h, snowFrac, c1, c2, se){
+  var litTop = gShade(c1, .16), litBot = gShade(c1, -.14);
+  var shTop = gShade(c2, -.04), shBot = gShade(c2, -.32);
+  var ridgeX = x + w * .08, shL = x - w * .56, shLy = y - h * .46, shR = x + w * .58, shRy = y - h * .42;
+  /* miękki cień u podstawy góry */
+  gEll(g, x + w * .22, y + h * .04, w * .95, Math.max(2.2, h * .16), 'rgba(18,28,38,.22)');
+  /* lewa (nasłoneczniona) ściana skalna z naturalnym załamaniem grzbietu */
+  g.fillStyle = gLin(g, x - w, y - h, ridgeX, y, litTop, litBot);
+  g.beginPath(); g.moveTo(x - w, y); g.lineTo(shL, shLy); g.lineTo(x, y - h); g.lineTo(x + w * .04, y - h * .52); g.lineTo(ridgeX, y); g.closePath(); g.fill();
+  /* prawa (zacieniona, chłodna) ściana skalna */
+  g.fillStyle = gLin(g, x, y - h, x + w, y, shTop, shBot);
+  g.beginPath(); g.moveTo(ridgeX, y); g.lineTo(x + w * .04, y - h * .52); g.lineTo(x, y - h); g.lineTo(shR, shRy); g.lineTo(x + w, y); g.closePath(); g.fill();
+  /* skalne żebra i załamania (rzeźba zboczy) */
+  g.strokeStyle = 'rgba(24,34,44,.28)'; g.lineWidth = .65; g.beginPath();
+  g.moveTo(x, y - h); g.lineTo(x + w * .04, y - h * .52); g.lineTo(ridgeX, y);
+  g.moveTo(shL, shLy); g.lineTo(x - w * .22, y - h * .08);
+  g.moveTo(shR, shRy); g.lineTo(x + w * .34, y - h * .1);
+  g.stroke();
+  /* ciepły poblask krawędzi na lewej grani */
+  g.strokeStyle = 'rgba(255,250,238,.24)'; g.lineWidth = .7; g.beginPath();
+  g.moveTo(x - w * .85, y - h * .14); g.lineTo(shL, shLy); g.lineTo(x, y - h); g.stroke();
+  /* naturalna pokrywa śnieżna z językami w żlebach */
+  if (snowFrac > 0){
+    var sy = y - h + h * snowFrac, sw = w * snowFrac * .96;
+    g.fillStyle = se === 3 ? '#f7fbfe' : '#f4f8fb';
+    g.beginPath(); g.moveTo(x, y - h);
+    g.lineTo(x - sw * .95, sy);
+    g.lineTo(x - sw * .58, sy - h * .09);
+    g.lineTo(x - sw * .25, sy + h * .06);
+    g.lineTo(x + sw * .06, sy - h * .05);
+    g.lineTo(x + w * .03, y - h * .52);
+    g.closePath(); g.fill();
+    g.fillStyle = '#b4c9d8';
+    g.beginPath(); g.moveTo(x, y - h);
+    g.lineTo(x + sw * .96, sy - h * .02);
+    g.lineTo(x + sw * .58, sy - h * .09);
+    g.lineTo(x + sw * .30, sy + h * .05);
+    g.lineTo(x + sw * .06, sy - h * .05);
+    g.closePath(); g.fill();
+  }
+}
+
+function gRock(g, x, y, rx, ry, c1, c2){
+  gEll(g, x + rx * .25, y + ry * .45, rx * 1.05, ry * .55, 'rgba(18,24,28,.24)');
+  g.fillStyle = c2;
+  g.beginPath(); g.moveTo(x - rx, y + ry * .3); g.lineTo(x - rx * .65, y - ry * .75); g.lineTo(x + rx * .28, y - ry); g.lineTo(x + rx, y + ry * .1); g.lineTo(x + rx * .6, y + ry * .65); g.lineTo(x - rx * .55, y + ry * .68); g.closePath(); g.fill();
+  g.fillStyle = c1;
+  g.beginPath(); g.moveTo(x - rx, y + ry * .3); g.lineTo(x - rx * .65, y - ry * .75); g.lineTo(x + rx * .28, y - ry); g.lineTo(x + rx * .05, y + ry * .05); g.lineTo(x - rx * .55, y + ry * .35); g.closePath(); g.fill();
+}
+
+function gTuft(g, x, y, col, col2, sc){
+  sc = sc || 1;
+  g.lineCap = 'round'; g.lineWidth = .78 * sc; g.strokeStyle = col;
+  g.beginPath();
+  g.moveTo(x - .6 * sc, y); g.quadraticCurveTo(x - 1.6 * sc, y - 2.2 * sc, x - 2.3 * sc, y - 3.6 * sc);
+  g.moveTo(x, y); g.quadraticCurveTo(x + .1 * sc, y - 2.6 * sc, x + .5 * sc, y - 4.4 * sc);
+  g.moveTo(x + .6 * sc, y); g.quadraticCurveTo(x + 1.5 * sc, y - 2.0 * sc, x + 2.2 * sc, y - 3.2 * sc);
+  g.stroke();
+  if (col2){
+    g.strokeStyle = col2; g.lineWidth = .62 * sc;
+    g.beginPath(); g.moveTo(x - .1 * sc, y - .4 * sc); g.quadraticCurveTo(x - .7 * sc, y - 2.4 * sc, x - .9 * sc, y - 3.9 * sc); g.stroke();
+  }
+  g.lineCap = 'butt';
+}
+
+function gReed(g, x, y, sc, win){
+  sc = sc || 1;
+  g.lineCap = 'round'; g.strokeStyle = win ? '#6b7e76' : '#3a5d32'; g.lineWidth = .85 * sc;
+  g.beginPath();
+  g.moveTo(x - .8 * sc, y); g.quadraticCurveTo(x - 1.8 * sc, y - 4 * sc, x - 2.2 * sc, y - 8.2 * sc);
+  g.moveTo(x + .4 * sc, y); g.quadraticCurveTo(x + .8 * sc, y - 4.5 * sc, x + .2 * sc, y - 9.4 * sc);
+  g.moveTo(x + 1.6 * sc, y); g.quadraticCurveTo(x + 2.8 * sc, y - 3.6 * sc, x + 3.1 * sc, y - 7.4 * sc);
+  g.stroke();
+  /* pałki wodne */
+  g.fillStyle = win ? '#7a6c5a' : '#5f3f22';
+  gEll(g, x - 2.1 * sc, y - 7.8 * sc, .85 * sc, 2.0 * sc, g.fillStyle);
+  gEll(g, x + .25 * sc, y - 8.8 * sc, .9 * sc, 2.1 * sc, g.fillStyle);
+  g.lineCap = 'butt';
+}
+
+function gPalm(g, x, y, sc, dir){
+  sc = sc || 1; dir = dir || 1;
+  /* miękki cień */
+  gEll(g, x + 3 * sc * dir, y + 1.2 * sc, 5.2 * sc, 1.8 * sc, 'rgba(30,22,10,.22)');
+  /* wygięty, lekko zwężający się pień */
+  var tx = x - 1.6 * sc * dir, ty = y - 12.2 * sc;
+  g.strokeStyle = '#6c4b2b'; g.lineWidth = 2.1 * sc; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 1.5 * sc * dir, y - 6 * sc, tx, ty); g.stroke();
+  g.strokeStyle = '#997044'; g.lineWidth = .85 * sc;
+  g.beginPath(); g.moveTo(x - .4 * sc, y - .5 * sc); g.quadraticCurveTo(x + 1.1 * sc * dir, y - 6 * sc, tx - .3 * sc, ty); g.stroke();
+  /* 6 pierzastych, łukowato wygiętych liści */
+  var fronds = [[-7.2, -1.6, -5.2, -4.4], [-5.2, -5.2, -2.5, -6.2], [0, -6.4, 2.2, -6.0], [6.2, -4.0, 4.6, -5.8], [7.4, -.2, 5.6, -3.2], [-3.2, 2.8, -4.2, -.4]];
+  for (var i = 0; i < fronds.length; i++){
+    var f = fronds[i], ex = tx + f[0] * sc, ey = ty + f[1] * sc, cx1 = tx + f[2] * sc, cy1 = ty + f[3] * sc;
+    g.fillStyle = i % 2 ? '#2c7a3e' : '#3e9649';
+    g.beginPath(); g.moveTo(tx, ty);
+    g.quadraticCurveTo(cx1, cy1 - 1.2 * sc, ex, ey);
+    g.quadraticCurveTo(cx1, cy1 + 1.1 * sc, tx, ty);
+    g.closePath(); g.fill();
+  }
+  gEll(g, tx, ty + .8 * sc, 1.0 * sc, .85 * sc, '#5a3a1e');
+  g.lineCap = 'butt';
+}
+
+function gCactus(g, x, y, sc){
+  sc = sc || 1;
+  gEll(g, x + 2 * sc, y + 1 * sc, 4.2 * sc, 1.5 * sc, 'rgba(55,38,14,.24)');
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  /* cień/bryła kaktusa */
+  g.strokeStyle = '#366f3a'; g.lineWidth = 3.0 * sc;
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 9.8 * sc); g.stroke();
+  g.lineWidth = 2.0 * sc;
+  g.beginPath();
+  g.moveTo(x - .6 * sc, y - 5.2 * sc); g.quadraticCurveTo(x - 3.6 * sc, y - 5.2 * sc, x - 3.6 * sc, y - 7.8 * sc);
+  g.moveTo(x + .6 * sc, y - 3.8 * sc); g.quadraticCurveTo(x + 3.4 * sc, y - 3.8 * sc, x + 3.4 * sc, y - 6.6 * sc);
+  g.stroke();
+  /* nasłoneczniona strona */
+  g.strokeStyle = '#62a458'; g.lineWidth = 1.0 * sc;
+  g.beginPath(); g.moveTo(x - .55 * sc, y - .5 * sc); g.lineTo(x - .55 * sc, y - 9.6 * sc); g.stroke();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+}
+
+/* ---------- malarskie biomy (wewnętrzne funkcje, odporne na 5x powielanie z 8-awans.js) ---------- */
+function gPaintPlains(g, rn, v, se){
+  var i, win = se === 3, aut = se === 2;
+  var lt = win ? '255,255,255' : aut ? '252,226,145' : '226,248,162';
+  var dk = win ? '132,162,190' : aut ? '130,90,28' : '42,96,34';
+  gGround(g, rn, lt, dk, 9);
+  /* łagodne wzgórki i fałdy łąki */
+  for (i = 0; i < 2; i++){
+    var hx = (rn() - .5) * 18, hy = -5 + i * 11 + (rn() - .5) * 4, hw = 10 + rn() * 6, hh = 3.2 + rn() * 2;
+    if (gWet(hx, hy, 4)) continue;
+    g.fillStyle = win ? 'rgba(255,255,255,.32)' : aut ? 'rgba(255,236,165,.22)' : 'rgba(218,245,152,.22)';
+    g.beginPath(); g.moveTo(hx - hw, hy + hh); g.quadraticCurveTo(hx, hy - hh, hx + hw, hy + hh); g.closePath(); g.fill();
+    g.fillStyle = win ? 'rgba(128,160,192,.18)' : aut ? 'rgba(124,88,28,.14)' : 'rgba(42,92,34,.13)';
+    g.beginPath(); g.moveTo(hx + hw * .05, hy - hh * .05); g.quadraticCurveTo(hx + hw * .58, hy + hh * .2, hx + hw, hy + hh); g.lineTo(hx + hw * .1, hy + hh); g.closePath(); g.fill();
+  }
+  if (v % 4 === 0 && !gWet(0, 0, 5)){
+    /* malownicze, zaokrąglone poletka uprawne z żywopłotami zamiast sztywnych prostokątów */
+    var fCols = win ? ['#f2f7fa', '#e1ecf2', '#eaf2f6'] : aut ? ['#d8b24c', '#c39537', '#b4822e'] : ['#9ac554', '#d8c456', '#79ae49'];
+    var fLine = win ? 'rgba(130,160,185,.24)' : 'rgba(85,58,18,.22)';
+    g.save(); g.rotate(-.32 + (rn() - .5) * .25);
+    for (var j = 0; j < 3; j++){
+      var fx = -10.5 + j * 7.2, fw = 6.2, fh = 18 - Math.abs(j - 1) * 3;
+      g.fillStyle = fCols[j];
+      g.beginPath(); g.roundRect ? g.roundRect(fx, -fh / 2, fw, fh, 2.2) : g.rect(fx, -fh / 2, fw, fh); g.fill();
+      g.strokeStyle = fLine; g.lineWidth = .55;
+      for (var k = 1; k < 4; k++){
+        g.beginPath(); g.moveTo(fx + k * (fw / 4), -fh / 2 + 1.2); g.lineTo(fx + k * (fw / 4), fh / 2 - 1.2); g.stroke();
+      }
+      /* delikatny żywopłot na miedzy */
+      if (j < 2){
+        var hx2 = fx + fw + .5;
+        for (var b = -fh / 2 + 2; b < fh / 2 - 1; b += 3.6){
+          gEll(g, hx2, b, 1.1, 1.3, win ? '#b9cad4' : aut ? '#7b6c2c' : '#3d7c34');
+        }
+      }
+    }
+    g.restore();
+  } else {
+    /* kępki delikatnych traw */
+    var tc1 = win ? 'rgba(130,152,164,.65)' : aut ? '#8c782d' : '#4a8532';
+    var tc2 = win ? 'rgba(170,192,204,.6)' : aut ? '#b59a3e' : '#77b24c';
+    for (i = 0; i < 12; i++){
+      var tx = (rn() - .5) * 30, ty2 = (rn() - .5) * 26 + 2;
+      if (!gWet(tx, ty2, 2.5)) gTuft(g, tx, ty2, tc1, i % 2 ? tc2 : null, .8 + rn() * .35);
+    }
+    if (win){
+      /* zaspy śnieżne z delikatnym błękitnym cieniem */
+      for (i = 0; i < 4; i++){
+        var sx = (rn() - .5) * 24, sy = (rn() - .5) * 22;
+        if (gWet(sx, sy, 3)) continue;
+        gEll(g, sx + .8, sy + .9, 4.4 + rn() * 3.5, 1.6 + rn() * 1.1, 'rgba(138,170,198,.28)');
+        gEll(g, sx, sy, 4.2 + rn() * 3.2, 1.5 + rn() * 1.0, 'rgba(255,255,255,.86)');
+      }
+    } else if (se <= 1){
+      /* subtelne kępki polnych kwiatów */
+      var fc = ['#fffdf2', '#ffe066', '#f4a2b8', '#b8d4ff'];
+      for (i = 0; i < 6; i++){
+        var fx2 = (rn() - .5) * 26, fy2 = (rn() - .5) * 24;
+        if (gWet(fx2, fy2, 2.5)) continue;
+        var col = fc[i % 4];
+        gEll(g, fx2, fy2, 1.05, .95, col);
+        gEll(g, fx2 + 1.6, fy2 + .8, .85, .8, col);
+        gEll(g, fx2 - 1.2, fy2 + 1.1, .75, .75, '#fffdf2');
+      }
+    }
+    /* zagajnik na wybranych nizinach */
+    if (v % 4 === 2){
+      var cops = [[5.5, 2.5, 6.2], [9.5, 4.2, 4.8], [2.4, 4.8, 4.6]];
+      for (i = 0; i < cops.length; i++){
+        var cp = cops[i];
+        if (gWet(cp[0], cp[1], 4)) continue;
+        if (win) gPine(g, cp[0], cp[1], cp[2], '#3f7c62', '#265846', true);
+        else gTree(g, cp[0], cp[1], cp[2], aut ? '#df9432' : '#5ab455', aut ? '#b05626' : '#317f3a');
+      }
+    }
+    /* omszałe kamienie i krzewy */
+    if (v % 4 === 3 && !gWet(-7, 5, 4)){
+      gRock(g, -8.5, 5.5, 2.8, 1.7, win ? '#d8e3e8' : '#a7b0a6', win ? '#9ab0bc' : '#737f76');
+      gEll(g, -4.8, 4.8, 3.2, 2.1, win ? '#d9e5eb' : aut ? '#8c7b34' : '#397b36');
+      gEll(g, -5.5, 3.8, 2.1, 1.4, win ? '#f4f9fc' : aut ? '#b59d40' : '#5aa349');
+    }
+  }
+}
+
+function gPaintForest(g, rn, v, se){
+  var win = se === 3, aut = se === 2, i;
+  /* leśna ściółka z miękkimi plamami cienia i przebłyskami słońca */
+  gGround(g, rn, win ? '240,248,252' : aut ? '176,126,46' : '116,172,72', win ? '118,148,168' : '14,44,20', 8);
+  /* 16 drobnych, zróżnicowanych drzew tworzących bogaty bór (skala rozległej krainy) */
+  var anchors = [
+    [-12, -12], [-3, -14], [6, -13], [13, -8],
+    [-15, -3], [-7, -6], [1, -6], [9, -4], [15, 1],
+    [-13, 5], [-5, 2], [4, 3], [12, 7],
+    [-9, 12], [0, 11], [8, 13]
+  ];
+  var list = [];
+  for (i = 0; i < anchors.length; i++){
+    var tx = anchors[i][0] + (rn() - .5) * 4.4;
+    var ty = anchors[i][1] + (rn() - .5) * 3.8;
+    var sc = 5.4 + rn() * 2.8;
+    var kind = rn();
+    if (!gWet(tx, ty, 3.2)) list.push([tx, ty, sc, kind]);
+  }
+  list.sort(function(a, b){ return a[1] - b[1]; });
+  var autPals = [['#e6a63c', '#bc6426'], ['#da7b2d', '#a63e22'], ['#cfa830', '#96761d'], ['#c9552d', '#8c311b']];
+  var grnPals = [['#5bb45a', '#2e7d3b'], ['#4ca64f', '#266d35'], ['#6abf5e', '#388a40']];
+  for (i = 0; i < list.length; i++){
+    var t = list[i];
+    var decid = (t[3] < .42 && !win) || (aut && t[3] < .66);
+    if (decid){
+      var P = aut ? autPals[i % autPals.length] : grnPals[i % grnPals.length];
+      gTree(g, t[0], t[1], t[2] * .92, P[0], P[1]);
+    } else {
+      gPine(g, t[0], t[1], t[2] * 1.04, win ? '#3c7b62' : '#2f8247', win ? '#245846' : '#1c5a31', win);
+    }
+  }
+  /* drobne paprocie / podszycie u podnóża lasu */
+  if (!win){
+    for (i = 0; i < 4; i++){
+      var bx = (rn() - .5) * 26, by = 8 + rn() * 8;
+      if (!gWet(bx, by, 3)) gEll(g, bx, by, 2.2, 1.3, aut ? 'rgba(130,96,34,.55)' : 'rgba(42,96,40,.55)');
+    }
+  }
+}
+
+function gPaintMountain(g, rn, v, se){
+  var win = se === 3, i;
+  var sn = win ? .70 : se === 1 ? .30 : se === 2 ? .42 : .48;
+  var c1 = win ? '#a5b5bf' : '#96a0a6', c2 = win ? '#6b7f90' : '#586671';
+  /* podnóże gór: piargi, skalista ziemia i pasmo alpejskiej trawy */
+  gGround(g, rn, win ? '235,244,250' : '185,192,188', win ? '100,122,142' : '46,56,66', 7);
+  if (!win){
+    gBlot(g, -9, 11, 12, se === 2 ? '145,126,56' : '92,132,66', .32);
+    gBlot(g, 10, 12, 11, se === 2 ? '138,118,52' : '86,124,62', .28);
+  }
+  /* warstwowe pasmo górskie: tylne szczyty -> boczne granie -> główny masyw */
+  var peaks = [
+    [-9 + (rn() - .5) * 3, 4 + (rn() - .5) * 2, 9.5, 13 + rn() * 3, sn * .92],
+    [10 + (rn() - .5) * 3, 5 + (rn() - .5) * 2, 10, 14 + rn() * 3, sn * .95],
+    [-12 + (rn() - .5) * 2, 11, 8.8, 13 + rn() * 2.5, sn * .85],
+    [11 + (rn() - .5) * 2, 11.5, 9.2, 15 + rn() * 2.5, sn * .92],
+    [-.5 + (rn() - .5) * 2.5, 13, 13.5, 22 + rn() * 3, sn]
+  ];
+  peaks.sort(function(a, b){ return a[1] - b[1]; });
+  for (i = 0; i < peaks.length; i++){
+    var p = peaks[i];
+    gPeak(g, p[0], p[1], p[2], p[3], p[4], c1, c2, se);
+  }
+  /* głazy i drobne alpejskie świerki u podnóża */
+  for (i = 0; i < 4; i++){
+    var rx = (rn() - .5) * 26, ry = 12.5 + rn() * 4.5;
+    if (!gWet(rx, ry, 2.5)) gRock(g, rx, ry, 1.8 + rn() * 1.1, 1.1 + rn() * .5, win ? '#cfdbe2' : '#9aa3a8', win ? '#7d92a2' : '#5c666e');
+  }
+  var pines = [[-13, 14], [12, 14.5], [-4, 15.5]];
+  for (i = 0; i < pines.length; i++){
+    var px = pines[i][0] + (rn() - .5) * 2.5, py = pines[i][1] + (rn() - .5) * 1.5;
+    if (!gWet(px, py, 3)) gPine(g, px, py, 3.8 + rn() * 1.2, win ? '#3c7a62' : '#2c7642', win ? '#245846' : '#1c532e', win);
+  }
+}
+
+function gPaintDesert(g, rn, v, se){
+  var i, win = se === 3;
+  gGround(g, rn, win ? '252,240,206' : '255,238,186', win ? '164,132,78' : '170,116,44', 7);
+  /* płynne, rzeźbione fale wydm barchanowych z wyraźnym grzbietem światłocienia */
+  for (i = 0; i < 3; i++){
+    var y = -9.5 + i * 9.2 + (rn() - .5) * 2.2, x = (rn() - .5) * 7;
+    /* zacienione zbocze zawietrzne */
+    g.fillStyle = win ? 'rgba(154,120,68,.26)' : 'rgba(164,104,36,.30)';
+    g.beginPath(); g.moveTo(x - 21, y + 6.5); g.bezierCurveTo(x - 10, y - 5.5, x + 2, y - 5.5, x + 21, y + 6.5); g.closePath(); g.fill();
+    /* jasne zbocze nawietrzne w pełnym słońcu */
+    g.fillStyle = win ? 'rgba(255,246,216,.52)' : 'rgba(255,244,198,.58)';
+    g.beginPath(); g.moveTo(x - 21, y + 6.5); g.bezierCurveTo(x - 10, y - 5.5, x - 1, y - 5.2, x + 3, y - 2.4);
+    g.quadraticCurveTo(x - 6, y - .8, x - 21, y + 6.5); g.closePath(); g.fill();
+    /* cienki świetlisty grzbiet wydmy */
+    g.strokeStyle = 'rgba(255,250,224,.55)'; g.lineWidth = .75;
+    g.beginPath(); g.moveTo(x - 15, y + 2.6); g.quadraticCurveTo(x - 5, y - 3.6, x + 3, y - 2.3); g.stroke();
+  }
+  /* drobne zmarszczki wiatru na piasku */
+  g.strokeStyle = 'rgba(156,104,42,.22)'; g.lineWidth = .6;
+  for (i = 0; i < 5; i++){
+    var yy = -12 + i * 6.5 + rn() * 2;
+    g.beginPath(); g.moveTo(-14, yy); g.quadraticCurveTo(-6, yy - 1.6, 1, yy); g.quadraticCurveTo(8, yy + 1.6, 14, yy); g.stroke();
+  }
+  /* warianty pustyni: ostańce skalne, ukryta oaza, kaktusy saguaro lub czyste wydmy */
+  if (v % 4 === 0 && !gWet(-4, 3, 5)){
+    /* piaskowcowy ostaniec z warstwową skałą */
+    gEll(g, -1.5, 6.2, 8.2, 2.4, 'rgba(92,58,20,.26)');
+    g.fillStyle = '#c48a4a';
+    g.beginPath(); g.moveTo(-10, 6); g.lineTo(-7.8, -1.2); g.lineTo(1.2, -1.2); g.lineTo(4.2, 6); g.closePath(); g.fill();
+    g.fillStyle = '#e0ac68';
+    g.beginPath(); g.moveTo(-10, 6); g.lineTo(-7.8, -1.2); g.lineTo(-2.6, -1.2); g.lineTo(-3.4, 6); g.closePath(); g.fill();
+    g.fillStyle = '#ebd098'; g.beginPath(); g.moveTo(-7.8, -1.2); g.lineTo(1.2, -1.2); g.lineTo(.4, -2.4); g.lineTo(-6.8, -2.4); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(110,64,22,.3)'; g.lineWidth = .6;
+    g.beginPath(); g.moveTo(-8.8, 1.6); g.lineTo(2.4, 1.6); g.moveTo(-9.4, 3.8); g.lineTo(3.3, 3.8); g.stroke();
+  } else if (v % 4 === 1 && !gWet(0, 2, 6)){
+    /* malutka zielona oaza */
+    gEll(g, 0, 3.5, 8.6, 4.4, 'rgba(90,136,56,.48)');
+    gEll(g, 0, 3.6, 6.2, 3.0, '#2f8fa8');
+    gEll(g, -.8, 3.0, 4.0, 1.7, '#64c6d6');
+    gEll(g, -1.8, 2.6, 1.6, .65, 'rgba(255,255,255,.45)');
+    gPalm(g, -5.2, 3.2, .62, -1);
+    gPalm(g, 4.6, 2.4, .56, 1);
+  } else if (v % 4 === 2 && !gWet(6, 6, 4)){
+    gCactus(g, 6.2, 7.2, .85);
+    if (!gWet(-7, 3, 4)) gCactus(g, -7.2, 4.4, .58);
+  } else {
+    for (i = 0; i < 3; i++){
+      var px = (rn() - .5) * 24, py = (rn() - .5) * 22 + 3;
+      if (!gWet(px, py, 3)) gRock(g, px, py, 1.9, 1.1, '#c9a368', '#987240');
+    }
+  }
+}
+
+function gPaintCoast(g, rn, v, se){
+  var i, x, y, win = se === 3;
+  gGround(g, rn, win ? '252,255,255' : '255,251,226', win ? '146,168,184' : '176,144,86', 8);
+  /* miękkie zmarszczki wydm plażowych */
+  g.strokeStyle = win ? 'rgba(148,170,188,.26)' : 'rgba(186,154,94,.28)'; g.lineWidth = .7;
+  for (i = 0; i < 4; i++){
+    y = -11 + i * 7.6 + (rn() - .5) * 2;
+    g.beginPath(); g.moveTo(-16, y); g.quadraticCurveTo(-6, y - 2.0, 2, y); g.quadraticCurveTo(10, y + 2.0, 16, y); g.stroke();
+  }
+  /* subtelne ziarna piasku */
+  for (i = 0; i < 24; i++){
+    x = (rn() - .5) * 34; y = (rn() - .5) * 34;
+    if (gWet(x, y, 1.5)) continue;
+    gEll(g, x, y, .55, .45, i % 3 ? 'rgba(136,108,62,.30)' : 'rgba(255,252,235,.68)');
+  }
+  /* gładkie otoczaki plażowe */
+  for (i = 0; i < 3; i++){
+    x = (rn() - .5) * 26; y = (rn() - .5) * 24 + 3;
+    if (gWet(x, y, 3)) continue;
+    gEll(g, x + .5, y + .7, 2.1, 1.1, 'rgba(30,24,14,.18)');
+    gEll(g, x, y, 2.0, 1.3, i % 2 ? '#b0a798' : '#cec5b4');
+    gEll(g, x - .5, y - .4, .85, .45, 'rgba(255,255,255,.5)');
+  }
+  /* trawa wydmowa (piaskownica) */
+  if (!win){
+    for (i = 0; i < 4; i++){
+      x = (rn() - .5) * 24; y = (rn() - .5) * 20 + 5;
+      if (!gWet(x, y, 3.2)) gTuft(g, x, y, '#6a8e3e', '#94b55b', .85);
+    }
+  }
+  /* delikatna muszelka */
+  if (v % 2 === 1 && !gWet(8, -4, 3.5)){
+    gEll(g, 8, -4, 1.9, 1.4, '#f5ddd3');
+    g.strokeStyle = 'rgba(182,122,108,.55)'; g.lineWidth = .5;
+    g.beginPath(); g.moveTo(8, -5.3); g.lineTo(8, -2.7); g.moveTo(6.8, -4.8); g.lineTo(7.1, -3.1); g.moveTo(9.2, -4.8); g.lineTo(8.9, -3.1); g.stroke();
+  }
+  /* smukła pierzasta palma kokosowa */
+  if (v % 3 === 0 && !win && !gWet(-6, 4, 5)){
+    gPalm(g, -5.5, 6.2, .82, 1);
+  }
+}
+
+function gPaintSwamp(g, rn, v, se){
+  var i, win = se === 3;
+  gGround(g, rn, win ? '208,224,226' : '116,158,76', win ? '106,126,134' : '44,34,20', 8);
+  /* nieregularne, organiczne rozlewiska z ciemnym brzegiem torfowym i odbiciem nieba */
+  for (i = 0; i < 3; i++){
+    var x = (rn() - .5) * 19, y = (rn() - .5) * 19, rx = 6.2 + rn() * 3.4, ry = 3.2 + rn() * 1.5, rot = (rn() - .5) * .6;
+    if (gWet(x, y, 2)) continue;
+    g.save(); g.translate(x, y); g.rotate(rot);
+    /* ciemny, wilgotny brzeg */
+    g.fillStyle = 'rgba(34,28,16,.38)';
+    g.beginPath(); g.ellipse(0, .6, rx + 1.4, ry + 1.1, 0, 0, 7); g.fill();
+    /* tafla rozlewiska */
+    var pg = g.createRadialGradient(-rx * .2, -ry * .2, .8, 0, 0, rx);
+    pg.addColorStop(0, win ? '#c0d4da' : '#659c90');
+    pg.addColorStop(.55, win ? '#8ca6ae' : '#3a6a68');
+    pg.addColorStop(1, win ? '#6d8790' : '#244748');
+    g.fillStyle = pg;
+    g.beginPath();
+    g.moveTo(-rx, 0);
+    g.bezierCurveTo(-rx, -ry * 1.1, rx * .2, -ry * 1.15, rx, -.2);
+    g.bezierCurveTo(rx * .95, ry * 1.05, -rx * .35, ry * 1.12, -rx, 0);
+    g.closePath(); g.fill();
+    /* odbicie światła na wodzie */
+    gEll(g, -rx * .22, -ry * .22, rx * .42, ry * .22, 'rgba(232,248,242,.24)');
+    g.strokeStyle = 'rgba(210,238,230,.28)'; g.lineWidth = .55;
+    g.beginPath(); g.ellipse(rx * .12, ry * .1, rx * .48, ry * .42, 0, .2, 3.1); g.stroke();
+    g.restore();
+  }
+  /* lilie wodne z kwiatkami */
+  for (i = 0; i < 4; i++){
+    var lx = (rn() - .5) * 20, ly = (rn() - .5) * 18;
+    if (gWet(lx, ly, 2)) continue;
+    g.fillStyle = win ? '#b5c8c2' : '#4a9444';
+    g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, 2.0, .45, 5.85); g.closePath(); g.fill();
+    if (!win && i === 0) gEll(g, lx + .3, ly - .3, .95, .75, '#fae6ee');
+  }
+  /* kępy trzcin i pałek wodnych */
+  var rds = [[-11, 9], [1, 12], [11, 7], [-5, -6]];
+  for (i = 0; i < rds.length; i++){
+    var rpx = rds[i][0] + (rn() - .5) * 3.5, rpy = rds[i][1] + (rn() - .5) * 3;
+    if (!gWet(rpx, rpy, 2.5)) gReed(g, rpx, rpy, .8 + rn() * .25, win);
+  }
+  /* pokręcona bagienna wierzba / uschnięty pień */
+  if (v % 3 === 1 && !gWet(7, -4, 4)){
+    gEll(g, 8.2, -2.5, 4.2, 1.5, 'rgba(18,22,14,.28)');
+    g.strokeStyle = '#574632'; g.lineWidth = 1.8; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(7.2, -2.5); g.quadraticCurveTo(6.4, -7.2, 8.4, -10.5); g.stroke();
+    g.lineWidth = 1.0;
+    g.beginPath(); g.moveTo(7.5, -7.8); g.quadraticCurveTo(4.2, -9.8, 3.2, -7.5); g.moveTo(8.0, -9.5); g.quadraticCurveTo(11.4, -11.2, 12.0, -8.2); g.stroke();
+    if (!win){
+      gEll(g, 7.6, -10.4, 4.4, 2.4, 'rgba(84,126,64,.62)');
+      gEll(g, 6.8, -11.2, 2.8, 1.5, 'rgba(120,164,86,.45)');
+    }
+    g.lineCap = 'butt';
+  }
+  /* delikatna smuga mgły nad bagnem */
+  gBlot(g, (rn() - .5) * 14, (rn() - .5) * 12, 11, win ? '220,235,240' : '195,218,195', .16);
+}
+
+function gPaintWater(g, rn, v, se, lake){
+  var i, win = se === 3;
+  /* zachowanie miękkich prądów i głębi bez okrągłych plam */
+  gBlot(g, (rn() - .5) * 20, (rn() - .5) * 20, 15, lake ? '140,224,244' : '70,168,218', .16);
+  gBlot(g, (rn() - .5) * 20, (rn() - .5) * 20, 14, '10,42,84', .14);
+  /* delikatne fale z cieniem i jasnym grzbietem */
+  g.lineCap = 'round';
+  for (i = 0; i < 6; i++){
+    var x = (rn() - .5) * 26, y = (rn() - .5) * 28, w = 3.8 + rn() * 4.4;
+    g.lineWidth = 1.0; g.strokeStyle = 'rgba(8,34,74,.20)';
+    g.beginPath(); g.moveTo(x - w, y + .8); g.quadraticCurveTo(x - w / 2, y - 1.2, x, y + .8); g.quadraticCurveTo(x + w / 2, y + 2.8, x + w, y + .8); g.stroke();
+    g.lineWidth = .95; g.strokeStyle = lake ? 'rgba(235,252,255,.46)' : 'rgba(195,235,255,.36)';
+    g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w / 2, y - 2.0, x, y); g.quadraticCurveTo(x + w / 2, y + 2.0, x + w, y); g.stroke();
+  }
+  /* zimą dryfujące kry lodowe */
+  if (win && v % 2 === 0){
+    for (i = 0; i < 2; i++){
+      var ix = (rn() - .5) * 20, iy = (rn() - .5) * 20, ir = 3.2 + rn() * 2.4;
+      g.fillStyle = 'rgba(218,238,248,.68)';
+      g.beginPath(); g.moveTo(ix - ir, iy); g.lineTo(ix - ir * .3, iy - ir * .58); g.lineTo(ix + ir * .8, iy - ir * .35); g.lineTo(ix + ir, iy + ir * .35); g.lineTo(ix - ir * .2, iy + ir * .55); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = .6; g.stroke();
+    }
+  } else {
+    /* subtelne słoneczne iskierki */
+    g.fillStyle = 'rgba(255,252,238,.78)';
+    for (i = 0; i < 3; i++){
+      var sx = (rn() - .5) * 24, sy = (rn() - .5) * 24;
+      gEll(g, sx, sy, 1.4, .35, 'rgba(255,252,238,.72)');
+      gEll(g, sx, sy, .35, 1.4, 'rgba(255,252,238,.72)');
+    }
+  }
+  g.lineCap = 'butt';
+}
+
+/* zgodność wsteczna z kodem zewnętrznym */
+function gArtPlains(g, rn, v, se){ gPaintPlains(g, rn, v, se); }
+function gArtForest(g, rn, v, se){ gPaintForest(g, rn, v, se); }
+function gArtMountain(g, rn, v, se){ gPaintMountain(g, rn, v, se); }
+function gArtDesert(g, rn, v, se){ gPaintDesert(g, rn, v, se); }
+function gArtCoast(g, rn, v, se){ gPaintCoast(g, rn, v, se); }
+function gArtSwamp(g, rn, v, se){ gPaintSwamp(g, rn, v, se); }
+function gArtWater(g, rn, v, se, lake){ gPaintWater(g, rn, v, se, lake); }
+
+function gfxTerrain(g, ty, v, se, mask, lake){
+  var rn = gRng(ty * 977 + v * 131 + 7), P = gPal(ty, se);
+  g.save(); gHexPath(g, R + .6); g.clip();
+  g.fillStyle = gLin(g, -42, -56, 42, 56, P[0], P[1]);
+  g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6);
+  GS = null; if (mask) gShore(g, mask, lake | 0, se, v);
+  if (ty === 0) gPaintWater(g, rn, v, se, false);
+  else if (ty === 1) gPaintWater(g, rn, v, se, true);
+  else if (ty === 2) gPaintDesert(g, rn, v, se);
+  else if (ty === 3) gPaintForest(g, rn, v, se);
+  else if (ty === 4) gPaintMountain(g, rn, v, se);
+  else if (ty === 6) gPaintCoast(g, rn, v, se);
+  else if (ty === 7) gPaintSwamp(g, rn, v, se);
+  else gPaintPlains(g, rn, v, se);
+  g.restore(); GS = null;
+}
+
+return {pal: gPal, terrain: gfxTerrain};
+})();
+
 /* rysuje kafelek (z cache) na głównym canvasie */
 function gfxTile(ty, q, r, x, y, pr){
   GFX.cur = pr;
@@ -1017,12 +1682,14 @@ function gfxCastle(g, x, y, col, lv, sel){
 var FX = {q:'high', cv:null, gl:null, pg:null, U:{}, mask:null, maskW:0, maskH:0, maskOK:false,
           rivTex:null, rivKey:null, rivW:1, rivH:1, scale:1, ema:16, slow:0, fast:0, lastTs:0, lastDraw:0, fail:false, btn:null, t0:performance.now()};
 try { var sv = localStorage.getItem('imp_fx'); if (sv === 'off' || sv === 'low' || sv === 'high') FX.q = sv; } catch (e) {}
-FX.opt = {blend: true, zoom: true, anim: true, shadow: true, cloud: true, natb: true, nova: true, flat: false, atlas: false};   /* flat: styl „Prosty” (ma pierwszeństwo przed nova) */   /* nova: styl grafiki „Nowy” (false = Klasyczny) */
+FX.opt = {blend: true, zoom: true, anim: true, shadow: true, cloud: true, natb: true, nova: true, flat: false, atlas: false, paint: true};   /* flat: styl „Prosty” (ma pierwszeństwo przed nova) */   /* nova: styl grafiki „Nowy” (false = Klasyczny) */
 try {
   var o2 = JSON.parse(localStorage.getItem('imp_fx2') || 'null');
   if (o2){
     if (o2.q === 'off' || o2.q === 'low' || o2.q === 'high') FX.q = o2.q;
     Object.keys(FX.opt).forEach(function(k){ if (typeof o2[k] === 'boolean') FX.opt[k] = o2[k]; });
+    /* zapis sprzed dodania „Malowanego”: kto świadomie wybrał inny styl, zostaje przy nim; reszta dostaje Malowany */
+    if (typeof o2.paint !== 'boolean' && (o2.nova === false || o2.atlas === true || o2.flat === true)) FX.opt.paint = false;
   }
 } catch (e) {}
 FX.save = function(){ try { localStorage.setItem('imp_fx2', JSON.stringify(Object.assign({q: FX.q}, FX.opt))); } catch (e) {} };
@@ -1420,7 +2087,7 @@ function syncPanel(){
   if (!FX.panel) return;
   FX.panel.querySelectorAll('[data-q]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-q') === FX.q); });
   FX.panel.querySelectorAll('[data-b]').forEach(function(b){ b.classList.toggle('on', (b.getAttribute('data-b') === '1') === (FX.opt.natb !== false)); });
-  var stNow = FX.opt.flat === true ? 'flat' : FX.opt.atlas === true ? 'atlas' : FX.opt.nova === false ? 'classic' : 'nova';
+  var stNow = FX.opt.flat === true ? 'flat' : FX.opt.atlas === true ? 'atlas' : FX.opt.paint === true ? 'paint' : FX.opt.nova === false ? 'classic' : 'nova';
   FX.panel.querySelectorAll('[data-n]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-n') === stNow); });
   FX.panel.querySelectorAll('input[data-o]').forEach(function(c){ c.checked = FX.opt[c.getAttribute('data-o')] !== false; });
 }
@@ -1459,6 +2126,10 @@ function ensureBtn(){
     'html.ist-nova #ifxPanel .seg button.on{background:linear-gradient(180deg,#f0cd82,#cf9a3e);color:#2a1d06;box-shadow:0 1px 4px rgba(0,0,0,.4)}' +
     'html.ist-nova #ifxPanel .row.nv{border-top:0;padding-bottom:7px;margin-bottom:2px;border-bottom:1px solid rgba(240,205,130,.2)}' +
     'html.ist-nova #ifxPanel .row.nv,html.ist-flat #ifxPanel .row.nv{flex-wrap:wrap}' +
+    /* rząd „Styl grafiki” ma 5 przycisków – schodzą do drugiej linii i mieszczą się w panelu */
+    '#ifxPanel .row.nv{flex-wrap:wrap}' +
+    '#ifxPanel .row.nv .seg{flex:1 1 100%;flex-wrap:wrap;justify-content:center;border-radius:14px;box-sizing:border-box;max-width:100%}' +
+    '#ifxPanel .row.nv .seg button{flex:1 1 auto;white-space:nowrap}' +
     /* styl Prosty: płaski, bez gradientów i cieni */
     'html.ist-flat #ifxBtn{padding:5px 11px;color:#e8edf3;background:#2b3442;border:1px solid #4b586b;border-radius:6px;box-shadow:none}' +
     'html.ist-flat #ifxBtn:hover{background:#38455a}' +
@@ -1484,7 +2155,7 @@ function ensureBtn(){
   b.title = 'Ustawienia efektów wizualnych (woda, cienie, przejścia, grafika przybliżenia)';
   var p = document.createElement('div'); p.id = 'ifxPanel';
   p.innerHTML = '<b>✨ Efekty wizualne</b>' +
-    '<div class="row nv"><span>Styl grafiki<br><small style="margin:0">pola, budynki, jednostki, granice</small></span><span class="seg"><button type="button" data-n="nova">Nowy</button><button type="button" data-n="flat">Prosty</button><button type="button" data-n="classic">Klasyczny</button><button type="button" data-n="atlas">Atlas</button></span></div>' +
+    '<div class="row nv"><span>Styl grafiki<br><small style="margin:0">pola, budynki, jednostki, granice</small></span><span class="seg"><button type="button" data-n="nova">Nowy</button><button type="button" data-n="flat">Prosty</button><button type="button" data-n="classic">Klasyczny</button><button type="button" data-n="atlas">Atlas</button><button type="button" data-n="paint">Malowany</button></span></div>' +
     '<div class="row"><span>Shader mapy<br><small style="margin:0">woda, rzeki, cienie</small></span><span class="seg"><button type="button" data-q="high">Wysoki</button><button type="button" data-q="low">Niski</button><button type="button" data-q="off">Wył.</button></span></div>' +
     '<div class="row"><span>Granice państw</span><span class="seg"><button type="button" data-b="1">Naturalne</button><button type="button" data-b="0">Proste</button></span></div>' +
     '<label class="row"><span>Cienie</span><input type="checkbox" data-o="shadow"></label>' +
@@ -1500,7 +2171,7 @@ function ensureBtn(){
     x.onclick = function(){ FX.q = x.getAttribute('data-q'); FX.scale = 1; FX.slow = FX.fast = 0; FX.save(); syncPanel(); redrawAll(); };
   });
   p.querySelectorAll('[data-n]').forEach(function(x){
-    x.onclick = function(){ var m = x.getAttribute('data-n'); FX.opt.flat = m === 'flat'; FX.opt.atlas = m === 'atlas'; FX.opt.nova = m === 'nova' || m === 'atlas'; FX.save(); syncPanel(); applyNova(); };
+    x.onclick = function(){ var m = x.getAttribute('data-n'); FX.opt.flat = m === 'flat'; FX.opt.atlas = m === 'atlas'; FX.opt.paint = m === 'paint'; FX.opt.nova = m === 'nova' || m === 'atlas' || m === 'paint'; FX.save(); syncPanel(); applyNova(); };
   });
   p.querySelectorAll('[data-b]').forEach(function(x){
     x.onclick = function(){ FX.opt.natb = x.getAttribute('data-b') === '1'; FX.save(); syncPanel(); redrawAll(); };
@@ -1518,7 +2189,7 @@ function placeUI(rc){
   else { x = rc.left + 10; y = rc.top + 10; }
   var pk = x + '|' + y; if (FX.btn.__pk !== pk){ FX.btn.__pk = pk; FX.btn.style.display = 'block'; FX.btn.style.left = x + 'px'; FX.btn.style.top = y + 'px'; }
   var pw = FX.panel, pl = Math.max(8, Math.min(window.innerWidth - 280, x)), pt = y + 32;
-  if (pt + 412 > window.innerHeight) pt = Math.max(8, y - 412);
+  if (pt + 440 > window.innerHeight) pt = Math.max(8, y - 440);
   var wk2 = pl + '|' + pt; if (pw.__wk !== wk2){ pw.__wk = wk2; pw.style.left = pl + 'px'; pw.style.top = pt + 'px'; }
 }
 
@@ -1616,6 +2287,197 @@ hookDraw();
 requestAnimationFrame(frame);
 })();
 ;
+/* ===== styl „Malowany”: grafika podpól naturalnych w widoku przybliżonym (zachowuje budynki z 7-wyglady.js) ===== */
+(function(){
+'use strict';
+if (typeof window.subArt !== 'function') return;
+var origSub = window.subArt;
+var BLDG = {keep:1, wall:1, gate:1, roofs:1, house:1, fence:1, tower:1, palisade:1};
+
+function sr(sv, n, i){
+  var v = Math.sin((sv + i * 1.7) * 127.1 + (n * 91 + i * 3.3) * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+function sEll(g, x, y, rx, ry, fill){ g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }
+function sPine(g, tx, ty, sc, c1, c2){
+  sEll(g, tx + 2.2 * sc, ty + 4.4 * sc, 5.2 * sc, 2.0 * sc, 'rgba(10,24,14,.28)');
+  g.fillStyle = '#4f3822'; g.fillRect(tx - 1.0 * sc, ty + 1.5 * sc, 2.0 * sc, 3.6 * sc);
+  for (var k = 0; k < 3; k++){
+    var by = ty + 2.6 * sc - k * 3.6 * sc, w = (6.2 - k * 1.3) * sc, top = by - 5.2 * sc;
+    g.fillStyle = c1; g.beginPath(); g.moveTo(tx, top); g.quadraticCurveTo(tx - w * .5, top + (by - top) * .65, tx - w, by); g.lineTo(tx, by + .5 * sc); g.closePath(); g.fill();
+    g.fillStyle = c2; g.beginPath(); g.moveTo(tx, top); g.quadraticCurveTo(tx + w * .5, top + (by - top) * .65, tx + w, by); g.lineTo(tx, by + .5 * sc); g.closePath(); g.fill();
+  }
+}
+function sRock(g, rx, ry, sc, c1, c2){
+  sEll(g, rx + 1.2 * sc, ry + 3.2 * sc, 5.2 * sc, 2.1 * sc, 'rgba(16,22,26,.28)');
+  g.fillStyle = c2;
+  g.beginPath(); g.moveTo(rx - 5 * sc, ry + 2.5 * sc); g.lineTo(rx - 3.4 * sc, ry - 3 * sc); g.lineTo(rx + 1.8 * sc, ry - 4.2 * sc); g.lineTo(rx + 5.2 * sc, ry + .8 * sc); g.lineTo(rx + 3.2 * sc, ry + 3.8 * sc); g.closePath(); g.fill();
+  g.fillStyle = c1;
+  g.beginPath(); g.moveTo(rx - 5 * sc, ry + 2.5 * sc); g.lineTo(rx - 3.4 * sc, ry - 3 * sc); g.lineTo(rx + 1.8 * sc, ry - 4.2 * sc); g.lineTo(rx + .4 * sc, ry + .4 * sc); g.closePath(); g.fill();
+}
+function sWave(g, w, yy, col, lw){
+  g.strokeStyle = col; g.lineWidth = lw || 1.2;
+  g.beginPath(); g.moveTo(-w, yy); g.quadraticCurveTo(-w / 2, yy - 2.6, 0, yy); g.quadraticCurveTo(w / 2, yy + 2.6, w, yy); g.stroke();
+}
+
+window.subArt = function(g, art, x, y, s, n, sv, tk, wd){
+  if (BLDG[art] || typeof paintOn !== 'function' || !paintOn()) return origSub.apply(this, arguments);   /* tylko styl „Malowany” */
+  var u = s / 16, i;
+  g.save(); g.translate(x, y); g.scale(u, u); g.lineCap = 'round'; g.lineJoin = 'round';
+  switch (art){
+    case 'grass': case 'tall': {
+      var L = art === 'tall' ? 7 : 4, H = art === 'tall' ? 6.8 : 4.2;
+      g.strokeStyle = art === 'tall' ? 'rgba(26,78,20,.62)' : 'rgba(42,96,28,.44)'; g.lineWidth = 1.2;
+      for (i = 0; i < L; i++){
+        var px = -9 + sr(sv, n, i) * 18, py = -4 + sr(sv, n, i + 9) * 12;
+        g.beginPath();
+        g.moveTo(px - 1.5, py + H * .4); g.quadraticCurveTo(px - 2.5, py - H * .4, px - 3.2, py - H);
+        g.moveTo(px, py + H * .4); g.quadraticCurveTo(px + .2, py - H * .5, px + .6, py - H - 1);
+        g.moveTo(px + 1.5, py + H * .4); g.quadraticCurveTo(px + 2.4, py - H * .3, px + 3.0, py - H * .85);
+        g.stroke();
+      }
+      break;
+    }
+    case 'flowers': {
+      var C = ['#fffdf2', '#ffe066', '#f4a2b8', '#c6d8ff'];
+      for (i = 0; i < 6; i++){
+        var fx = -9 + sr(sv, n, i) * 18, fy = -7 + sr(sv, n, i + 5) * 14;
+        sEll(g, fx, fy + 1.4, 2.2, 1.0, 'rgba(44,96,30,.28)');
+        sEll(g, fx, fy, 1.7, 1.5, C[i % 4]);
+        sEll(g, fx + 1.8, fy + .7, 1.2, 1.1, C[(i + 1) % 4]);
+      }
+      break;
+    }
+    case 'bush': {
+      sEll(g, 1.5, 6.8, 10.5, 3.2, 'rgba(14,28,12,.26)');
+      [[-4.5, 2.2, 5.8, '#3b712d'], [4.2, 3.0, 5.4, '#366829'], [0, -2.6, 5.8, '#538e3d'], [-1.8, -3.4, 3.2, '#73ad4f']].forEach(function(b){
+        g.fillStyle = b[3]; g.beginPath(); g.arc(b[0], b[1], b[2], 0, 7); g.fill();
+      });
+      break;
+    }
+    case 'hill': {
+      sEll(g, 1, 8.2, 13, 3.2, 'rgba(20,38,14,.20)');
+      g.fillStyle = 'rgba(235,252,188,.34)';
+      g.beginPath(); g.moveTo(-13, 8); g.quadraticCurveTo(0, -14, 13, 8); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(44,82,26,.28)';
+      g.beginPath(); g.moveTo(1, -5); g.quadraticCurveTo(8, -2, 13, 8); g.lineTo(1.5, 8); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,252,220,.38)'; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(-12, 7.2); g.quadraticCurveTo(-2, -10.5, 2, -4.5); g.stroke();
+      break;
+    }
+    case 'rocks':
+      sRock(g, -4.2, 2.2, 1.12, '#a7b0ac', '#6d7774');
+      sRock(g, 5.0, -2.0, .84, '#b3bcb8', '#79837f');
+      sRock(g, 4.0, 5.8, .72, '#9ca5a1', '#66706d');
+      break;
+    case 'stream':
+      sWave(g, 13, -5, 'rgba(235,250,255,.72)', 1.3);
+      sWave(g, 12, 2.5, 'rgba(235,250,255,.55)', 1.15);
+      sWave(g, 10, 8.5, 'rgba(235,250,255,.40)', .95);
+      break;
+    case 'forest':
+      sPine(g, -6.8, -1.2, 1.05, '#2e7e46', '#1c5630');
+      sPine(g, 6.5, -.2, 1.0, '#2a7542', '#194e2c');
+      sPine(g, -.5, 4.0, 1.12, '#34884c', '#1f5e34');
+      break;
+    case 'sparse':
+      sPine(g, -5.2, 2.4, .96, '#398a4c', '#236235');
+      sPine(g, 6.4, -2.8, .82, '#348147', '#205b32');
+      break;
+    case 'clearing': {
+      g.strokeStyle = 'rgba(42,96,28,.40)'; g.lineWidth = 1.1;
+      for (i = 0; i < 4; i++){ var cx0 = -8 + sr(sv, n, i) * 16, cy0 = -4 + sr(sv, n, i + 7) * 10; g.beginPath(); g.moveTo(cx0, cy0 + 3); g.quadraticCurveTo(cx0 - 1, cy0, cx0 - 1.4, cy0 - 3); g.stroke(); }
+      for (i = 0; i < 3; i++) sEll(g, -6 + sr(sv, n, i + 3) * 12, -5 + sr(sv, n, i + 11) * 10, 1.4, 1.3, i % 2 ? '#ffe066' : '#fffdf2');
+      break;
+    }
+    case 'undergrowth':
+      sPine(g, -5.8, 2.4, .72, '#358248', '#1f5b32');
+      [[4, 3.2, 4.4, '#3a7836'], [7.8, .4, 3.4, '#4c8c42'], [-.5, 6.8, 3.4, '#366f32']].forEach(function(b){ g.fillStyle = b[3]; g.beginPath(); g.arc(b[0], b[1], b[2], 0, 7); g.fill(); });
+      break;
+    case 'log':
+      g.save(); g.rotate(-.32 + sr(sv, n, 1) * .55);
+      sEll(g, 1, 3.2, 11, 2.5, 'rgba(18,14,8,.28)');
+      g.fillStyle = '#6c4b2b'; g.strokeStyle = '#3b2614'; g.lineWidth = 1.0;
+      g.beginPath(); g.roundRect ? g.roundRect(-10, -2.8, 20, 5.6, 2) : g.rect(-10, -2.8, 20, 5.6); g.fill(); g.stroke();
+      g.fillStyle = '#caa56c'; g.beginPath(); g.ellipse(9.6, 0, 2.2, 2.7, 0, 0, 7); g.fill(); g.stroke();
+      g.restore();
+      break;
+    case 'sand':
+      for (i = 0; i < 6; i++) sEll(g, -9 + sr(sv, n, i) * 18, -7 + sr(sv, n, i + 4) * 14, 1.0, .8, 'rgba(136,94,38,.32)');
+      g.strokeStyle = 'rgba(155,108,45,.28)'; g.lineWidth = .95;
+      g.beginPath(); g.moveTo(-10, 3); g.quadraticCurveTo(0, -.8, 10, 3); g.stroke();
+      break;
+    case 'dune':
+      g.fillStyle = 'rgba(255,244,198,.48)'; g.beginPath(); g.moveTo(-13, 8); g.quadraticCurveTo(-3, -11, 13, 4); g.lineTo(13, 8); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(154,100,36,.34)'; g.beginPath(); g.moveTo(-3, -5.5); g.quadraticCurveTo(6, -4.5, 13, 4); g.lineTo(13, 8); g.lineTo(0, 8); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,250,224,.55)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(-12, 7.2); g.quadraticCurveTo(-3, -10.5, 4, -3.5); g.stroke();
+      break;
+    case 'gravel':
+      for (i = 0; i < 7; i++) sEll(g, -9 + sr(sv, n, i) * 18, -7 + sr(sv, n, i + 6) * 14, 1.5 + sr(sv, n, i + 2), 1.0 + sr(sv, n, i + 3) * .7, i % 2 ? 'rgba(92,86,74,.44)' : 'rgba(255,252,240,.34)');
+      break;
+    case 'drybush':
+      sEll(g, 1, 6.2, 7, 2.2, 'rgba(70,50,18,.22)');
+      g.strokeStyle = '#7c682e'; g.lineWidth = 1.25;
+      for (i = 0; i < 7; i++){ var a = -Math.PI / 2 + (i - 3) * .42; g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(Math.cos(a) * 5, 6 + Math.sin(a) * 6, Math.cos(a) * 9, 6 + Math.sin(a) * 10.5); g.stroke(); }
+      break;
+    case 'wadi':
+      sWave(g, 13, -3, 'rgba(112,74,28,.52)', 1.7);
+      sWave(g, 12, 5, 'rgba(112,74,28,.34)', 1.1);
+      break;
+    case 'crag':
+      sEll(g, 1.5, 8.2, 12, 2.8, 'rgba(16,22,28,.30)');
+      g.fillStyle = '#5c6872'; g.beginPath(); g.moveTo(-12, 8); g.lineTo(-6, -8); g.lineTo(0, -1); g.lineTo(6, -11); g.lineTo(12, 8); g.closePath(); g.fill();
+      g.fillStyle = '#a6b2b8'; g.beginPath(); g.moveTo(-12, 8); g.lineTo(-6, -8); g.lineTo(-2.5, 8); g.closePath(); g.fill();
+      g.fillStyle = '#b4c0c6'; g.beginPath(); g.moveTo(0, -1); g.lineTo(6, -11); g.lineTo(5.5, 8); g.lineTo(-2, 8); g.closePath(); g.fill();
+      break;
+    case 'peak':
+      sEll(g, 1.5, 8.2, 13, 3.0, 'rgba(16,24,32,.32)');
+      g.fillStyle = '#9aa6ae'; g.beginPath(); g.moveTo(-13, 8); g.lineTo(0, -14); g.lineTo(1.5, 8); g.closePath(); g.fill();
+      g.fillStyle = '#5d6b75'; g.beginPath(); g.moveTo(0, -14); g.lineTo(13, 8); g.lineTo(1.5, 8); g.closePath(); g.fill();
+      g.fillStyle = '#f6fafd'; g.beginPath(); g.moveTo(0, -14); g.lineTo(-5.2, -5.5); g.lineTo(-2.2, -4.2); g.lineTo(.8, -6.8); g.closePath(); g.fill();
+      g.fillStyle = '#bcd0de'; g.beginPath(); g.moveTo(0, -14); g.lineTo(5.2, -5.2); g.lineTo(2.4, -4.4); g.lineTo(.8, -6.8); g.closePath(); g.fill();
+      break;
+    case 'snow':
+      for (i = 0; i < 6; i++) sEll(g, -9 + sr(sv, n, i) * 18, -7 + sr(sv, n, i + 4) * 14, 1.8, 1.1, 'rgba(130,170,200,.26)');
+      g.strokeStyle = 'rgba(255,255,255,.72)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, 3.5); g.quadraticCurveTo(-2, -2, 9, 3); g.stroke();
+      break;
+    case 'scree':
+      for (i = 0; i < 8; i++){
+        var sx = -9 + sr(sv, n, i) * 18, sy = -7 + sr(sv, n, i + 5) * 14;
+        g.fillStyle = i % 2 ? '#646f76' : '#9ea8ae';
+        g.beginPath(); g.moveTo(sx - 2.2, sy + 1.8); g.lineTo(sx, sy - 2); g.lineTo(sx + 2.4, sy + 1.4); g.closePath(); g.fill();
+      }
+      break;
+    case 'chasm':
+      g.strokeStyle = 'rgba(180,194,206,.45)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-12, -4); g.lineTo(-5, 0); g.lineTo(-1, -6); g.lineTo(5, 2); g.lineTo(12, -3); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.moveTo(-10, 5); g.lineTo(-2, 8); g.lineTo(4, 4); g.lineTo(11, 8); g.stroke();
+      break;
+    case 'deep':
+      sWave(g, 13, -4, 'rgba(190,228,255,.36)', 1.2);
+      sWave(g, 12, 5, 'rgba(190,228,255,.26)', 1.0);
+      break;
+    case 'shallow':
+      sWave(g, 13, -5, 'rgba(235,252,255,.58)', 1.2);
+      sWave(g, 12, 4, 'rgba(235,252,255,.42)', 1.0);
+      sEll(g, -6, 8, 1.5, 1.0, 'rgba(218,205,164,.52)');
+      sEll(g, 7, 7, 1.2, .9, 'rgba(218,205,164,.48)');
+      break;
+    case 'reeds':
+      g.strokeStyle = '#326d3a'; g.lineWidth = 1.35;
+      for (i = 0; i < 6; i++){
+        var rx2 = -8 + i * 3.2, h = 7.5 + sr(sv, n, i) * 5, lean = sr(sv, n, i + 3) * 2.4 - 1.2;
+        g.beginPath(); g.moveTo(rx2, 7); g.quadraticCurveTo(rx2 + lean * .5, 7 - h * .5, rx2 + lean, 7 - h); g.stroke();
+        sEll(g, rx2 + lean, 7 - h - 1.4, .95, 2.0, '#6a4826');
+      }
+      break;
+    default:
+      g.restore();
+      return origSub.apply(this, arguments);
+  }
+  g.restore();
+};
+})();
+
 /* >>>>>>>>>> imperia-view.js <<<<<<<<<< */
 /* ===== imperia-fz.js ===== */
 /* ==========================================================

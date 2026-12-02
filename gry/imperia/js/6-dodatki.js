@@ -793,8 +793,78 @@ window.genPeaks = function(t, w, h){
 };
 
 /* ---------- grafika ---------- */
-var PAD = 0.75;                            /* ile promienia szczyt może wystawać ponad górną krawędź pola */
+var PAD = 0.78;                            /* ile promienia szczyt może wystawać ponad górną krawędź pola */
+/* styl „Malowany”: Wysokie Góry z granitowymi ścianami, granią i lodowcową czapą */
+function paintPeakBase(g, v, se){
+  var rn = gRng(7711 + v * 47 + se * 13), win = se === 3, i;
+  gfxTerrain(g, 4, v, se);
+  g.save(); gHexPath(g, R + .6); g.clip();
+  /* głębszy skalny cień wąwozów i chłodny ton nieprzekraczalnego masywu */
+  var rg = g.createRadialGradient(0, R * .15, R * .1, 0, 0, R * 1.05);
+  rg.addColorStop(0, 'rgba(14,22,36,.44)');
+  rg.addColorStop(.75, 'rgba(18,28,44,.28)');
+  rg.addColorStop(1, 'rgba(14,22,36,.12)');
+  g.fillStyle = rg; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6);
+  /* drobne piargi i cień rzucany przez główny masyw */
+  gEll(g, W * .06, R * .54, W * .42, R * .22, 'rgba(8,14,24,.44)');
+  for (i = 0; i < 4; i++){
+    var bx = (rn() - .5) * W * .62, by = R * .45 + (rn() - .5) * R * .28;
+    gEll(g, bx, by, 2.2 + rn() * 1.4, 1.2 + rn() * .6, win ? 'rgba(205,220,232,.55)' : 'rgba(92,104,116,.55)');
+  }
+  g.restore();
+  /* subtelna, rzeźbiona krawędź masywu (czytelna granica bez twardej czarnej ramki) */
+  g.strokeStyle = 'rgba(14,22,36,.42)'; g.lineWidth = 1.25; gHexPath(g, R - .6); g.stroke();
+}
+function paintPeakTop(g, v, se){
+  var rn = gRng(8888 + v * 61 + se * 7), snowy = se === 3, i;
+  var peaks = [
+    {x: -W * .24, b: R * .48, h: R * 1.12, w: W * .22},
+    {x:  W * .24, b: R * .52, h: R * 1.26, w: W * .23},
+    {x:  0,       b: R * .58, h: R * 2.12, w: W * .36}
+  ];
+  peaks.forEach(function(p, idx){
+    var ax = p.x + (rn() - .5) * W * .07, ay = p.b - p.h, lx = p.x - p.w, rx = p.x + p.w;
+    var mx = p.x + p.w * .08 + (rn() - .5) * p.w * .18;
+    var midY = p.b - p.h * .46;
+    /* nasłoneczniona zachodnia ściana granitowa */
+    g.fillStyle = gLin(g, lx, ay, mx, p.b, snowy ? '#dce6ec' : '#b7c1c8', '#687681');
+    g.beginPath(); g.moveTo(lx, p.b); g.lineTo(lx + p.w * .32, p.b - p.h * .42); g.lineTo(ax, ay); g.lineTo(mx * .6 + ax * .4, midY); g.lineTo(mx, p.b); g.closePath(); g.fill();
+    /* chłodna zacieniona ściana wschodnia */
+    g.fillStyle = gLin(g, ax, ay, rx, p.b, '#5e6f7e', '#283440');
+    g.beginPath(); g.moveTo(mx, p.b); g.lineTo(mx * .6 + ax * .4, midY); g.lineTo(ax, ay); g.lineTo(rx - p.w * .28, p.b - p.h * .45); g.lineTo(rx, p.b); g.closePath(); g.fill();
+    /* rzeźbione żebra skalne i grań */
+    g.strokeStyle = 'rgba(18,26,36,.34)'; g.lineWidth = .9; g.beginPath();
+    g.moveTo(ax, ay); g.lineTo(mx * .6 + ax * .4, midY); g.lineTo(mx, p.b);
+    for (i = 0; i < 2; i++){
+      var f = .30 + i * .26, sx = ax + (mx - ax) * f + (rn() - .5) * 2.4;
+      g.moveTo(ax + (mx - ax) * f * .2, ay + p.h * f * .28); g.lineTo(sx, p.b - p.h * .08);
+    }
+    g.stroke();
+    /* słoneczny poblask lewej grani */
+    g.strokeStyle = 'rgba(255,252,244,.32)'; g.lineWidth = .85; g.beginPath();
+    g.moveTo(lx + p.w * .14, p.b - p.h * .16); g.lineTo(lx + p.w * .32, p.b - p.h * .42); g.lineTo(ax, ay); g.stroke();
+    /* rozbudowana lodowcowa czapa śnieżna */
+    var sy = ay + p.h * (snowy ? .54 : .45), zl = p.x - p.w * (snowy ? .48 : .43), zr = p.x + p.w * (snowy ? .48 : .43);
+    g.fillStyle = '#f8fbfd';
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(zl, sy);
+    g.lineTo(zl + (ax - zl) * .36, sy - p.h * .09);
+    g.lineTo(ax - p.w * .08, sy + p.h * .07);
+    g.lineTo(ax + p.w * .10, sy - p.h * .06);
+    g.lineTo(ax + p.w * .26, sy + p.h * .05);
+    g.lineTo(zr, sy - p.h * .02); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(130,164,192,.48)';
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(zr, sy - p.h * .02);
+    g.lineTo(ax + p.w * .26, sy + p.h * .05); g.lineTo(ax + p.w * .10, sy - p.h * .06); g.closePath(); g.fill();
+    /* lekka mgiełka wysokogórska u podnóża głównego szczytu */
+    if (idx === 2){
+      gBlot(g, p.x - p.w * .2, p.b - p.h * .16, p.w * .55, '225,238,248', .20);
+      gBlot(g, p.x + p.w * .28, p.b - p.h * .12, p.w * .48, '215,230,242', .16);
+    }
+  });
+}
+
 window.gfxPeakBase = function(g, v, se){
+  if (paintOn()) return paintPeakBase(g, v, se);
   var i;
   if (flatOn()){ g.save(); gHexPath(g, R + .6); g.clip(); g.fillStyle = gPal(4, se)[0]; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6); g.fillStyle = 'rgba(16,22,38,.3)'; g.fillRect(-W, -R - 3, 2 * W, 2 * R + 6); g.restore(); return; }
   gfxTerrain(g, 4, v, se);
@@ -808,6 +878,7 @@ window.gfxPeakBase = function(g, v, se){
 };
 
 window.gfxPeakTop = function(g, v, se){
+  if (paintOn()) return paintPeakTop(g, v, se);
   if (atlasOn()){ gAtlasPeaks(g, v, se); return; }   /* styl Atlas: odręczne szczyty z kreskowaniem */
   if (flatOn()){   /* styl Prosty: trzy płaskie trójkąty z białymi czapami */
     [[-W * .22, R * .48, R * 1.05, W * .21, '#8e959b'], [W * .22, R * .52, R * 1.18, W * .22, '#7b838a'], [0, R * .58, R * 2.05, W * .34, '#a3aaaf']].forEach(function(p){

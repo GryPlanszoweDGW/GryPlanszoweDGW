@@ -316,3 +316,548 @@ window.CMLV = {xp: addXp, level: lvOf, points: pts, tree: TREE, buy: buy};
     };
   });
 })();
+
+/* ==========================================================
+   Imperia – TIMELAPSE PAŃSTWA (historia granic na mapie)
+   • Automatycznie zapisuje stan terytoriów i miast co rundę (kompresja RLE w S.tl).
+   • Dodaje przycisk „🎞 Timelapse państwa” w oknie Statystyki.
+   • Pozwala odtwarzać rozwój swojego państwa lub całego świata z suwakiem i prędkością.
+   ========================================================== */
+(function(){
+'use strict';
+
+/* ---------- kompresja RLE dla S.own (tylko cyfry 0-9) ---------- */
+function rleEnc(str){
+  if (!str) return '';
+  var out = '', n = str.length, i = 0;
+  while (i < n){
+    var ch = str.charAt(i), j = i + 1;
+    while (j < n && str.charAt(j) === ch) j++;
+    var len = j - i;
+    out += len >= 4 ? (ch + 'x' + len + '.') : str.slice(i, j);
+    i = j;
+  }
+  return out;
+}
+function rleDec(str, expected){
+  if (!str) return '';
+  var out = '', n = str.length, i = 0;
+  while (i < n){
+    var ch = str.charAt(i);
+    if (i + 1 < n && str.charAt(i + 1) === 'x'){
+      var dot = str.indexOf('.', i + 2);
+      if (dot > i + 2){
+        var cnt = parseInt(str.slice(i + 2, dot), 10) || 0;
+        if (cnt > 0) out += ch.repeat(cnt);
+        i = dot + 1;
+        continue;
+      }
+    }
+    out += ch;
+    i++;
+  }
+  if (expected && out.length < expected) out += '0'.repeat(expected - out.length);
+  return out;
+}
+
+function snapCities(){
+  if (!S || !S.cities) return [];
+  return S.cities.map(function(c){ return [c.q, c.r, c.o, c.lv || 1]; });
+}
+
+function capture(updateCurrent){
+  try {
+    if (typeof S === 'undefined' || !S || !S.own || !S.t || !S.pl || !S.w || !S.h) return;
+    if (!Array.isArray(S.tl)) S.tl = [];
+    var rd = S.round || 1;
+    var enc = rleEnc(S.own);
+    var cit = snapCities();
+    var last = S.tl.length ? S.tl[S.tl.length - 1] : null;
+    if (!last || rd > last.r){
+      S.tl.push({r: rd, o: enc, c: cit});
+      if (S.tl.length > 600) S.tl.splice(1, S.tl.length - 600);
+    } else if (updateCurrent && rd === last.r){
+      if (last.o !== enc || last.c.length !== cit.length){
+        last.o = enc;
+        last.c = cit;
+      }
+    }
+  } catch (e) {}
+}
+
+/* ---------- podpięcie nagrywania pod doEnd() i render() ---------- */
+var _doEnd = window.doEnd;
+if (typeof _doEnd === 'function'){
+  window.doEnd = function(){
+    capture(false);
+    var res = _doEnd.apply(this, arguments);
+    capture(false);
+    return res;
+  };
+}
+var _render = window.render;
+if (typeof _render === 'function'){
+  window.render = function(){
+    try {
+      if (typeof S !== 'undefined' && S && S.own && S.pl){
+        if (!Array.isArray(S.tl) || !S.tl.length || (S.round || 1) > S.tl[S.tl.length - 1].r){
+          capture(false);
+        } else if (S.over >= 0){
+          capture(true);
+        }
+      }
+    } catch (e) {}
+    return _render.apply(this, arguments);
+  };
+}
+
+/* ---------- style nakładki timelapse ---------- */
+var css = document.createElement('style');
+css.textContent = [
+  '.tl-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(240,204,131,.32);background:linear-gradient(135deg,rgba(240,204,131,.12),rgba(20,34,56,.65))}',
+  '.tl-bar .tl-meta{font-size:12px;color:#c9d4e4}',
+  '#tlOv{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 0,rgba(40,30,12,.58),rgba(4,8,14,.92));backdrop-filter:blur(4px);display:none;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}',
+  '#tlOv.on{display:flex;align-items:flex-start;justify-content:center}',
+  '#tlBox{width:100%;max-width:920px;margin:auto;background:linear-gradient(180deg,#1b2a42,#121d30);border:1px solid rgba(240,204,131,.38);border-radius:20px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.65);color:var(--fg,#e8edf5)}',
+  '#tlBox .tl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid rgba(240,204,131,.2)}',
+  '#tlBox h2{margin:0;font-size:20px;color:#f6dfa6;display:flex;align-items:center;gap:8px}',
+  '.tl-tabs{display:inline-flex;background:rgba(6,12,22,.7);border:1px solid rgba(164,184,211,.22);border-radius:10px;padding:3px;gap:3px}',
+  '.tl-tabs button{border:0;background:transparent;color:#9aa9bd;padding:5px 11px;border-radius:7px;font-size:12.5px;font-weight:700;cursor:pointer}',
+  '.tl-tabs button.on{background:rgba(240,204,131,.92);color:#2c1f0a}',
+  '.tl-stage{position:relative;margin-top:12px;border-radius:14px;overflow:hidden;border:1px solid rgba(164,184,211,.2);background:#0c1726;display:flex;align-items:center;justify-content:center;min-height:260px}',
+  '#tlCv{display:block;width:100%;height:auto;max-height:58vh}',
+  '.tl-badge{position:absolute;top:10px;left:10px;padding:5px 11px;border-radius:999px;background:rgba(8,14,24,.78);border:1px solid rgba(240,204,131,.4);color:#f6dfa6;font-size:13px;font-weight:800;pointer-events:none;backdrop-filter:blur(3px)}',
+  '.tl-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(8,15,27,.75);border:1px solid rgba(164,184,211,.16)}',
+  '.tl-ctrl button{min-width:36px;padding:6px 11px;border-radius:8px;font-weight:700;cursor:pointer}',
+  '.tl-rng{flex:1 1 180px;accent-color:#f0cc83;cursor:pointer;height:6px}',
+  '.tl-spd{display:inline-flex;gap:3px;background:rgba(255,255,255,.05);padding:3px;border-radius:8px}',
+  '.tl-spd button{border:0;background:transparent;color:#9aa9bd;padding:4px 8px;min-width:0;border-radius:6px;font-size:12px}',
+  '.tl-spd button.on{background:rgba(240,204,131,.25);color:#f6dfa6;border:1px solid rgba(240,204,131,.5)}',
+  '.tl-info{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}',
+  '.tl-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;background:rgba(8,15,27,.75);border:1px solid rgba(164,184,211,.18)}',
+  '.tl-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 10px}',
+  '.tl-up{color:#7ee2a8;font-weight:700;font-size:12px}',
+  '.tl-dn{color:#f08080;font-weight:700;font-size:12px}',
+  '.tl-hint{margin-top:8px;font-size:12px;color:#9aa9bd;line-height:1.45}',
+  '@media(max-width:560px){#tlBox{padding:12px}.tl-ctrl{gap:6px;padding:8px}}'
+].join('\n');
+document.head.appendChild(css);
+
+/* ---------- DOM modalu ---------- */
+var ov = document.createElement('div');
+ov.id = 'tlOv';
+ov.innerHTML =
+  '<div id="tlBox">' +
+    '<div class="tl-top">' +
+      '<h2>🎞 Timelapse państwa</h2>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+        '<div class="tl-tabs" id="tlTabs">' +
+          '<button type="button" data-mode="mine" class="on">Moje państwo</button>' +
+          '<button type="button" data-mode="all">Cały świat</button>' +
+        '</div>' +
+        '<button type="button" id="tlClose">✕ Zamknij</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tl-stage">' +
+      '<canvas id="tlCv"></canvas>' +
+      '<div class="tl-badge" id="tlBadge">Runda 1</div>' +
+    '</div>' +
+    '<div class="tl-ctrl">' +
+      '<button type="button" id="tlPlay" class="p">▶ Odtwórz</button>' +
+      '<button type="button" id="tlRestart" title="Od początku">↺</button>' +
+      '<input type="range" id="tlRange" class="tl-rng" min="0" max="0" value="0">' +
+      '<span id="tlStep" style="font-size:12.5px;min-width:74px;text-align:center;color:#f6dfa6;font-weight:700">1 / 1</span>' +
+      '<div class="tl-spd" id="tlSpd">' +
+        '<button type="button" data-sp="0.5">0.5×</button>' +
+        '<button type="button" data-sp="1" class="on">1×</button>' +
+        '<button type="button" data-sp="2">2×</button>' +
+        '<button type="button" data-sp="4">4×</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tl-info" id="tlInfo"></div>' +
+    '<div class="tl-hint" id="tlHint"></div>' +
+  '</div>';
+document.body.appendChild(ov);
+
+var cvEl = document.getElementById('tlCv');
+var badgeEl = document.getElementById('tlBadge');
+var playBtn = document.getElementById('tlPlay');
+var restartBtn = document.getElementById('tlRestart');
+var rangeEl = document.getElementById('tlRange');
+var stepEl = document.getElementById('tlStep');
+var infoEl = document.getElementById('tlInfo');
+var hintEl = document.getElementById('tlHint');
+var tabsEl = document.getElementById('tlTabs');
+var spdEl = document.getElementById('tlSpd');
+
+/* ---------- stan odtwarzacza ---------- */
+var frames = [], idx = 0, playing = false, timer = 0, speed = 1, mode = 'mine';
+var bgCanvas = null, bgKey = '', geom = null, landCount = 1;
+
+function pCol(i){
+  if (!S || !S.pl || !S.pl[i]) return '#888888';
+  var p = S.pl[i];
+  if (p.col) return p.col;
+  if (typeof N !== 'undefined' && N[p.ni] && N[p.ni].c) return N[p.ni].c;
+  return '#888888';
+}
+function pName(i){
+  if (!S || !S.pl || !S.pl[i]) return 'Państwo';
+  return S.pl[i].kingdom || S.pl[i].name || ('Gracz ' + (i + 1));
+}
+function myPlayerIdx(){
+  try {
+    if (typeof spec !== 'undefined' && spec) return -1;
+    return typeof meIdx === 'function' ? meIdx() : -1;
+  } catch (e) { return -1; }
+}
+
+function hexPoly(g, x, y, r){
+  g.beginPath();
+  for (var k = 0; k < 6; k++){
+    var a = Math.PI / 180 * (60 * k - 30);
+    if (k) g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a));
+    else g.moveTo(x + r * Math.cos(a), y + r * Math.sin(a));
+  }
+  g.closePath();
+}
+
+function hexVert(x, y, r, k){
+  var a = Math.PI / 180 * (60 * (k % 6) - 30);
+  return [x + r * Math.cos(a), y + r * Math.sin(a)];
+}
+
+/* sąsiedzi w kolejności odpowiadającej krawędziom k=0..5 heksa pointy-top */
+function edgeNb(q, r, k){
+  var odd = r & 1;
+  var d = odd
+    ? [[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]]
+    : [[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]];
+  return [q + d[k][0], r + d[k][1]];
+}
+
+/* dopasowanie rozmiaru canvasu i cache podkładu terenu */
+function buildBg(){
+  var w = S.w, h = S.h;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cssW = Math.min(860, Math.max(300, (cvEl.parentElement && cvEl.parentElement.clientWidth) || 720));
+  var sq3 = Math.sqrt(3);
+  var unitsW = (w + 0.5) * sq3;
+  var unitsH = (h - 1) * 1.5 + 2;
+  var maxCssH = Math.max(240, Math.min(500, Math.round(window.innerHeight * 0.54)));
+  var pad = 14;
+  var rFit = Math.min((cssW - pad * 2) / unitsW, (maxCssH - pad * 2) / unitsH);
+  var r = Math.max(3, rFit);
+  var mapW = unitsW * r, mapH = unitsH * r;
+  var cssH = Math.round(mapH + pad * 2);
+  var key = w + 'x' + h + '|' + cssW + 'x' + cssH + '|' + dpr + '|' + (S.t ? S.t.slice(0, 24) : '');
+
+  geom = {
+    r: r,
+    hw: sq3 * r,
+    ox: (cssW - mapW) / 2 + (sq3 * r) / 2,
+    oy: (cssH - mapH) / 2 + r,
+    cssW: cssW,
+    cssH: cssH,
+    dpr: dpr
+  };
+
+  if (bgCanvas && bgKey === key) return;
+  bgKey = key;
+
+  cvEl.width = Math.round(cssW * dpr);
+  cvEl.height = Math.round(cssH * dpr);
+  cvEl.style.width = cssW + 'px';
+  cvEl.style.height = cssH + 'px';
+
+  bgCanvas = document.createElement('canvas');
+  bgCanvas.width = cvEl.width;
+  bgCanvas.height = cvEl.height;
+  var g = bgCanvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#0c1726';
+  g.fillRect(0, 0, cssW, cssH);
+
+  var terrCols = ['#1b4870', '#3176a3', '#8c7a49', '#2b5936', '#5c646b', '#527045', '#877f5c', '#3c5240'];
+  landCount = 0;
+  for (var y = 0; y < h; y++){
+    for (var x = 0; x < w; x++){
+      var ty = +S.t.charAt(y * w + x) || 0;
+      if (ty >= 2) landCount++;
+      var cx_ = geom.ox + (x + (y & 1) * 0.5) * geom.hw;
+      var cy_ = geom.oy + y * 1.5 * geom.r;
+      hexPoly(g, cx_, cy_, geom.r + 0.35);
+      g.fillStyle = terrCols[ty] || '#3a4a3a';
+      g.fill();
+      if (geom.r >= 6){
+        g.strokeStyle = 'rgba(0,0,0,.18)';
+        g.lineWidth = 0.6;
+        g.stroke();
+      }
+    }
+  }
+  if (!landCount) landCount = 1;
+}
+
+function drawFrame(){
+  if (!frames.length || !S) return;
+  buildBg();
+  var fr = frames[idx] || frames[0];
+  var own = fr.dec || (fr.dec = rleDec(fr.o, S.w * S.h));
+  var w = S.w, h = S.h, mi = myPlayerIdx();
+  var fullVis = (mi < 0) || !!S.reveal || (S.over >= 0);
+  var seen = (!fullVis && S.pl[mi] && S.pl[mi].seen) ? S.pl[mi].seen : null;
+
+  var g = cvEl.getContext('2d');
+  g.setTransform(geom.dpr, 0, 0, geom.dpr, 0, 0);
+  g.drawImage(bgCanvas, 0, 0, geom.cssW, geom.cssH);
+
+  var counts = new Array(S.pl.length).fill(0);
+  var cityCounts = new Array(S.pl.length).fill(0);
+
+  /* 1) wypełnienie terytoriów */
+  for (var y = 0; y < h; y++){
+    for (var x = 0; x < w; x++){
+      var ti = y * w + x;
+      var o = (+own.charAt(ti) || 0) - 1;
+      if (o < 0) continue;
+      if (seen && o !== mi && seen.charAt(ti) !== '1') continue;
+      counts[o]++;
+      var isMine = (o === mi);
+      if (mode === 'mine' && mi >= 0 && !isMine){
+        /* delikatny cień innych odkrytych państw dla kontekstu */
+        var cx0 = geom.ox + (x + (y & 1) * 0.5) * geom.hw;
+        var cy0 = geom.oy + y * 1.5 * geom.r;
+        hexPoly(g, cx0, cy0, geom.r + 0.25);
+        g.fillStyle = pCol(o);
+        g.globalAlpha = 0.22;
+        g.fill();
+        g.globalAlpha = 1;
+        continue;
+      }
+      var cx_ = geom.ox + (x + (y & 1) * 0.5) * geom.hw;
+      var cy_ = geom.oy + y * 1.5 * geom.r;
+      hexPoly(g, cx_, cy_, geom.r + 0.25);
+      g.fillStyle = pCol(o);
+      g.globalAlpha = (mode === 'mine' && isMine) ? 0.86 : 0.78;
+      g.fill();
+      g.globalAlpha = 1;
+    }
+  }
+
+  /* 2) wyraźne zewnętrzne granice państw */
+  g.lineCap = 'round';
+  for (var y2 = 0; y2 < h; y2++){
+    for (var x2 = 0; x2 < w; x2++){
+      var ti2 = y2 * w + x2;
+      var o2 = (+own.charAt(ti2) || 0) - 1;
+      if (o2 < 0) continue;
+      if (mode === 'mine' && mi >= 0 && o2 !== mi) continue;
+      if (seen && o2 !== mi && seen.charAt(ti2) !== '1') continue;
+      var bx = geom.ox + (x2 + (y2 & 1) * 0.5) * geom.hw;
+      var by = geom.oy + y2 * 1.5 * geom.r;
+      g.strokeStyle = (mode === 'mine' && o2 === mi) ? '#fff4cf' : 'rgba(255,255,255,.72)';
+      g.lineWidth = Math.max(1.2, geom.r * 0.16);
+      g.beginPath();
+      for (var k = 0; k < 6; k++){
+        var nb = edgeNb(x2, y2, k);
+        var nq = nb[0], nr = nb[1];
+        var no = (nq >= 0 && nr >= 0 && nq < w && nr < h) ? ((+own.charAt(nr * w + nq) || 0) - 1) : -1;
+        if (no !== o2){
+          var v1 = hexVert(bx, by, geom.r, k);
+          var v2 = hexVert(bx, by, geom.r, k + 1);
+          g.moveTo(v1[0], v1[1]);
+          g.lineTo(v2[0], v2[1]);
+        }
+      }
+      g.stroke();
+    }
+  }
+
+  /* 3) miasta */
+  (fr.c || []).forEach(function(c){
+    var cq = c[0], cr = c[1], co = c[2], clv = c[3] || 1;
+    var ti = cr * w + cq;
+    if (seen && co !== mi && seen.charAt(ti) !== '1') return;
+    if (co >= 0 && co < cityCounts.length) cityCounts[co]++;
+    if (mode === 'mine' && mi >= 0 && co !== mi) return;
+    var mx = geom.ox + (cq + (cr & 1) * 0.5) * geom.hw;
+    var my = geom.oy + cr * 1.5 * geom.r;
+    var rad = Math.max(2.6, geom.r * (0.28 + (clv - 1) * 0.08));
+    g.beginPath();
+    g.arc(mx, my, rad, 0, Math.PI * 2);
+    g.fillStyle = '#fff8df';
+    g.fill();
+    g.lineWidth = Math.max(1.2, geom.r * 0.13);
+    g.strokeStyle = '#111927';
+    g.stroke();
+    if (clv >= 2 && rad >= 3.2){
+      g.beginPath();
+      g.arc(mx, my, rad * 0.42, 0, Math.PI * 2);
+      g.fillStyle = pCol(co);
+      g.fill();
+    }
+  });
+
+  /* 4) HUD i statystyki tej klatki */
+  var label = fr.live ? ('Runda ' + fr.r + ' (teraz)') : ('Runda ' + fr.r);
+  badgeEl.textContent = label;
+  stepEl.textContent = (idx + 1) + ' / ' + frames.length;
+  rangeEl.value = String(idx);
+
+  if (mode === 'mine' && mi >= 0){
+    var prevOwn = idx > 0 ? (frames[idx - 1].dec || (frames[idx - 1].dec = rleDec(frames[idx - 1].o, w * h))) : null;
+    var prevCnt = 0;
+    if (prevOwn){
+      var targetCh = String(mi + 1);
+      for (var p = 0; p < prevOwn.length; p++) if (prevOwn.charAt(p) === targetCh) prevCnt++;
+    }
+    var curCnt = counts[mi] || 0;
+    var diff = idx > 0 ? (curCnt - prevCnt) : 0;
+    var diffHtml = diff > 0 ? ' <span class="tl-up">+' + diff + '</span>' : diff < 0 ? ' <span class="tl-dn">' + diff + '</span>' : '';
+    var pct = Math.round(curCnt / landCount * 100);
+    infoEl.innerHTML =
+      '<span class="tl-pill"><i class="tl-dot" style="background:' + pCol(mi) + '"></i><b>' + esc(pName(mi)) + '</b></span>' +
+      '<span class="tl-pill">◈ Ziemia: <b>' + curCnt + '</b> pól (' + pct + '% lądu)' + diffHtml + '</span>' +
+      '<span class="tl-pill">🏰 Miasta: <b>' + (cityCounts[mi] || 0) + '</b></span>';
+  } else {
+    var rows = S.pl.map(function(pl, i){ return {i: i, n: counts[i] || 0, c: cityCounts[i] || 0}; })
+      .filter(function(x){ return x.n > 0 || x.c > 0; })
+      .sort(function(a, b){ return b.n - a.n; });
+    infoEl.innerHTML = rows.map(function(x){
+      var pct2 = Math.round(x.n / landCount * 100);
+      return '<span class="tl-pill"><i class="tl-dot" style="background:' + pCol(x.i) + '"></i><b>' + esc(pName(x.i)) + '</b> ' + x.n + ' (' + pct2 + '%)</span>';
+    }).join('');
+  }
+
+  if (frames.length <= 1){
+    hintEl.textContent = 'Historia zapisuje się automatycznie co rundę. Zagraj kilka tur, a potem wróć tutaj, żeby obejrzeć rozwój granic swojego państwa!';
+  } else {
+    hintEl.textContent = (!fullVis && mode === 'all')
+      ? 'W trybie „Cały świat” podczas trwającej gry widać tylko odkryte przez Ciebie ziemie. Spacja = pauza/odtwarzanie, strzałki ←/→ = krok.'
+      : 'Spacja = pauza/odtwarzanie, strzałki ←/→ = pojedyncza runda, Esc = zamknij.';
+  }
+}
+
+function stopPlay(){
+  playing = false;
+  if (timer){ clearInterval(timer); timer = 0; }
+  playBtn.textContent = '▶ Odtwórz';
+}
+
+function startPlay(){
+  if (frames.length <= 1) return;
+  if (idx >= frames.length - 1) idx = 0;
+  stopPlay();
+  playing = true;
+  playBtn.textContent = '⏸ Pauza';
+  var ms = Math.max(90, Math.round(520 / speed));
+  timer = setInterval(function(){
+    if (idx < frames.length - 1){
+      idx++;
+      drawFrame();
+    } else {
+      stopPlay();
+    }
+  }, ms);
+}
+
+function syncTabs(){
+  var mi = myPlayerIdx();
+  var btns = tabsEl.querySelectorAll('button');
+  btns[0].style.display = mi >= 0 ? '' : 'none';
+  if (mi < 0) mode = 'all';
+  for (var i = 0; i < btns.length; i++){
+    btns[i].classList.toggle('on', btns[i].getAttribute('data-mode') === mode);
+  }
+}
+
+function openModal(){
+  if (typeof S === 'undefined' || !S || !S.own || !S.t) return;
+  capture(false);
+  frames = (S.tl || []).map(function(f){ return {r: f.r, o: f.o, c: f.c}; });
+  /* jeśli bieżący stan różni się od ostatniej nagranej rundy, dopisz klatkę „teraz” */
+  var curEnc = rleEnc(S.own);
+  var last = frames.length ? frames[frames.length - 1] : null;
+  if (!last || last.o !== curEnc){
+    frames.push({r: S.round || 1, o: curEnc, c: snapCities(), live: true});
+  }
+  rangeEl.max = String(Math.max(0, frames.length - 1));
+  idx = 0;
+  mode = myPlayerIdx() >= 0 ? 'mine' : 'all';
+  syncTabs();
+  bgKey = '';
+  ov.classList.add('on');
+  drawFrame();
+  if (frames.length > 1) startPlay();
+  else stopPlay();
+}
+
+function closeModal(){
+  stopPlay();
+  ov.classList.remove('on');
+}
+
+/* ---------- zdarzenia UI ---------- */
+document.getElementById('tlClose').onclick = closeModal;
+ov.addEventListener('click', function(e){ if (e.target === ov) closeModal(); });
+playBtn.onclick = function(){ if (playing) stopPlay(); else startPlay(); };
+restartBtn.onclick = function(){ idx = 0; drawFrame(); if (frames.length > 1) startPlay(); };
+rangeEl.addEventListener('input', function(){
+  stopPlay();
+  idx = Math.max(0, Math.min(frames.length - 1, parseInt(rangeEl.value, 10) || 0));
+  drawFrame();
+});
+tabsEl.addEventListener('click', function(e){
+  var b = e.target && e.target.closest && e.target.closest('button[data-mode]');
+  if (!b) return;
+  mode = b.getAttribute('data-mode') || 'mine';
+  syncTabs();
+  drawFrame();
+});
+spdEl.addEventListener('click', function(e){
+  var b = e.target && e.target.closest && e.target.closest('button[data-sp]');
+  if (!b) return;
+  speed = parseFloat(b.getAttribute('data-sp')) || 1;
+  var all = spdEl.querySelectorAll('button');
+  for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+  if (playing) startPlay();
+});
+window.addEventListener('keydown', function(e){
+  if (!ov.classList.contains('on')) return;
+  if (e.key === 'Escape'){ closeModal(); }
+  else if (e.key === ' '){ e.preventDefault(); if (playing) stopPlay(); else startPlay(); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); stopPlay(); if (idx > 0){ idx--; drawFrame(); } }
+  else if (e.key === 'ArrowRight'){ e.preventDefault(); stopPlay(); if (idx < frames.length - 1){ idx++; drawFrame(); } }
+});
+window.addEventListener('resize', function(){
+  if (ov.classList.contains('on')){ bgKey = ''; drawFrame(); }
+});
+
+/* ---------- przycisk w oknie Statystyki ---------- */
+var _stats = window.stats;
+if (typeof _stats === 'function'){
+  window.stats = function(){
+    capture(false);
+    var res = _stats.apply(this, arguments);
+    try {
+      var stc = document.getElementById('stc');
+      if (stc && !document.getElementById('tlOpenBtn')){
+        var cnt = (typeof S !== 'undefined' && S && Array.isArray(S.tl)) ? S.tl.length : 1;
+        var bar = document.createElement('div');
+        bar.className = 'tl-bar';
+        bar.innerHTML =
+          '<button type="button" id="tlOpenBtn" class="p">🎞 Timelapse państwa</button>' +
+          '<span class="tl-meta">Historia mapy: <b>' + cnt + '</b> ' + (cnt === 1 ? 'runda' : (cnt >= 2 && cnt <= 4 ? 'rundy' : 'rund')) + '</span>';
+        var h3 = stc.querySelector('h3');
+        if (h3 && h3.nextSibling) stc.insertBefore(bar, h3.nextSibling);
+        else stc.insertBefore(bar, stc.firstChild);
+        document.getElementById('tlOpenBtn').onclick = openModal;
+      }
+    } catch (e) {}
+    return res;
+  };
+}
+
+window.TIMELAPSE = {open: openModal, close: closeModal, capture: capture};
+})();
