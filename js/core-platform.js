@@ -250,7 +250,7 @@ function accAvatarHTML(src,color,size,name){
     +'#achievements .ach-progress{height:7px;margin-top:8px;border-radius:99px;background:#ffffff1c;overflow:hidden}'
     +'#achievements .ach-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ach-edge),#fff);box-shadow:0 0 8px var(--ach-glow)}'
     +'#achievements .ach-item.locked .ach-statue{filter:grayscale(.72) brightness(.65) drop-shadow(0 5px 4px #0008)}'
-    +'#achDock{display:flex;justify-content:center;flex:none;margin:0}#achDock .ach-launch{width:64px;height:64px}'
+    +'#achDock{display:flex;justify-content:flex-end;width:100%;flex:none;margin:0}#achDock .ach-launch{width:64px;height:64px}'
     +'@media(max-width:520px){#accbar .ach-launch{width:62px;height:62px}#achievements.frprofile-overlay{padding:8px}#achievements .frprofile-card{width:100%;max-height:94dvh;border-radius:19px!important}#achievements .ach-grid{grid-template-columns:1fr}#achievements .ach-statue{width:78px;height:122px}}'
     +'#frprofile .frprofile-tabs{display:flex;gap:8px;padding:12px 16px 0;background:#150a30;border-bottom:1px solid #ffffff20}'
     +'#frprofile .frprofile-tab{border:1px solid #ffffff25;border-bottom:0;border-radius:12px 12px 0 0;padding:10px 15px;background:#ffffff0b;color:#e8ddff;font:inherit;font-weight:800;font-size:13px;cursor:pointer;transition:background .16s,color .16s}'
@@ -339,7 +339,7 @@ function accAvatarBlock(){
   const nm=ACC.nick||(ACC.user&&(ACC.user.displayName||ACC.user.email))||'',col=/^#[0-9a-f]{6}$/i.test(ACC.col||'')?ACC.col:'#2a9df4';
   return `<div class="frprofile-avatar" style="--player-color:${col}">${accAvatarHTML(ACC.avatar,col,90,nm)}</div><div class="accavbtns"><input id="accavfile" type="file" accept="image/*" hidden onchange="accAvatarPick(this)"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="document.getElementById('accavfile').click()">${ACC.avatar?'Zmień zdjęcie':'Dodaj zdjęcie'}</button>${ACC.avatar?`<button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accAvatarRemove()">Usuń</button>`:''}</div>`;
 }
-/* Telefon/tablet (<=1024px): przycisk osiągnięć stoi na stałe pod panelem zakładek (zwykły element w układzie, bez przesuwania). */
+/* Telefon/tablet (<=1024px): przycisk osiągnięć stoi po prawej tuż pod głównym panelem zakładek (nad listą gier). */
 function accAchDockRemove(){const d=document.getElementById('achDock');if(d)d.remove()}
 function accAchPlace(){
   const btn=document.getElementById('achLaunch');if(!btn)return;
@@ -349,10 +349,7 @@ function accAchPlace(){
     return;
   }
   const g=document.getElementById('hubsecg');
-  const cands=[g&&g.parentElement,document.getElementById('hubsubg'),document.getElementById('hubsubs'),document.getElementById('hubsubx')].filter(Boolean);
-  if(!cands.length)return;
-  let anchor=cands[0];
-  cands.forEach(c=>{if(anchor.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING)anchor=c});
+  const anchor=g&&g.parentElement;if(!anchor)return;
   if(!dock){dock=document.createElement('div');dock.id='achDock'}
   if(dock.parentNode!==anchor.parentNode||dock.previousElementSibling!==anchor)anchor.parentNode.insertBefore(dock,anchor.nextSibling);
   if(btn.parentNode!==dock)dock.appendChild(btn);
