@@ -272,7 +272,7 @@ async function savesUI(){
   if(!L.length){el.innerHTML='<p class="rm-info">Nie masz jeszcze zapisanych gier. W trakcie gry kliknij <b>💾 Zapisz</b> (gry lokalne zapisują się też same co turę, a pokoje online zapamiętują się na koncie).</p>';return}
   const fmt=t=>{try{return new Date(t).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
   el.innerHTML=L.map(r=>{const on=r.kind==='online',src=(r.cl?'☁ konto':'')+(r.cl&&r.loc?' + ':'')+(r.loc?'💽 przeglądarka':'');
-    return `<div class="sv-row"><div class="sv-ic">${on?'🌐':(r.auto?'⏱':'🎲')}</div><div class="sv-tx"><b>${esc(on?('Pokój '+r.code):(r.auto?'Autozapis':r.kg))}${r.over?' · 🏁 zakończona':''}</b><small>${on?esc(r.kg)+' · ':(r.auto?esc(r.kg)+' · ':'')}runda ${r.round||1} · mapa ${esc(_mapName(r.size))} · ${r.hum}👤${r.ai?' + '+r.ai+'🤖':''}</small><small>${fmt(r.t)}${on?'':' · '+src}</small></div><div class="sv-bt"><button type="button" class="sv-go" onclick="svLoad('${r.id}')">${on?'Wróć':'Wczytaj'}</button><button type="button" class="sv-del" onclick="svDel('${r.id}',this)" title="Usuń">🗑</button></div></div>`}).join('')}
+    return `<div class="sv-row"><div class="sv-ic">${on?'🌐':(r.auto?'⏱':'🎲')}</div><div class="sv-tx"><b>${esc(on?('Pokój '+r.code):(r.auto?'Autozapis':r.kg))}${r.over?' · 🏁 zakończona':''}</b><small>${on?esc(r.kg)+' · ':(r.auto?esc(r.kg)+' · ':'')}runda ${r.round||1} · mapa ${esc(_mapName(r.size))} · ${r.hum}👤${r.ai?' + '+r.ai+'🤖':''}</small><small>${fmt(r.t)}${on?'':' · '+src}</small></div><div class="sv-bt"><button type="button" class="sv-go" onclick="svLoad('${r.id}')">${on?'Wróć':'Wczytaj'}</button>${on||r.over?'':`<button type="button" class="sv-on" onclick="svOnline('${r.id}')" title="Utwórz pokój online z tym zapisem">🌐 Online</button>`}<button type="button" class="sv-del" onclick="svDel('${r.id}',this)" title="Usuń">🗑</button></div></div>`}).join('')}
 function svDel(id,btn){if(btn.dataset.c!=='1'){btn.dataset.c='1';btn.textContent='Na pewno?';setTimeout(()=>{if(btn.isConnected){btn.dataset.c='';btn.textContent='🗑'}},2800);return}
   IMS.del(id).then(savesUI)}
 async function svLoad(id){
@@ -319,6 +319,7 @@ function setReveal(v){ref.update({reveal:!!v})}
 function addAI(){const used=LP.map(p=>p.ni),i=[0,1,2,3,4,5].find(x=>!used.includes(x));if(i==null)return;const kingdom=randomKingdom(LP.map(p=>p.kingdom));ref.collection('players').doc('ai'+rnd(1e6)).set({name:'Władca '+(LP.filter(p=>p.ai).length+1),kingdom,ni:i,t:Date.now(),ai:true})}
 function rmAI(id){ref.collection('players').doc(id).delete()}
 async function start(){
+  const _L=local?null:ldInfo();if(_L)return ldStart(_L);
   const[w,h]=SZ[RD.size||'m'],t=genMap(w,h),rvb=carveRivers(t,w,h),ps=LP.map(p=>({id:p.id,name:p.name,kingdom:p.kingdom||('Królestwo '+p.name),cap:capName(p.capital),ni:p.ni,alive:true,ai:!!p.ai,col:p.col,g:RD.inf?99999:10,e:0,h:[[1,10,0,0]],seen:(RD.reveal?'1':'0').repeat(w*h)}));
   const pos=starts(t,w,ps.length),s={w,h,t:t.join(''),rv:rvb.rv,rb:rvb.rb,hm:(typeof genPeaks==='function'?genPeaks(t,w,h):''),pl:ps,units:[],cities:[],turn:0,round:1,nid:1,over:-1,own:'0'.repeat(w*h),hs:[],tw:[],wx:rnd(1e9),inf:!!RD.inf,reveal:!!RD.reveal};
   const used=new Set();ps.forEach(p=>{if(p.col&&!used.has(p.col))used.add(p.col);else p.col=null});const pool=PAL.map(x=>x[1]).filter(c=>!used.has(c)).sort(()=>Math.random()-.5);ps.forEach(p=>{if(!p.col){p.col=pool.length?pool.shift():'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0');used.add(p.col)}});
@@ -352,13 +353,85 @@ function copyCode(btn){
   try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}
 }
 function roomMsg(txt){return `<div class="rm-card"><div class="rm-badge">👑 Imperia</div><p class="rm-info">${txt}</p></div>`}
+/* ---------- pokój online: wczytanie postępu z zapisanej gry ----------
+   Host wybiera zapis gry lokalnej (ręczny albo autozapis). W pokoju ląduje tylko mały opis państw (RD.ld),
+   a pełny stan zostaje u hosta i trafia do pokoju dopiero przy starcie. Każdy gracz wybiera państwo z zapisu
+   (pole slot + sk w swoim wpisie gracza); państwa bez gracza prowadzi AI. */
+let _ldData=null,_ldPick=false,_ldList=null,_ldKey='',_ldSl=[],_ldBusy=false;
+function ldInfo(){const l=RD&&RD.ld;if(!l||!l.k)return null;
+  if(_ldKey!==l.k+'|'+l.sl){_ldKey=l.k+'|'+l.sl;try{_ldSl=JSON.parse(l.sl)||[]}catch(e){_ldSl=[]}if(!Array.isArray(_ldSl))_ldSl=[]}
+  return{k:l.k,sid:l.sid,round:l.round||1,slots:_ldSl}}
+const ldSlot=(p,L)=>(L&&p&&!p.ai&&p.sk===L.k&&p.slot>=0&&p.slot<L.slots.length&&L.slots[p.slot].al)?+p.slot:-1;
+function ldReady(L){const hum=LP.filter(p=>!p.ai),sl=hum.map(p=>ldSlot(p,L));return hum.length>=1&&sl.every(x=>x>=0)&&new Set(sl).size===sl.length}
+async function ldOpen(){_ldPick=true;_ldList=null;render();let L=[];try{L=(await IMS.list()).filter(x=>x.kind==='local'&&!x.over)}catch(e){}_ldList=L;render()}
+function ldClose(){_ldPick=false;render()}
+function ldParse(raw){let d=null;try{d=raw?JSON.parse(raw):null}catch(e){}return d&&d.s&&Array.isArray(d.s.pl)&&d.s.pl.length>=2&&d.s.t?d:null}
+async function ldUse(id,rec){
+  if(_ldBusy||!ref)return false;const r=rec||(_ldList||[]).find(x=>x.id===id);if(!r)return false;_ldBusy=true;
+  try{
+    const raw=await IMS.data(r),d=ldParse(raw);
+    if(!d){showToast('⚠ Nie udało się wczytać tego zapisu.');return false}
+    if(d.s.over>=0){showToast('⚠ Ta gra jest już zakończona – wybierz inny zapis.');return false}
+    const sl=d.s.pl.map(p=>({ni:p.ni>=0?p.ni:0,kg:String(p.kingdom||p.name||'Królestwo').slice(0,24),nm:String(p.name||'').slice(0,16),col:p.col||'',ai:p.ai?1:0,al:p.alive?1:0}));
+    const k=Math.random().toString(36).slice(2,8),pc=ref.collection('players');
+    _ldData={k,raw};_ldPick=false;
+    for(const p of LP.filter(p=>p.ai))await pc.doc(p.id).delete();
+    await ref.update({ld:{k,sid:r.id,round:d.s.round||1,sl:JSON.stringify(sl)},size:(d.rd&&d.rd.size)||RD.size||'m',inf:!!d.s.inf,reveal:!!d.s.reveal});
+    /* host od razu dostaje swoje państwo z zapisu (pierwsze żywe państwo człowieka) */
+    let mi=sl.findIndex((x,i)=>x.al&&!x.ai&&(d.lastH==null||i===d.lastH));if(mi<0)mi=sl.findIndex(x=>x.al&&!x.ai);if(mi<0)mi=sl.findIndex(x=>x.al);
+    if(mi>=0)await pc.doc(myId).update({slot:mi,sk:k});
+    showToast('💾 Wczytano zapis – runda '+(d.s.round||1)+'. Niech każdy wybierze swoje państwo.');return true
+  }catch(e){showToast('⚠ Błąd: nie udało się ustawić zapisu w pokoju.');return false}
+  finally{_ldBusy=false;render()}
+}
+function ldClear(){_ldData=null;_ldPick=false;ref.update({ld:null})}
+function ldTake(i){const L=ldInfo();if(!L)return;const s=L.slots[i];if(!s||!s.al)return;
+  if(LP.some(p=>p.id!=myId&&ldSlot(p,L)===i))return;
+  ref.collection('players').doc(myId).update({slot:i,sk:L.k});try{sfx('tap')}catch(e){}}
+async function ldStart(L){
+  if(_ldBusy)return;if(!ldReady(L))return showToast('Każdy gracz musi wybrać inne państwo z zapisu.');_ldBusy=true;
+  try{
+    let raw=_ldData&&_ldData.k===L.k?_ldData.raw:null;
+    if(!raw)raw=await IMS.data({id:L.sid,loc:1});
+    const d=ldParse(raw);
+    if(!d||d.s.pl.length!==L.slots.length||d.s.over>=0)return showToast('⚠ Nie znaleziono tego zapisu na tym urządzeniu – wybierz zapis jeszcze raz.');
+    const s=d.s,by={};LP.forEach(p=>{const i=ldSlot(p,L);if(i>=0)by[i]=p});
+    s.pl.forEach((p,i)=>{const h=by[i];if(h){p.id=h.id;p.name=h.name;p.ai=false}else{p.id='ai'+i;p.ai=true}});
+    await ref.update({started:true,game:JSON.stringify(s,(k,v)=>BTX.has(k)?undefined:v)});
+  }catch(e){showToast('⚠ Błąd: nie udało się rozpocząć gry z zapisu.')}
+  finally{_ldBusy=false}
+}
+/* z listy „Zapisane gry” w lobby: nowy pokój online od razu z tym zapisem */
+async function svOnline(id){
+  const r=_svList.find(x=>x.id===id);if(!r||r.kind!=='local')return;$('er').textContent='';
+  await enter(true);if($('er').textContent||!ref)return;
+  await ldUse(id,r)}
+function ldPickView(){
+  const fmt=t=>{try{return new Date(t).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+  let h='<div class="rm-card"><div class="rm-badge">💾 Wczytaj postęp z zapisu</div><p class="rm-info">Wybierz zapisaną grę lokalną. Mapa, miasta, wojska i złoto zostaną przeniesione do tego pokoju, a gracze wybiorą swoje państwa.</p>';
+  if(!_ldList)h+='<p class="rm-info">Ładowanie zapisów…</p>';
+  else if(!_ldList.length)h+='<p class="rm-info">Nie masz jeszcze zapisanej gry lokalnej. Zagraj lokalnie i kliknij <b>💾 Zapisz</b> (gra zapisuje się też sama co turę).</p>';
+  else h+='<div class="ld-saves">'+_ldList.map(r=>`<div class="sv-row"><div class="sv-ic">${r.auto?'⏱':'🎲'}</div><div class="sv-tx"><b>${esc(r.auto?'Autozapis':r.kg)}</b><small>${r.auto?esc(r.kg)+' · ':''}runda ${r.round||1} · mapa ${esc(_mapName(r.size))} · ${r.hum}👤${r.ai?' + '+r.ai+'🤖':''}</small><small>${fmt(r.t)}</small></div><div class="sv-bt"><button type="button" class="sv-go" onclick="ldUse('${r.id}')">Wybierz</button></div></div>`).join('')+'</div>';
+  return h+'<button type="button" class="rm-ghost" onclick="ldClose()">← Wróć do pokoju</button></div>'}
+function ldSlotsView(L){
+  return '<div class="ld-list">'+L.slots.map((s,i)=>{const o=LP.find(p=>ldSlot(p,L)===i),mine=o&&o.id==myId,tk=o&&!mine,dead=!s.al,n=N[s.ni]||N[0];
+    return `<button type="button" class="ld-slot${mine?' on':''}${tk?' taken':''}${dead?' dead':''}" ${tk||dead?'disabled':''} style="--cc:${esc(s.col||N0[s.ni]||'#d94f4f')}" onclick="ldTake(${i})"><span class="ld-ic">${CIV_IC[s.ni]||'🏰'}</span><span class="ld-tx"><b>${esc(s.kg)}</b><small>${esc(n.n)} · ${s.ai?'🤖 w zapisie AI':'👤 '+esc(s.nm||'gracz')}</small></span><em>${dead?'☠ pokonane':mine?'✓ Twoje':tk?'Zajęte: '+esc(o.name):'Wybierz'}</em></button>`}).join('')+'</div>'}
 function lobbyView(){
-  const host=RD.host==myId,m=me();applyCols(LP);
-  const ready=LP.length>=2&&LP.every(p=>p.ni>=0),taken={};
+  const host=RD.host==myId,m=me(),L=ldInfo();applyCols(LP);
+  if(host&&_ldPick&&!L)return ldPickView();
+  const ready=L?ldReady(L):(LP.length>=2&&LP.every(p=>p.ni>=0)),taken={};
   LP.forEach(p=>{if(p.ni>=0&&p.id!=myId)taken[p.ni]=p.name});
-  const info=LP.length<2?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':!ready?'Czekamy, aż każdy wybierze cywilizację.':host?'Wszyscy gotowi – możesz rozpocząć grę!':'Wszyscy gotowi – czekamy na hosta.';
+  const info=L?(!ready?'Czekamy, aż każdy wybierze swoje państwo z zapisu.':host?'Wszyscy gotowi – możesz kontynuować grę z zapisu!':'Wszyscy gotowi – czekamy na hosta.'):LP.length<2?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':!ready?'Czekamy, aż każdy wybierze cywilizację.':host?'Wszyscy gotowi – możesz rozpocząć grę!':'Wszyscy gotowi – czekamy na hosta.';
   let h=`<div class="rm-card"><div class="rm-badge">👑 Imperia · gra online</div><div class="rm-lbl">Kod pokoju</div><div class="rm-code">${esc(code)}</div><p class="rm-info">Gracze: ${LP.length}/6. ${info}</p>`;
-  h+='<div class="rm-players">'+LP.map((p,k)=>`<div class="rm-pl"><i class="rm-dot${p.ni>=0?' ok':''}"></i><span class="rm-nm">${k+1}. ${esc(p.name)}${p.id==RD.host?' <b class="rm-tag">(host)</b>':''}${p.id==myId?' <b class="rm-me">(Ty)</b>':''}${p.ai?' <b class="rm-tag">[AI]</b>':''}</span>${p.ni>=0?`<span class="rm-civ" style="--cc:${p.col||N0[p.ni]}">${CIV_IC[p.ni]||'🏰'} ${esc(N[p.ni].n)}</span>`:'<span class="rm-civ none">wybiera…</span>'}${p.ai&&host?`<button type="button" class="rm-x" title="Usuń AI" onclick="rmAI('${p.id}')">✕</button>`:''}</div>`).join('')+'</div>';
+  h+='<div class="rm-players">'+LP.map((p,k)=>`<div class="rm-pl"><i class="rm-dot${(L?ldSlot(p,L)>=0:p.ni>=0)?' ok':''}"></i><span class="rm-nm">${k+1}. ${esc(p.name)}${p.id==RD.host?' <b class="rm-tag">(host)</b>':''}${p.id==myId?' <b class="rm-me">(Ty)</b>':''}${p.ai?' <b class="rm-tag">[AI]</b>':''}</span>${L?(sx=>sx?`<span class="rm-civ" style="--cc:${esc(sx.col||N0[sx.ni])}">${CIV_IC[sx.ni]||'🏰'} ${esc(sx.kg)}</span>`:'<span class="rm-civ none">wybiera…</span>')(L.slots[ldSlot(p,L)]):p.ni>=0?`<span class="rm-civ" style="--cc:${p.col||N0[p.ni]}">${CIV_IC[p.ni]||'🏰'} ${esc(N[p.ni].n)}</span>`:'<span class="rm-civ none">wybiera…</span>'}${p.ai&&host?`<button type="button" class="rm-x" title="Usuń AI" onclick="rmAI('${p.id}')">✕</button>`:''}</div>`).join('')+'</div>';
+  if(L){
+    const free=L.slots.filter((s,i)=>s.al&&!LP.some(p=>ldSlot(p,L)===i)).length;
+    h+=`<div class="rm-sec">💾 Gra z zapisu · runda ${L.round}</div><p class="rm-info">Wybierz państwo, którym grasz dalej. Mapa, miasta, wojska i złoto są takie jak w zapisie.${free?' Państwa bez gracza poprowadzi AI.':''}</p>`+ldSlotsView(L)+'<div class="rm-sep"></div>';
+    const sz=(MAP_SZ.find(x=>x[0]==(RD.size||'m'))||MAP_SZ[1])[1];
+    h+=`<div class="rm-row"><span>Rozmiar mapy:</span><b class="rm-val">${sz}</b></div>`;
+    if(host){h+=`<button type="button" class="il-btn il-gold il-go" ${ready?'':'disabled'} onclick="start()"><span class="il-ic">⚔️</span><span>Kontynuuj grę z zapisu</span></button><button type="button" class="rm-ghost" onclick="ldClear()">✕ Zrezygnuj z zapisu (nowa gra)</button>`}
+    else h+='<div class="rm-wait">⏳ Czekamy, aż host rozpocznie grę…</div>';
+    return h+'<button type="button" class="rm-ghost" onclick="copyCode(this)">📋 Kopiuj kod pokoju</button></div>'}
   h+='<div class="rm-sec">Twoja cywilizacja</div>'+civGrid(m?m.ni:-1,taken,i=>`pick(${i})`);
   const mc=(m&&(m.col||(m.ni>=0?N0[m.ni]:null)))||'#d94f4f';
   h+=`<div class="rm-sec">Twoje królestwo</div><div class="rm-row"><input id="kingdomEdit" maxlength="24" value="${esc(m&&m.kingdom||'Królestwo '+(m&&m.name||'Gracza'))}" placeholder="Nazwa królestwa"><button type="button" class="rm-sm" onclick="pickKingdom()">Zapisz</button></div><div class="rm-row"><input id="capEdit" maxlength="20" value="${esc(m&&m.capital||'')}" placeholder="🏰 Nazwa stolicy (puste = losowa)"><button type="button" class="rm-sm" onclick="pickCapital()">Zapisz</button></div><div class="rm-row"><span>Kolor państwa:</span><input type="color" value="${mc}" onchange="pickCol(this.value)"></div>`;
@@ -369,6 +442,7 @@ function lobbyView(){
     h+=`<div class="rm-row"><span>Rozmiar mapy:</span><select onchange="setSize(this.value)">${MAP_SZ.map(([k,l])=>`<option value="${k}" ${RD.size==k?'selected':''}>${l}</option>`).join('')}</select></div>`;
     h+=`<button type="button" class="il-btn il-gold il-go" ${ready?'':'disabled'} onclick="start()"><span class="il-ic">⚔️</span><span>Rozpocznij grę</span></button>`;
     h+=`<button type="button" class="rm-ghost" ${LP.length<6?'':'disabled'} onclick="addAI()">🤖 Dodaj AI</button>`;
+    h+=`<button type="button" class="rm-ghost" onclick="ldOpen()">💾 Wczytaj postęp z zapisu</button>`;
   }else{
     const sz=(MAP_SZ.find(x=>x[0]==(RD.size||'m'))||MAP_SZ[1])[1];
     h+=`<div class="rm-row"><span>Rozmiar mapy:</span><b class="rm-val">${sz}</b></div>${RD.inf?'<div class="rm-row"><span>♾️ Nieskończone złoto</span><b class="rm-val">włączone</b></div>':''}${RD.reveal?'<div class="rm-row"><span>🗺️ Cała mapa odkryta</span><b class="rm-val">włączone</b></div>':''}<div class="rm-wait">⏳ Czekamy, aż host rozpocznie grę…</div>`;
@@ -748,16 +822,7 @@ function atlasOn(){return!flatOn()&&!!(window.IFX&&window.IFX.opt&&window.IFX.op
 function paintOn(){return!flatOn()&&!atlasOn()&&!!(window.IFX&&window.IFX.opt&&window.IFX.opt.paint===true)}
 function gStyleKey(){return flatOn()?'f':atlasOn()?'a':paintOn()?'p':novaOn()?'n':'c'}
 /* Nova: podstawka pod jednostką (okrągły żeton z kolorem nacji) – rysowana na bieżącym cx w układzie jednostki */
-function novaToken(col,sel){const g=cx;g.save();
-  if(flatOn()){g.fillStyle='rgba(0,0,0,.16)';g.beginPath();g.ellipse(1,9,10,3.6,0,0,7);g.fill();g.fillStyle=col;g.beginPath();g.ellipse(0,8,9,3.4,0,0,7);g.fill();
-    g.lineWidth=sel?2:1;g.strokeStyle=sel?'#fff':'rgba(0,0,0,.4)';g.stroke();g.restore();return}
-  g.fillStyle='rgba(10,16,28,.34)';g.beginPath();g.ellipse(1.6,9.4,12.4,4.8,0,0,7);g.fill();
-  g.fillStyle='rgba(10,16,28,.5)';g.beginPath();g.ellipse(0,9.4,11.2,4.4,0,0,7);g.fill();
-  const gr=g.createLinearGradient(-9,4,9,12);gr.addColorStop(0,'#f6efd9');gr.addColorStop(1,'#b9ac86');
-  g.fillStyle=gr;g.beginPath();g.ellipse(0,8,11.2,4.4,0,0,7);g.fill();
-  g.lineWidth=1.7;g.strokeStyle=col;g.beginPath();g.ellipse(0,8,9.3,3.5,0,0,7);g.stroke();
-  g.lineWidth=.8;g.strokeStyle=sel?'#ffffff':'rgba(255,255,255,.45)';g.beginPath();g.ellipse(0,7.6,10.6,4,0,Math.PI*1.05,Math.PI*1.95);g.stroke();
-  g.restore()}
+function novaToken(col,sel){if(!sel)return;const g=cx;g.save();g.lineWidth=1.8;g.strokeStyle='#fff';g.beginPath();g.ellipse(0,7,11,4.2,0,0,7);g.stroke();g.restore()}   /* okrągłe podkładki usunięte – zostaje tylko biała obwódka zaznaczonej jednostki */
 function brdNb(r){return r&1?[[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]]:[[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]]}
 function brdHash(a,b,c){let h=(Math.imul(a|0,73856093)^Math.imul(b|0,19349663)^Math.imul(c|0,83492791)^Math.imul(S.w|0,2654435761))>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;h=Math.imul(h,3266489917)>>>0;h^=h>>>16;return(h>>>0)/4294967296}
 function brdLand(q,r){return q>=0&&r>=0&&q<S.w&&r<S.h&&+S.t[r*S.w+q]>=2}
