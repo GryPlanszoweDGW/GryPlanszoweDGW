@@ -558,3 +558,19 @@ body.inbattle #turnBanner{display:none!important}
 #ilToggles label.rm-row,#room label.rm-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:12px;background:#ffffff10;border:1px solid #f0cc8340;text-align:left;font-size:16px;font-weight:600;color:#f5e7cb;cursor:pointer}
 #ilToggles label.rm-row>span{flex:1 1 auto;min-width:0}
 #ilToggles label.rm-row input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;min-width:22px;margin:0;padding:0}
+
+/* ===== pokój online: wczytanie postępu z zapisu ===== */
+.sv-bt .sv-on{background:#ffffff1c;color:#fff;border:1px solid #f0cc8380}
+.ld-saves{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;text-align:left;margin:10px 0}
+#room .ld-saves .sv-bt button{flex:none;width:auto;min-height:0;margin:0;padding:9px 14px;border-radius:11px;font-weight:700;font-size:14px;background:linear-gradient(#f3d58d,#d9a94a);color:#2a1d05;border:0}
+.ld-list{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+#room button.ld-slot{display:flex;align-items:center;gap:10px;width:100%;min-height:0;margin:0;padding:10px 12px;border-radius:14px;text-align:left;color:#fff;background:#ffffff14;border:2px solid #ffffff2a;border-left:8px solid var(--cc);cursor:pointer;transform:none}
+#room button.ld-slot:hover:not(:disabled){background:#ffffff22;border-color:#f0cc83;border-left-color:var(--cc)}
+#room button.ld-slot.on{background:#f0cc8326;border-color:#f0cc83;border-left-color:var(--cc)}
+#room button.ld-slot:disabled{opacity:.55;cursor:default}
+#room button.ld-slot.dead{opacity:.35}
+.ld-ic{flex:none;font-size:26px;width:34px;text-align:center}
+.ld-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ld-tx b{font-size:16px;color:#f5e7cb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-tx small{font-size:12.5px;color:#c9d3e2}
+.ld-slot em{flex:none;font-style:normal;font-weight:700;font-size:13px;color:#f0cc83}
