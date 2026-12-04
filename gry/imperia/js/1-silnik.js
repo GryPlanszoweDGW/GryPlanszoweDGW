@@ -612,7 +612,7 @@ function isCut(o,q,r){
   if(!S||!S.own)return false;const w=S.w,h=S.h,i0=r*w+q;
   /* jednostka stoi na własnym terytorium lub w mieście = ma dostęp do królestwa */
   if(S.cities.some(c=>c.o==o&&c.q==q&&c.r==r))return false;
-  const en=S.units.filter(x=>x.o!=o&&MIL(x.k));if(!en.length)return false;
+  const en=S.units.filter(x=>x.o!=o&&!isAlly(x.o,o)&&MIL(x.k));if(!en.length)return false;
   if(+S.own[i0]===o+1){
     /* stoi na własnym polu: ma dostęp do królestwa tylko, jeśli ciągiem własnych pól (bez pól zajętych przez wroga) dojdzie do własnego miasta */
     const cs=new Set(S.cities.filter(c=>c.o==o).map(c=>c.r*w+c.q));if(!cs.size)return false;
@@ -1186,7 +1186,7 @@ function draw(V){
   const su=!(typeof FZ!=='undefined'&&FZ&&FZ.battle)&&sel&&sel.k=='u'&&mineTurn()?S.units.find(x=>x.id==sel.id):null;
   if(su){const[sx,sy]=C(su.q,su.r);hex(sx,sy,R-1);cx.strokeStyle='#fff';cx.lineWidth=3;cx.stroke();
    if(su.mp>0)NB(su.r).forEach(([a,b])=>{const q=su.q+a,r=su.r+b;if(q<0||r<0||q>=S.w||r>=S.h||tt(q,r)<2||hmAt(q,r))return;
-    const foe=S.units.some(x=>x.o!=mi&&x.q==q&&x.r==r)||S.cities.some(c=>c.o!=mi&&c.q==q&&c.r==r);if(su.k!='W'&&foe)return;
+    const foe=S.units.some(x=>x.o!=mi&&!isAlly(x.o,mi)&&x.q==q&&x.r==r)||S.cities.some(c=>c.o!=mi&&!isAlly(c.o,mi)&&c.q==q&&c.r==r);if(su.k!='W'&&foe)return;
     const[x,y]=C(q,r),col=foe?'#e74c3c':'#ffffff';hex(x,y,R-2);cx.globalAlpha=foe?.4:.3;cx.fillStyle=col;cx.fill();cx.globalAlpha=1;
     cx.setLineDash([5,3]);cx.strokeStyle=col;cx.lineWidth=2.5;cx.stroke();cx.setLineDash([]);
     if(!foe){cx.beginPath();cx.arc(x,y+8,3,0,7);cx.fillStyle='#fff';cx.fill()}})}
@@ -1212,8 +1212,8 @@ function draw(V){
       if(q<0||r<0||q>=S.w||r>=S.h||tt(q,r)<2||hmAt(q,r))return false;
       const i=r*S.w+q;
       return (S.pl[mi].seen[i]==='1'||V[i])&&
-        (S.units.some(e=>e.o!==u.o&&e.q===q&&e.r===r)||
-         S.cities.some(c=>c.o!==u.o&&c.q===q&&c.r===r));
+        (S.units.some(e=>e.o!==u.o&&!isAlly(e.o,u.o)&&e.q===q&&e.r===r)||
+         S.cities.some(c=>c.o!==u.o&&!isAlly(c.o,u.o)&&c.q===q&&c.r===r));
     });
     if(canAttack){
       const [ax,ay]=unitPos(u);
