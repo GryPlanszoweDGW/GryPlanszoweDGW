@@ -424,7 +424,7 @@ window.openBattleView = function(B){
 /* ---------------------------------------------------------- ODBUDOWA MURÓW
    Mury zburzone w bitwie zostają zburzone: zapisujemy je w mieście (city.wb = {kratka: rodzaj}).
    Kolejna bitwa zaczyna się z gruzami w tych miejscach, dopóki właściciel nie odbuduje murów za złoto. */
-var WALL_REBUILD = {mur: 3, brama: 5, wieza: 7, palisada: 2};   /* koszt odcinka (złoto) – mnożony przez poziom miasta */
+var WALL_REBUILD = {mur: 15, brama: 25, wieza: 35, palisada: 8};   /* koszt odcinka (złoto) – mnożony przez poziom miasta */
 function wallRepairCost(c){
   var lv = (c && c.lv) || 1, mul = lv >= 3 ? 2 : 1, t = 0;
   Object.keys((c && c.wb) || {}).forEach(function(ci){ t += (WALL_REBUILD[c.wb[ci]] || 3) * mul; });
@@ -466,6 +466,66 @@ window.runAI = function(){
   try { S.cities.forEach(function(c){ if (c.o == S.turn && S.pl[c.o].ai && wallBrokenCount(c) && (S.pl[c.o].g || 0) >= wallRepairCost(c) + 40) rebuildWalls(c, true); }); } catch (e) {}
   return _runAIWalls.apply(this, arguments);
 };
+
+
+/* zburzone wcześniej mury są gruzem wszędzie: w widoku pola i na początku kolejnej bitwy */
+var _applyStructsWb = window.applyStructs;
+window.applyStructs = function(cells, o){
+  var r = _applyStructsWb.apply(this, arguments);
+  try {
+    var wb = o && o.city && o.city.wb;
+    if (wb) Object.keys(wb).forEach(function(ci){ var c = cells[ci]; if (c && c.play){ if (!c.sub0) c.sub0 = c.sub; c.sub = ST_RUBBLE; } });
+  } catch (e) {}
+  return r;
+};
+/* naprawa jednego odcinka: wejdź w pole miasta i kliknij gruz po zburzonym murze */
+function wallSegCost(c, ci){ return (WALL_REBUILD[(c.wb || {})[ci]] || 3) * ((c.lv || 1) >= 3 ? 2 : 1); }
+function repairSeg(ci){
+  var c = FZ && FZ.city; if (!c || !c.wb || !c.wb[ci]) return;
+  var p = S.pl[c.o], cost = wallSegCost(c, ci);
+  if (S.bt && S.bt.q == c.q && S.bt.r == c.r){ msg = 'Trwa bitwa o to miasto.'; return; }
+  if ((p.g || 0) < cost){ msg = 'Za mało złota na odbudowę (' + cost + ').'; render(); return; }
+  var kind = c.wb[ci]; p.g -= cost; delete c.wb[ci]; if (!wallBrokenCount(c)) delete c.wb;
+  try { sfx('build'); } catch (e) {}
+  msg = 'Odbudowano ' + (WNAME[kind] || 'odcinek muru').toLowerCase() + ' za ' + cost + ' złota.';
+  save(); render(); if (FZ) fzFull();
+}
+(function(){
+  var pn = document.createElement('div');
+  pn.id = 'fzrep'; pn.style.cssText = 'position:absolute;z-index:30;display:none;background:rgba(30,26,20,.94);border:1px solid #c9a35a;border-radius:8px;padding:8px 10px;color:#f3e6c8;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5)';
+  fzw.appendChild(pn);
+  var hide = function(){ pn.style.display = 'none'; };
+  fzw.querySelector('#fzback').addEventListener('click', hide);
+  fzc.addEventListener('mousemove', function(e){
+    try {
+      if (!FZ || FZ.battle || !FZ.city || !FZ.city.wb) return;
+      var ci = fzCellAt(e); if (ci < 0 || !FZ.city.wb[ci]) return;
+      fzhint.innerHTML += '<br>🧱 Zburzony odcinek muru – kliknij, by odbudować (' + wallSegCost(FZ.city, ci) + ' zł)'; fzhint.style.display = 'block';
+    } catch (er) {}
+  });
+  function fzCellAt(e){
+    var b = fzc.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top, bi = -1, bd = 1e9;
+    FZ.cells.forEach(function(c, i){ var d = Math.pow(FZ.ccx + c.ux * FZ.s - px, 2) + Math.pow(FZ.ccy + c.uy * FZ.s - py, 2); if (d < bd){ bd = d; bi = i; } });
+    return inHex(px - FZ.ccx, py - FZ.ccy, FZ.Rb) ? bi : -1;
+  }
+  fzc.addEventListener('click', function(e){
+    hide();
+    try {
+      if (!FZ || FZ.battle || fzJust || !FZ.city || !FZ.city.wb) return;
+      var c = FZ.city, ci = fzCellAt(e);
+      if (ci < 0 || !c.wb[ci]) return;
+      var mine = c.o == meIdx() && mineTurn(), cost = wallSegCost(c, ci), g = (S.pl[c.o].g || 0);
+      var b = fzw.getBoundingClientRect();
+      pn.innerHTML = '<b>🧱 ' + (WNAME[c.wb[ci]] || 'Mur') + ' – zburzony</b><br>' + (mine
+        ? '<button class="p" id="fzrepb" ' + (g >= cost ? '' : 'disabled') + ' style="margin-top:6px">Odbuduj – ' + cost + ' <i class="coin"></i></button>' + (g >= cost ? '' : '<br><small>Za mało złota</small>')
+        : '<small>Odbudować może tylko właściciel miasta w swojej turze.</small>');
+      pn.style.left = Math.max(6, Math.min(b.width - 190, e.clientX - b.left + 10)) + 'px';
+      pn.style.top = Math.max(6, Math.min(b.height - 90, e.clientY - b.top + 10)) + 'px';
+      pn.style.display = 'block';
+      var bt = pn.querySelector('#fzrepb'); if (bt) bt.onclick = function(ev){ ev.stopPropagation(); hide(); repairSeg(ci); };
+    } catch (er) { if (window.console) console.warn('Imperia repair:', er); }
+  });
+})();
 
 /* atakujący nie wchodzą na nieruszone mury (obrońcy – tak) */
 var _getReach = window.getReach;

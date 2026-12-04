@@ -861,3 +861,308 @@ if (typeof _stats === 'function'){
 
 window.TIMELAPSE = {open: openModal, close: closeModal, capture: capture};
 })();
+
+
+/* ===== imperia-szyk.js ===== */
+/* ==========================================================
+   Imperia – SZYK BOJOWY (taktyczne formacje)
+   1) Nowe formacje liczone z pozycji:
+      - Zwarty szyk: jednostka bojowa z 3+ sojusznikami tuż obok  → +1 obrona
+      - Klin kawalerii: kawaleria obok innej kawalerii            → +1 atak
+      - Osamotniony: jednostka bojowa bez żadnego sojusznika obok → −1 obrona
+   2) Widać szyk: zwarte grupy jednostek mają wspólny obrys w kolorze strony
+      i chorągiewkę „Szyk ×N”.
+   3) MARSZ SZYKIEM (przycisk „⚔ Marsz szykiem” lub klawisz G):
+      zaznacz jednostkę i kliknij puste pole – cały zwarty oddział (jednostki
+      stykające się ze sobą) przesuwa się razem, zachowując kształt.
+   ========================================================== */
+(function(){
+'use strict';
+if (typeof window.formBonus !== 'function' || typeof window.fzDraw !== 'function') return;
+
+var DIRS = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]]; /* kierunki zgodne z krawędziami heksa (kąt 60·k) */
+var MILK = {W:1, A:1, K:1, C:1};
+var march = false;
+var ASSAULT = null; /* {id: premia} – jednostki w trakcie natarcia szykiem */
+
+try { FC.zw = ['#9be36b','⛨','Zwarty szyk']; FC.klin = ['#c99bff','🐎','Klin kawalerii']; } catch (e) {}
+
+function cellMap(){
+  var m = FZ._abm;
+  if (m && m.cells === FZ.cells) return m.map;
+  var map = Object.create(null);
+  FZ.cells.forEach(function(c){ map[c.a + ',' + c.b] = c; });
+  FZ._abm = {cells: FZ.cells, map: map};
+  return map;
+}
+function occMap(Bt){ var o = Object.create(null); Bt.units.forEach(function(u){ o[u.cell] = u; }); return o; }
+function allyNb(Bt, u, occ){
+  var c = FZ.cells[u.cell], map = cellMap(), out = [];
+  if (!c) return out;
+  for (var k = 0; k < 6; k++){
+    var n = map[(c.a + DIRS[k][0]) + ',' + (c.b + DIRS[k][1])];
+    var x = n && occ[n.i];
+    if (x && x.side === u.side && x.id !== u.id) out.push(x);
+  }
+  return out;
+}
+
+/* ---------- 1) nowe formacje ---------- */
+var oFB = window.formBonus;
+window.formBonus = function(Bt, u){
+  var r = oFB.apply(this, arguments);
+  try {
+    if (!r || !u || !MILK[u.k] || !FZ || !FZ.cells || !FZ.cells[u.cell]) return r;
+    var occ = occMap(Bt), adj = allyNb(Bt, u, occ);
+    var n = {atk: r.atk, def: r.def, names: r.names.slice(), links: r.links.slice(), tp: r.tp.slice()};
+    if (adj.length >= 3){ n.def++; n.names.push('Zwarty szyk (+1 obrona)'); n.tp.push({k:'zw', ids: adj.map(function(x){ return x.id; })}); }
+    if (u.k === 'K'){ var kk = adj.filter(function(x){ return x.k === 'K'; }); if (kk.length){ n.atk++; n.names.push('Klin kawalerii (+1 atak)'); n.tp.push({k:'klin', ids: kk.map(function(x){ return x.id; })}); } }
+    if (ASSAULT && ASSAULT[u.id]){ n.atk += ASSAULT[u.id]; n.names.push('Natarcie szykiem (+' + ASSAULT[u.id] + ' atak)'); }
+    if (!adj.length && Bt.units.some(function(x){ return x.side === u.side && x.id !== u.id; })){ n.def--; n.names.push('Osamotniony (−1 obrona)'); }
+    return n;
+  } catch (e) { return r; }
+};
+
+/* ---------- zwarte grupy (jednostki stykające się ze sobą) ---------- */
+function groupOf(Bt, u, occ){
+  occ = occ || occMap(Bt);
+  var seen = Object.create(null), out = [], st = [u]; seen[u.id] = 1;
+  while (st.length){ var x = st.pop(); out.push(x); allyNb(Bt, x, occ).forEach(function(y){ if (!seen[y.id]){ seen[y.id] = 1; st.push(y); } }); }
+  return out;
+}
+function groups(Bt, list){
+  var occ = Object.create(null); list.forEach(function(u){ occ[u.cell] = u; });
+  var seen = Object.create(null), res = [];
+  list.forEach(function(u){ if (seen[u.id]) return; var g = []; var st = [u]; seen[u.id] = 1;
+    while (st.length){ var x = st.pop(); g.push(x); allyNb(Bt, x, occ).forEach(function(y){ if (!seen[y.id]){ seen[y.id] = 1; st.push(y); } }); }
+    res.push(g); });
+  return res;
+}
+
+/* ---------- 2) rysowanie obrysu szyku ---------- */
+var oDraw = window.fzDraw;
+window.fzDraw = function(){
+  var r = oDraw.apply(this, arguments);
+  try { var Bt = FZ && FZ.battle; if (Bt && FZ.cells && typeof fzc !== 'undefined') overlay(Bt); } catch (e) { if (window.console) console.warn('Imperia szyk:', e); }
+  return r;
+};
+function overlay(Bt){
+  var g = fzc.getContext('2d'), dpr = FZ.dpr, s = FZ.s, now = performance.now(), vis = vUn(Bt), map = cellMap();
+  var gs = groups(Bt, vis), selU = Bt.units.find(function(u){ return u.id === Bt.sel; });
+  var selG = march && selU && canAct(Bt) ? groupOf(Bt, selU) : null, selSet = Object.create(null);
+  if (selG) selG.forEach(function(x){ selSet[x.id] = 1; });
+  g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+  gs.forEach(function(grp){
+    if (grp.length < 2) return;
+    var side = grp[0].side, col = Bt.col[side] || '#fff', ids = Object.create(null), R = s * .97;
+    grp.forEach(function(u){ ids[u.cell] = 1; });
+    var path = new Path2D(), fill = new Path2D(), top = null;
+    grp.forEach(function(u){
+      var c = FZ.cells[u.cell], p = upos(u, now), o = curOff(u.id, now), x = p[0] - o[0], y = p[1] - o[1];
+      if (!top || y < top[1]) top = [x, y];
+      for (var k = 0; k < 6; k++){
+        var a0 = Math.PI / 180 * (60 * k - 30), a1 = Math.PI / 180 * (60 * k + 30);
+        if (k === 0) fill.moveTo(x + R * Math.cos(a0), y + R * Math.sin(a0));
+        fill.lineTo(x + R * Math.cos(a1), y + R * Math.sin(a1));
+        var n = map[(c.a + DIRS[k][0]) + ',' + (c.b + DIRS[k][1])];
+        if (n && ids[n.i]) continue;
+        path.moveTo(x + R * Math.cos(a0), y + R * Math.sin(a0)); path.lineTo(x + R * Math.cos(a1), y + R * Math.sin(a1));
+      }
+      fill.closePath();
+    });
+    var hl = selG && selSet[grp[0].id];
+    g.globalAlpha = hl ? .22 : .08; g.fillStyle = hl ? '#fff1a8' : col; g.fill(fill);
+    g.globalAlpha = .85; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = Math.max(3, s * .2); g.stroke(path);
+    g.globalAlpha = 1; g.strokeStyle = hl ? '#fff1a8' : col; g.lineWidth = Math.max(1.6, s * .1); g.stroke(path);
+    if (grp.length >= 3 && top){
+      var fs = Math.max(9, s * .42), tx = hl ? '⚔ Szyk ×' + grp.length + ' – pole: marsz · wróg: natarcie' : '⚜ Szyk ×' + grp.length;
+      g.font = '700 ' + fs + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var w = g.measureText(tx).width + fs, yy = top[1] - s * 1.35;
+      g.fillStyle = 'rgba(8,14,24,.85)'; g.fillRect(top[0] - w / 2, yy - fs * .75, w, fs * 1.5);
+      g.fillStyle = col; g.fillRect(top[0] - w / 2, yy - fs * .75, 3, fs * 1.5);
+      g.fillStyle = hl ? '#fff1a8' : '#f0d9ad'; g.fillText(tx, top[0], yy);
+    }
+  });
+  if (selG && selG.length >= 2){
+    var tm = assaultTargets(Bt, selG), pulse = .6 + .4 * Math.sin(now / 180);
+    vis.forEach(function(e){
+      var cnt = tm[e.id]; if (!cnt) return;
+      var p = upos(e, now), o = curOff(e.id, now), x = p[0] - o[0], y = p[1] - o[1];
+      g.globalAlpha = pulse; g.strokeStyle = '#ff4d3d'; g.lineWidth = Math.max(2, s * .14);
+      g.setLineDash([s * .3, s * .18]); g.beginPath(); g.arc(x, y, s * .78, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      var fs = Math.max(9, s * .4), tx = '⚔×' + cnt;
+      g.globalAlpha = 1; g.font = '800 ' + fs + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var w = g.measureText(tx).width + fs * .8, yy = y + s * .95;
+      g.fillStyle = 'rgba(60,6,6,.9)'; g.fillRect(x - w / 2, yy - fs * .7, w, fs * 1.4);
+      g.fillStyle = '#ffd0c8'; g.fillText(tx, x, yy);
+    });
+    g.globalAlpha = 1;
+  }
+  g.restore();
+}
+
+/* ---------- 3) marsz szykiem ---------- */
+async function marchTo(Bt, lead, bi){
+  var cells = FZ.cells, map = cellMap(), lc = cells[lead.cell], tc = cells[bi];
+  var da = tc.a - lc.a, db = tc.b - lc.b;
+  var grp = groupOf(Bt, lead).filter(function(u){ return !u.attacked && u.mvLeft > 0; });
+  if (!grp.length) return false;
+  /* kierunek marszu – najpierw ruszają jednostki z czoła */
+  var dx = tc.ux - lc.ux, dy = tc.uy - lc.uy;
+  grp.sort(function(a, b){ return (cells[b.cell].ux * dx + cells[b.cell].uy * dy) - (cells[a.cell].ux * dx + cells[a.cell].uy * dy); });
+  var now = performance.now(), moved = 0, stuck = 0, taken = Object.create(null);
+  for (var i = 0; i < grp.length; i++){
+    var u = grp[i], c = cells[u.cell], want = map[(c.a + da) + ',' + (c.b + db)];
+    Bt.ver++; var R = getReach(Bt, u), best = null;
+    R.forEach(function(cost, ci){
+      if (taken[ci]) return;
+      var d = want ? hd(cells[ci], want) : 99;
+      if (!best || d < best.d || (d === best.d && cost < best.cost)) best = {ci: ci, cost: cost, d: d};
+    });
+    var stay = want ? hd(c, want) : 99;
+    if (!best || best.d >= stay){ stuck++; taken[u.cell] = 1; continue; }
+    u.anim = {from: u.cell, t0: now, dur: 300}; u.cell = best.ci; u.mvLeft -= best.cost; taken[best.ci] = 1; moved++;
+    if (best.d) stuck++;
+  }
+  if (!moved) return false;
+  Bt.ver++;
+  blog(Bt, '⚔ ' + sideLabel(Bt, lead.side) + ': oddział (' + moved + ' jedn.) maszeruje w szyku' + (stuck ? ' – ' + stuck + ' nie nadąża' : '') + '.', '');
+  try { sfx('tap'); } catch (e) {}
+  bsave(Bt); fzHud(); fzRedraw();
+  await bsl(320);
+  grp.forEach(function(u){ u.anim = null; });
+  return true;
+}
+
+
+/* ---------- 4) NATARCIE SZYKIEM – cały oddział uderza naraz ---------- */
+function alive(Bt, u){ return Bt.units.indexOf(u) >= 0; }
+/* najtańsza pozycja, z której u może trafić cel e (null = nie dosięgnie) */
+function strikeSpot(Bt, u, e){
+  var cells = FZ.cells, st = ustat(Bt, u), ec = cells[e.cell], d0 = hd(cells[u.cell], ec);
+  var okD = function(d){ return d >= 1 && d <= st.rng; };
+  if (okD(d0)) return {ci: u.cell, cost: 0};
+  if (u.attacked || u.mvLeft <= 0) return null;
+  Bt.ver++; var R = getReach(Bt, u), best = null;
+  R.forEach(function(cost, ci){
+    var d = hd(cells[ci], ec); if (!okD(d)) return;
+    var sc = cost + (st.rng > 1 ? (st.rng - d) * .4 : 0) - cells[ci].sub.cov * .3;
+    if (!best || sc < best.sc) best = {ci: ci, cost: cost, sc: sc};
+  });
+  return best;
+}
+var _tc = {ver: -1};
+function assaultTargets(Bt, grp){
+  if (_tc.ver === Bt.ver && _tc.key === grp.map(function(x){ return x.id; }).join()) return _tc.m;
+  var m = Object.create(null), ver = Bt.ver, foes = vUn(Bt).filter(function(x){ return x.side !== grp[0].side; });
+  grp.forEach(function(u){ if (u.attacked || u.k === 'S') return; foes.forEach(function(e){ if (strikeSpot(Bt, u, e)) m[e.id] = (m[e.id] || 0) + 1; }); });
+  Bt.ver = ver; _tc = {ver: ver, key: grp.map(function(x){ return x.id; }).join(), m: m};
+  return m;
+}
+async function assault(Bt, lead, target){
+  var cells = FZ.cells, live = function(){ return FZ && FZ.battle === Bt && Bt.phase === 'play'; };
+  var grp = groupOf(Bt, lead).filter(function(u){ return !u.attacked && u.k !== 'S'; });
+  if (grp.length < 2) return false;
+  /* kolejność: najpierw ci, którzy już stoją w zasięgu, potem najbliżsi */
+  grp.sort(function(a, b){ return hd(cells[a.cell], cells[target.cell]) - hd(cells[b.cell], cells[target.cell]) || (a.id === lead.id ? -1 : 1); });
+  var tc0 = target.cell, n = 0, kills = 0, skip = 0;
+  blog(Bt, '⚔ ' + sideLabel(Bt, lead.side) + ': NATARCIE SZYKIEM (' + grp.length + ' jedn.)!', 'crit');
+  ASSAULT = Object.create(null);
+  try {
+    for (var i = 0; i < grp.length; i++){
+      var u = grp[i]; if (!alive(Bt, u) || u.attacked) continue;
+      var e = target, sp = alive(Bt, e) ? strikeSpot(Bt, u, e) : null;
+      if (!sp){ /* cel padł albo poza zasięgiem – najbliższy inny wróg przy celu */
+        var foes = Bt.units.filter(function(x){ return x.side !== u.side; }), bb = null;
+        foes.forEach(function(f){ var s2 = strikeSpot(Bt, u, f); if (!s2) return; var d = hd(cells[f.cell], cells[tc0]); if (d > 2) return; if (!bb || d < bb.d || (d === bb.d && s2.cost < bb.sp.cost)) bb = {f: f, sp: s2, d: d}; });
+        if (!bb){ skip++; continue; } e = bb.f; sp = bb.sp;
+      }
+      if (sp.ci !== u.cell){ await moveUnit(Bt, u, sp.ci, sp.cost); if (!live()) return true; }
+      ASSAULT[u.id] = Math.min(2, n); /* każdy kolejny uderzający w natarciu: +1, od trzeciego +2 */
+      var had = alive(Bt, e);
+      await doAttack(Bt, u, e, false); n++;
+      if (had && !alive(Bt, e)) kills++;
+      if (!live()) return true;
+      await bsl(160);
+    }
+  } finally { ASSAULT = null; }
+  Bt.ver++;
+  blog(Bt, '⚔ Natarcie zakończone: ' + n + ' uderzeń' + (kills ? ', poległo wrogów: ' + kills : '') + (skip ? ', ' + skip + ' nie dosięgło' : '') + '.', kills ? 'win' : '');
+  bsave(Bt);
+  return n > 0;
+}
+
+var _bc = window.battleClick;
+window.battleClick = async function(px, py){
+  var Bt = FZ && FZ.battle;
+  try {
+    if (march && Bt && Bt.phase === 'play' && !Bt.busy && canAct(Bt)){
+      var cells = FZ.cells, s = FZ.s, bi = -1, bd = 1e9;
+      cells.forEach(function(c){ var d = Math.pow(FZ.ccx + c.ux * s - px, 2) + Math.pow(FZ.ccy + c.uy * s - py, 2); if (d < bd){ bd = d; bi = c.i; } });
+      var su = Bt.units.find(function(u){ return u.id === Bt.sel && u.side === Bt.turnSide; });
+      var foe = bi >= 0 && Bt.units.find(function(u){ return u.cell === bi && u.side !== Bt.turnSide; });
+      if (su && foe && bd <= s * s * 1.1 && groupOf(Bt, su).length >= 2 && (assaultTargets(Bt, groupOf(Bt, su))[foe.id] || 0) >= 1){
+        Bt.busy = true; fzHud();
+        var ok2 = false;
+        try { ok2 = await assault(Bt, su, foe); } finally { if (FZ && FZ.battle === Bt && Bt.phase === 'play') Bt.busy = false; }
+        fzHud(); fzRedraw();
+        if (ok2) return;
+      }
+      if (su && bi >= 0 && bd <= s * s * 1.1 && cells[bi].play && !cells[bi].block && !Bt.units.some(function(u){ return u.cell === bi; })){
+        Bt.busy = true;
+        var ok = false;
+        try { ok = await marchTo(Bt, su, bi); } finally { if (FZ && FZ.battle === Bt && Bt.phase === 'play') Bt.busy = false; }
+        fzHud(); fzRedraw();
+        if (ok) return;
+      }
+    }
+  } catch (e) { if (window.console) console.warn('Imperia marsz:', e); if (Bt) Bt.busy = false; }
+  return _bc.apply(this, arguments);
+};
+
+/* ---------- przycisk i klawisz G ---------- */
+var mbtn = null;
+function setMarch(on){
+  march = on == null ? !march : !!on;
+  if (mbtn){ mbtn.textContent = march ? '⚔ Rozkazy szyku: WŁ.' : '⚔ Rozkazy szyku (G)'; mbtn.classList.toggle('on', march); }
+  try { if (FZ && FZ.battle){ FZ.battle.ver++; fzRedraw(); } } catch (e) {}
+}
+window.szykMarch = setMarch;
+(function ui(){
+  var fzw = document.getElementById('fzw'); if (!fzw) return;
+  var st = document.createElement('style');
+  st.textContent = '#szMBtn{position:absolute;right:14px;top:58px;z-index:4;display:none;padding:9px 12px;font-size:13px}body.inbattle #szMBtn{display:block}'
+    + '#szMBtn.on{background:#f0d9ad;color:#1a1206;box-shadow:0 0 0 2px #fff1a8,0 0 14px rgba(255,241,168,.6)}'
+    + '@media(max-width:820px){#fzw.mob #szMBtn{top:52px;right:8px}}';
+  document.head.appendChild(st);
+  mbtn = document.createElement('button'); mbtn.type = 'button'; mbtn.id = 'szMBtn'; mbtn.title = 'Rozkazy dla całego oddziału: puste pole = marsz, wróg = natarcie (klawisz G)';
+  mbtn.onclick = function(){ setMarch(); };
+  fzw.appendChild(mbtn); setMarch(false);
+})();
+document.addEventListener('keydown', function(e){
+  if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if ((e.key === 'g' || e.key === 'G') && FZ && FZ.battle) setMarch();
+});
+setInterval(function(){ if (march && !(FZ && FZ.battle)) setMarch(false); }, 1000);
+
+/* ---------- opis w panelu ⚜ Formacje ---------- */
+var _sgf = window.sgFormations;
+if (typeof _sgf === 'function'){
+  window.sgFormations = function(){
+    var r = _sgf.apply(this, arguments);
+    try {
+      var p = document.getElementById('sgFPanel');
+      if (p && p.style.display !== 'none' && !p.querySelector('.sz-extra')){
+        var d = document.createElement('div'); d.className = 'sz-extra';
+        d.innerHTML = '<p class="sgf-p"><b style="color:#f0d9ad">⚔ Szyk bojowy</b> – jednostki stykające się ze sobą tworzą zwarty oddział (wspólny obrys w kolorze strony).</p>'
+          + '<div class="sgf-c" style="border-left-color:#9be36b"><div><b>Zwarty szyk</b> <span class="sgf-b" style="background:#9be36b">+1 obrona</span><br>Jednostka bojowa z co najmniej 3 sojusznikami tuż obok.</div></div>'
+          + '<div class="sgf-c" style="border-left-color:#c99bff"><div><b>Klin kawalerii</b> <span class="sgf-b" style="background:#c99bff">+1 atak</span><br>Kawaleria stojąca obok innej kawalerii.</div></div>'
+          + '<div class="sgf-c" style="border-left-color:#ff6b5e"><div><b>Osamotniony</b> <span class="sgf-b" style="background:#ff6b5e">−1 obrona</span><br>Jednostka bez żadnego sojusznika obok – nie odrywaj się od szyku!</div></div>'
+          + '<p class="sgf-p"><b>Marsz szykiem</b> (przycisk lub klawisz <b>G</b>): zaznacz jednostkę i kliknij puste pole – cały oddział przesuwa się razem i zachowuje kształt. Jednostki, które nie mają dość ruchu, podchodzą jak najbliżej. </p><p class="sgf-p"><b style="color:#ff8a7a">Natarcie szykiem</b>: przy włączonych rozkazach kliknij wroga oznaczonego czerwonym kółkiem (⚔×N = ilu twoich go dosięgnie). Cały oddział uderza po kolei w jednej akcji – każdy podchodzi na pozycję i atakuje. Drugi uderzający dostaje +1 do ataku, kolejni +2. Gdy cel padnie, reszta bije najbliższego wroga obok.</p>';
+        p.appendChild(d);
+      }
+    } catch (e) {}
+    return r;
+  };
+}
+})();
