@@ -1578,7 +1578,6 @@ function gfxHouse(g, x, y, col, up){
   var s = up ? 1.14 : 1, lit = gShade(col, .25), dk = gShade(col, -.3);
   g.save(); g.translate(x, y + 1); g.scale(s, s);
   gEll(g, 0, 8, 14, 4.2, 'rgba(0,0,0,.32)');
-  gEll(g, 0, 7.5, 12.5, 3.6, 'rgba(150,120,70,.55)');
   g.fillStyle = '#8a8070'; g.fillRect(6, -16, 4, 9); g.fillStyle = '#a69d8b'; g.fillRect(6, -16, 1.6, 9); g.fillStyle = '#6f6759'; g.fillRect(5.2, -17.6, 5.6, 2);
   g.fillStyle = gLin(g, -9, 0, 9, 0, '#f0ddb0', '#cdb27c'); g.fillRect(-9, -4, 18, 12);
   g.fillStyle = '#8d8676'; g.fillRect(-9, 5, 18, 3.2);

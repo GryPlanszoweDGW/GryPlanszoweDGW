@@ -280,11 +280,11 @@ if (typeof _fzHud === 'function'){
       if (Bt){
         var l = btList(Bt);
         if (l.length){
-          var h = '<h4>⚜ Dowódcy w bitwie</h4>' + l.map(function(e){
+          var h = '<div class="bp-sec">⚜ Dowódcy</div>' + l.map(function(e){
             var col = Bt.col[e.u.side];
             return '<div class="sd cmhud" style="border-left-color:' + col + '">' + face(e.d, 38) + '<div><b>' + esc(e.d.n) + '</b><br><small>' + esc(short(e.d)) + '</small></div></div>';
           }).join('');
-          document.getElementById('fzhud').insertAdjacentHTML('beforeend', h);
+          (document.getElementById('bpx') || document.getElementById('fzhud')).insertAdjacentHTML('beforeend', h);
         }
       }
     } catch (e) {}
@@ -1325,7 +1325,7 @@ function aiSkills(p){
   while (guard-- > 0){
     var info = skStates(p), byId = {}, anc = {};
     info.nodes.forEach(function(n){ byId[n.id] = n; });
-    var wantPort = !hasPortSkill(p) && S.round >= 4 && S.cities.some(function(c){ return c.o === p && coastal(c.q, c.r); });
+    var wantPort = !hasPortSkill(p) && S.round >= 4 && !!aiSeaPlan(p);   /* port tylko wtedy, gdy flota ma realny sens */
     if (wantPort){
       var pn = info.nodes.filter(function(n){ return n.key === 'port'; })[0], stack = pn ? [pn] : [];
       while (stack.length){ var x = stack.pop(); anc[x.id] = 1; (x.par || []).forEach(function(i){ if (byId[i] && !anc[i]) stack.push(byId[i]); }); }
@@ -1387,42 +1387,93 @@ function aiBestLanding(p, f, tg, occ){
   });
   return best;
 }
+/* ---------- AI: czy flota ma sens? ----------
+   Port i statki AI buduje WYŁĄCZNIE, gdy znane wrogie miasta są nieosiągalne lądem (inna wyspa) albo – po 10. rundzie –
+   gdy cała nieodkryta lądowa reszta mapy jest za wodą. Gdy wróg jest osiągalny pieszo, armia idzie lądem i nie marnuje złota na statki.
+   wave = ile statków (po 1 oddziale) potrzeba na jedną falę desantu. */
+var _seaC = {};
+function aiSeaPlan(p){
+  var key = p + ':' + S.round + ':' + S.cities.length + ':' + S.turn;
+  if (_seaC.k === key) return _seaC.v;
+  _seaC = {k: key, v: null};
+  try { _seaC.v = aiSeaPlan0(p); } catch (e) { _seaC.v = null; }
+  return _seaC.v;
+}
+function aiSeaPlan0(p){
+  var P = S.pl[p], mine = S.cities.filter(function(c){ return c.o === p; }), i;
+  if (!mine.length || !mine.some(function(c){ return coastal(c.q, c.r); })) return null;
+  var sn = P.seen || '', keys = {}, tg = [], explore = false;
+  S.cities.forEach(function(c){ if (c.o !== p && !isAlly(c.o, p) && sn[c.r * S.w + c.q] === '1'){ keys[c.r * S.w + c.q] = 1; tg.push([c.q, c.r]); } });
+  if (!tg.length){
+    if (S.round < 10) return null;
+    var un = [];
+    for (i = 0; i < S.w * S.h; i++) if (sn[i] !== '1' && +S.t[i] >= 2 && +S.t[i] !== 4){ keys[i] = 1; un.push(i); }
+    if (!un.length) return null;
+    for (i = 0; i < 30 && un.length; i++){ var k = un.splice(Math.floor(Math.random() * un.length), 1)[0]; tg.push([k % S.w, Math.floor(k / S.w)]); }
+    explore = true;
+  }
+  var best = Infinity;
+  mine.forEach(function(c){ var d = landDist(c.q, c.r, keys); if (d < best) best = d; });
+  if (best !== Infinity) return null;                      /* da się dojść lądem – żadnych statków */
+  var est = Math.min(10, 2 + Math.floor(S.round / 8));
+  return {tg: tg, explore: explore, wave: explore ? 3 : Math.max(4, Math.min(8, Math.ceil(est * 1.3) + 2))};
+}
+function aiShipHome(f, ports, occ, cst){
+  if (f.mp < cst - 1e-6 || ports.some(function(c){ return adjXY(f, c.q, c.r); })) return;
+  var bf = waterBfs(f.q, f.r, occ), best = null, bd = 1e9;
+  ports.forEach(function(c){ NB(c.r).forEach(function(d){
+    var q = c.q + d[0], r = c.r + d[1]; if (q < 0 || r < 0 || q >= S.w || r >= S.h || tt(q, r) >= 2) return;
+    var k = r * S.w + q; if (bf.dist[k] !== undefined && bf.dist[k] < bd){ bd = bf.dist[k]; best = k; }
+  }); });
+  if (best === null) return;
+  var path = [], k = best, k0 = f.r * S.w + f.q, guard = 400;
+  while (k !== k0 && k !== undefined && guard--){ path.push(k); k = bf.prev[k]; }
+  path.reverse();
+  for (var i = 0; i < path.length; i++){
+    if (f.mp < cst - 1e-6) break;
+    var q = path[i] % S.w, r = (path[i] - q) / S.w, old = {q: f.q, r: f.r};
+    f.q = q; f.r = r; f.mp = r2(f.mp - cst);
+    try { animateMove(f, old, {q: q, r: r}); } catch (e) {}
+  }
+}
 function aiNavy(p){
   var P = S.pl[p]; if (!P || !P.ai || P.alive === false) return;
   aiSkills(p);
   var mem = window.aiMem ? window.aiMem(p) : {}, mine = S.cities.filter(function(c){ return c.o === p; });
   if (!mine.length || !hasPortSkill(p)) return;
-  var ports = mine.filter(function(c){ return c.port; });
-  if (S.round >= 3 && (P.g || 0) >= PORT_COST + 20 && ports.length < Math.min(3, Math.ceil(mine.length / 2))){
+  var sea = aiSeaPlan(p);
+  if (!sea){ mem.inv = 0; mem.wave = 0; return; }       /* wróg osiągalny lądem albo brak celu: nie budujemy ani nie wysyłamy statków */
+  mem.wave = sea.wave;
+  var ports = mine.filter(function(c){ return c.port; }), ml = milCount(p);
+  if (!ports.length && S.round >= 3 && ml >= sea.wave + 1 && (P.g || 0) >= PORT_COST + 30){
     var cand = mine.filter(function(c){ return !c.port && coastal(c.q, c.r) && waterSpot(S, p, c.q, c.r); });
     if (cand.length){
-      var wc = function(c){ return NB(c.r).filter(function(d){ var q = c.q + d[0], r = c.r + d[1]; return q >= 0 && r >= 0 && q < S.w && r < S.h && tt(q, r) < 2; }).length; };
-      cand.sort(function(a, b){ return wc(b) - wc(a) || Math.random() - .5; });
+      var dt = function(c){ var d = 99; sea.tg.forEach(function(t){ d = Math.min(d, HD(c.q, c.r, t[0], t[1])); }); return d; };
+      cand.sort(function(a, b){ return dt(a) - dt(b) || Math.random() - .5; });
       cand[0].port = 1; P.g -= PORT_COST; ports.push(cand[0]);
     }
   }
   if (!ports.length) return;
-  var fl = S.units.filter(function(u){ return u.o === p && u.k === 'F'; }), queued = (S.q || []).filter(function(x){ return x.o === p && x.k === 'F'; }).length;
-  var want = Math.min(4, 1 + Math.floor(mine.length / 2) + (mem.ag > 1.2 ? 1 : 0)), price = unitPrice(p, 'F');
-  if (fl.length + queued < want && income(p) >= 4 && (P.g || 0) >= price + 25){
+  var fl = S.units.filter(function(u){ return u.o === p && u.k === 'F'; }), queued = (S.q || []).filter(function(x){ return x.o === p && x.k === 'F'; }).length, price = unitPrice(p, 'F');
+  /* statki kupujemy tylko, gdy jest czym je załadować (armia ≥ fala + 2) i stać nas na utrzymanie */
+  if (fl.length + queued < sea.wave && ml >= sea.wave + 2 && income(p) >= 4 && (P.g || 0) >= price + 25){
     var pc = ports.filter(function(c){ return waterSpot(S, p, c.q, c.r); });
     if (pc.length){ var c2 = pc[Math.floor(Math.random() * pc.length)]; P.g -= price; (S.q = S.q || []).push({o: p, k: 'F', q: c2.q, r: c2.r}); }
   }
-  aiFleetOps(p, fl, ports, mem);
+  aiFleetOps(p, fl, ports, mem, sea);
 }
-function aiFleetOps(p, fl, ports, mem){
+function aiFleetOps(p, fl, ports, mem, sea){
   if (!fl.length) return;
   var occ = {}, ni = S.pl[p].ni, cst = spdCost(ni);
   S.units.forEach(function(u){ if (u.o !== p && !u.emb) occ[u.r * S.w + u.q] = 1; });
   S.cities.forEach(function(c){ if (c.o !== p) occ[c.r * S.w + c.q] = 1; });
-  var tg = aiLandTargets(p); if (!tg.length){ mem.inv = 0; return; }
+  var tg = sea.tg; if (!tg.length){ mem.inv = 0; return; }
   var loaded = fl.filter(function(f){ return cargoOf(f).length; }), empty = fl.filter(function(f){ return !cargoOf(f).length; });
   var ref = loaded[0] || fl[0], plan = aiBestLanding(p, ref, tg, occ); if (!plan) return;
   var hub = ports.slice().sort(function(a, b){ return HD(a.q, a.r, ref.q, ref.r) - HD(b.q, b.r, ref.q, ref.r); })[0];
-  var keys = {}; tg.forEach(function(t){ keys[t[1] * S.w + t[0]] = 1; });
-  var ld = landDist(hub.q, hub.r, keys), go = ld === Infinity || (ld >= 7 && (plan.steps + 1) / 4 + 1.5 < ld / 2.5);
-  if (!go && !loaded.length){ mem.inv = 0; return; }
+  var go = true;
   mem.inv = 1; mem.hub = [hub.q, hub.r];
+  empty.forEach(function(f){ aiShipHome(f, ports, occ, cst); });   /* po desancie statki wracają do portu po następną falę */
   /* załadunek: oddziały stojące na polu sąsiadującym z pustą flotą (nie ostatni obrońca miasta, bez kawalerii) */
   if (go) empty.forEach(function(f){
     var c = S.units.filter(function(u){
@@ -1434,8 +1485,8 @@ function aiFleetOps(p, fl, ports, mem){
   });
   loaded = fl.filter(function(f){ return cargoOf(f).length; });
   if (!loaded.length) return;
-  var need = Math.min(fl.length, 3); mem.wt = (mem.wt || 0) + 1;
-  if (loaded.length < need && mem.wt < 4) return;
+  var need = Math.min(fl.length, sea.wave); mem.wt = (mem.wt || 0) + 1;
+  if (loaded.length < need && mem.wt < 6) return;   /* płyną razem, całą falą */
   mem.wt = 0;
   loaded.forEach(function(f){
     var pl = aiBestLanding(p, f, tg, occ); if (!pl) return;

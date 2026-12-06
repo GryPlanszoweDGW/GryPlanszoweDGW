@@ -538,8 +538,8 @@ function tryStart(q, r){
       if (typeof grpN !== 'undefined' && grpN > 0) gl = [su].concat(gl.filter(function(x){ return x !== su; })).slice(0, grpN);
     }
   } catch (e) {}
-  gl = gl.filter(function(x){ return S.units.indexOf(x) >= 0 && x.mp > 0 && MIL(x.k); });
-  if (!gl.length) return false;
+  gl = gl.filter(function(x){ return S.units.indexOf(x) >= 0 && x.mp > 0 && ATKOK(x.k); });
+  if (!gl.some(function(x){ return MIL(x.k); })) return false;
 
   var cand = {}, n = 0, mk = key(su.q, su.r);
   NB(r).forEach(function(d){
@@ -561,8 +561,8 @@ function tryStart(q, r){
 function sources(){
   /* lista wybranych grup: [ {q,r,units[]} ], pierwsza = główna */
   var out = [];
-  var mu = FL.mainIds.map(function(id){ return S.units.find(function(x){ return x.id == id; }); }).filter(function(x){ return x && x.mp > 0 && MIL(x.k); });
-  if (mu.length) out.push({q: FL.main.q, r: FL.main.r, units: mu});
+  var mu = FL.mainIds.map(function(id){ return S.units.find(function(x){ return x.id == id; }); }).filter(function(x){ return x && x.mp > 0 && ATKOK(x.k); });
+  if (mu.some(function(x){ return MIL(x.k); })) out.push({q: FL.main.q, r: FL.main.r, units: mu});
   Object.keys(FL.cand).forEach(function(k){
     var c = FL.cand[k]; if (!c.on) return;
     var u = milAt(FL.o, c.q, c.r); if (u.length) out.push({q: c.q, r: c.r, units: u});
@@ -595,6 +595,9 @@ function launch(){
       i++;
     }
   }
+  /* osadnicy/zwiadowcy z grupy głównej zawsze mieszczą się w limicie – wojsko ustępuje im miejsca */
+  var sup = []; src.forEach(function(s){ s.units.forEach(function(u){ if (!MIL(u.k)) sup.push(u); }); });
+  if (sup.length){ atk = atk.filter(function(u){ return MIL(u.k); }); atk = atk.slice(0, Math.max(0, MAXU - sup.length)).concat(sup); }
   var su = S.units.find(function(u){ return u.id == FL.su; });
   /* główna grupa musi być pierwsza (kierunek startu, atakujący gracz) */
   try { src.forEach(function(s, j){ if (j < 4) atkFx(s.units[0], {q: q, r: r}, true, true); }); } catch (e) {}

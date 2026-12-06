@@ -360,8 +360,8 @@ function cityOf(Bt){ return S.cities.find(function(c){ return c.q == Bt.q && c.r
 function cityLv(Bt){ var c = S.cities.find(function(c){ return c.q == Bt.q && c.r == Bt.r; }); return c ? (c.lv || 1) : 1; }
 var WALL_HP_MUL = 2;   /* mnożnik wytrzymałości murów: 1 = ok. 3–5 uderzeń wojownika na odcinek, 2 = ok. 7–10 */
 function wallHp(k, lv){ var b = Math.max(0, lv - 2), v = k === 'mur' ? 16 + 8 * b : k === 'wieza' ? 22 + 8 * b : k === 'brama' ? 10 + 6 * b : 7; return Math.round(v * DMG_SCALE * WALL_HP_MUL); }   /* DMG_SCALE – skala jak obrażenia jednostek */
-/* mury burzą tylko jednostki walczące wręcz (wojownicy) – łucznicy i kawaleria nie mogą ich atakować */
-function wallBreaker(u){ return !!u && u.k !== 'A' && u.k !== 'K'; }
+/* mury burzą tylko jednostki walczące wręcz (wojownicy) – pozostałe jednostki nie mogą ich atakować */
+function wallBreaker(u){ return !!u && u.k === 'W'; }
 function alive(Bt, ci){ var w = Bt && Bt.walls && Bt.walls[ci]; return !!(w && w.h > 0); }
 function wallIds(Bt){ return Bt && Bt.walls ? Object.keys(Bt.walls).map(Number).filter(function(ci){ return Bt.walls[ci].h > 0; }) : []; }
 
@@ -587,7 +587,7 @@ window.battleClick = async function(px, py){
       if (bi >= 0 && bd <= s * s * 1.1 && cells[bi].play && alive(Bt, bi) && !Bt.units.some(function(u){ return u.cell === bi; })){
         var su = Bt.units.find(function(u){ return u.id === Bt.sel && u.side === 0; });
         if (su && !wallBreaker(su) && !su.attacked && hd(cells[su.cell], cells[bi]) <= ustat(Bt, su).rng){
-          blog(Bt, (su.k === 'A' ? 'Łucznicy' : 'Kawaleria') + ' nie mogą atakować murów – mury burzą wojownicy.', ''); Bt.ver++; fzHud(); return;
+          blog(Bt, 'Ta jednostka nie może atakować murów – mury burzą tylko wojownicy.', ''); Bt.ver++; fzHud(); return;
         }
         if (su && wallBreaker(su) && !su.attacked && hd(cells[su.cell], cells[bi]) <= ustat(Bt, su).rng){
           Bt.busy = true; fzHud();
@@ -753,14 +753,15 @@ window.fzHud = function(){
       var h = '', ids = wallIds(Bt);
       if (Bt.walls && Object.keys(Bt.walls).length){
         var tot = Object.keys(Bt.walls).length;
-        h += '<h4>🧱 Mury</h4><div class="sd" style="border-left-color:#a2a8ac"><small>Nienaruszone: <b>' + ids.length + '/' + tot + '</b>. Napastnicy <b>nie przejdą przez mury</b> – trzeba je zburzyć: zaznacz wojownika obok muru i kliknij mur (czerwone pole). <b>Łucznicy i kawaleria nie mogą atakować murów.</b> Obrońcy mogą stać na murach.</small></div>';
+        h += '<div class="bp-sec">🧱 Mury</div><div class="bp-card" style="margin-top:0"><b>' + ids.length + '/' + tot + '</b> nienaruszone'
+          + '<details class="bp-d"><summary>Jak burzyć mury</summary><small>Napastnicy <b>nie przejdą przez mury</b> – zaznacz wojownika obok muru i kliknij mur (czerwone pole). <b>Łucznicy i kawaleria nie mogą atakować murów.</b> Obrońcy mogą stać na murach.</small></details></div>';
       }
-      h += '<h4>Legenda jednostek</h4><div class="sd" style="border-left-color:#f0d9ad"><small>'
+      h += '<details class="bp-d"><summary>Legenda jednostek</summary><small>'
         + '<b style="color:#ff9a85">⚔ Wojownik</b> – czerwona odznaka · walka wręcz (zasięg 1), HP ' + BU.W.hp + '<br>'
         + '<b style="color:#7fb4ff">🏹 Łucznik</b> – niebieska odznaka · strzela z 3 pól, HP ' + BU.A.hp + '<br>'
-        + 'Obwódka odznaki = kolor właściciela. Napis pod jednostką: <b style="color:#6fd38f">TWÓJ</b> / <b style="color:#ff8a7d">WRÓG</b>.</small></div>'
-        + '<button type="button" style="margin-top:8px;width:100%" onclick="sgFormations()">⚜ Formacje – jak je ustawić</button>';
-      fzhud.insertAdjacentHTML('beforeend', h);
+        + 'Obwódka odznaki = kolor właściciela. Napis pod jednostką: <b style="color:#6fd38f">TWÓJ</b> / <b style="color:#ff8a7d">WRÓG</b>.</small></details>'
+        + '<button type="button" class="bp-fbtn" onclick="sgFormations()">⚜ Formacje – jak je ustawić</button>';
+      (document.getElementById('bpx') || fzhud).insertAdjacentHTML('beforeend', h);
       if (panelOpen()) paintForm();
     }
   } catch (e) {}

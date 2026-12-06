@@ -411,11 +411,77 @@ if (typeof _render === 'function'){
   };
 }
 
+/* ---------- KRONIKA BITEW: zapis każdej bitwy do S.btl ---------- */
+var _lastMv = null;
+if (typeof window.moveU === 'function'){
+  var _moveU = window.moveU;
+  window.moveU = function(u, q, r){
+    _lastMv = {q: q, r: r};
+    try { return _moveU.apply(this, arguments); } finally { _lastMv = null; }
+  };
+}
+function logBattle(w, l, kw, kl){
+  if (typeof S === 'undefined' || !S || !S.pl) return;
+  if (!Array.isArray(S.btl)) S.btl = [];
+  var B = null;
+  try { if (typeof FZ !== 'undefined' && FZ && FZ.battle && FZ.battle.phase === 'over') B = FZ.battle; } catch (e) {}
+  var e = {r: S.round || 1, w: w, l: l, kw: kw || 0, kl: kl || 0};
+  if (B){
+    if (B._tlRec) return;
+    B._tlRec = 1;
+    e.n = B.name || 'Bitwa';
+    e.q = B.q; e.y = B.r;
+    var milCnt = function(ids){
+      return (ids || []).filter(function(id){
+        try { var u = S.units.find(function(x){ return x.id == id; }); return !u || typeof MIL !== 'function' || MIL(u.k); } catch (er) { return true; }
+      }).length;
+    };
+    var na = milCnt(B.atkIds), nd = milCnt(B.defIds);
+    /* liczebność armii: zwycięzcy (ws) i przegranego (ls) */
+    if (w === B.atkP){ e.ws = na; e.ls = nd; } else { e.ws = nd; e.ls = na; }
+    e.a = na + nd;
+    e.big = 1;
+    if (B.retreat) e.rt = 1;
+  } else {
+    e.n = 'Potyczka';
+    e.a = 2; e.ws = 1; e.ls = 1;
+    if (_lastMv){ e.q = _lastMv.q; e.y = _lastMv.r; }
+  }
+  S.btl.push(e);
+  if (S.btl.length > 800) S.btl.splice(0, S.btl.length - 800);
+}
+if (typeof window.recB === 'function'){
+  var _recB = window.recB;
+  window.recB = function(w, l, kw, kl){
+    var res = _recB.apply(this, arguments);
+    try { logBattle(w, l, kw, kl); } catch (e) {}
+    return res;
+  };
+}
+function bScore(b){ return (b.kw + b.kl) * 3 + (b.a || 0) + (b.big ? 4 : 0); }
+function fmtN(n){ try { return Number(n).toLocaleString('pl-PL'); } catch (e) { return String(n); } }
+function soldiers(n){ return fmtN(n * 100); }
+
 /* ---------- style nakładki timelapse ---------- */
 var css = document.createElement('style');
 css.textContent = [
   '.tl-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(240,204,131,.32);background:linear-gradient(135deg,rgba(240,204,131,.12),rgba(20,34,56,.65))}',
   '.tl-bar .tl-meta{font-size:12px;color:#c9d4e4}',
+  '.tl-pick{cursor:pointer;transition:border-color .15s,background .15s}',
+  '.tl-pick:hover{border-color:rgba(240,204,131,.55);background:rgba(240,204,131,.1)}',
+  '.tl-pick.on{border-color:#f0cc83;background:rgba(240,204,131,.22);box-shadow:0 0 0 1px rgba(240,204,131,.4)}',
+  '.tl-ep{margin-top:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(160deg,rgba(240,204,131,.13),rgba(10,18,32,.85) 55%);border:1px solid rgba(240,204,131,.3)}',
+  '.tl-ep h3{margin:0 0 10px;font-size:14px;color:#f6dfa6;letter-spacing:.04em;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}',
+  '.tl-ep h3 small{font-weight:600;color:#9aa9bd;font-size:11.5px}',
+  '.tl-epc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}',
+  '.tl-epc>div{position:relative;padding:9px 11px 9px 40px;border-radius:11px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);font-size:11.5px;color:#a9b5c6;line-height:1.35;cursor:pointer;transition:transform .15s,border-color .15s}',
+  '.tl-epc>div:hover{transform:translateY(-2px);border-color:rgba(240,204,131,.5)}',
+  '.tl-epc i{position:absolute;left:10px;top:9px;font-style:normal;font-size:20px}',
+  '.tl-epc b{display:block;font-size:14px;color:#fff1dc}',
+  '.tl-epc .gold{background:linear-gradient(135deg,rgba(240,204,131,.28),rgba(60,40,10,.45));border-color:rgba(240,204,131,.6)}',
+  '.tl-epc .gold b{color:#ffe7a8}',
+  '.tl-eps{display:block;width:100%;height:120px;cursor:pointer}',
+  '.tl-ept{margin-top:6px;font-size:12.5px;color:#e6d6b5;font-style:italic;line-height:1.45}',
   '#tlOv{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 0,rgba(40,30,12,.58),rgba(4,8,14,.92));backdrop-filter:blur(4px);display:none;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}',
   '#tlOv.on{display:flex;align-items:flex-start;justify-content:center}',
   '#tlBox{width:100%;max-width:920px;margin:auto;background:linear-gradient(180deg,#1b2a42,#121d30);border:1px solid rgba(240,204,131,.38);border-radius:20px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.65);color:var(--fg,#e8edf5)}',
@@ -439,6 +505,30 @@ css.textContent = [
   '.tl-up{color:#7ee2a8;font-weight:700;font-size:12px}',
   '.tl-dn{color:#f08080;font-weight:700;font-size:12px}',
   '.tl-hint{margin-top:8px;font-size:12px;color:#9aa9bd;line-height:1.45}',
+  '.tl-toast{position:absolute;right:10px;top:10px;max-width:min(440px,80%);padding:10px 13px;border-radius:12px;background:linear-gradient(135deg,rgba(70,14,14,.92),rgba(20,12,10,.92));border:1px solid rgba(255,120,90,.55);box-shadow:0 10px 30px rgba(0,0,0,.5);color:#ffe9d6;font-size:12.5px;line-height:1.4;pointer-events:none;opacity:0;transform:translateY(-8px) scale(.97);transition:opacity .25s,transform .25s}',
+  '.tl-toast.on{opacity:1;transform:none}',
+  '.tl-toast .tt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ff9d7a;font-weight:800}',
+  '.tl-toast .tn{font-size:15px;font-weight:800;color:#fff3e0;margin:2px 0 4px}',
+  '.tl-chron{margin-top:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(60,16,16,.35),rgba(8,15,27,.8));border:1px solid rgba(255,120,90,.22)}',
+  '.tl-chron h3{margin:0 0 8px;font-size:14px;color:#ffb89a;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}',
+  '.tl-tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-bottom:8px}',
+  '.tl-tot div{padding:6px 9px;border-radius:9px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);font-size:11px;color:#a9b5c6}',
+  '.tl-tot b{display:block;font-size:17px;color:#fff1dc;font-variant-numeric:tabular-nums}',
+  '.tl-tot .bump b{animation:tlBump .5s}',
+  '@keyframes tlBump{0%{color:#ff8a65;transform:scale(1.18)}100%{color:#fff1dc;transform:none}}',
+  '.tl-bl{display:flex;flex-direction:column;gap:5px}',
+  '.tl-b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border-radius:9px;background:rgba(0,0,0,.25);font-size:12.5px;animation:tlIn .35s}',
+  '.tl-b.big{border:1px solid rgba(255,140,100,.35);background:rgba(90,20,14,.3)}',
+  '.tl-b .bn{font-weight:800;color:#ffd9b8}',
+  '.tl-b .bc{margin-left:auto;color:#ff9b8a;font-weight:700;font-variant-numeric:tabular-nums}',
+  '@keyframes tlIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}',
+  '.tl-army{flex-basis:100%;display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#c9d4e4}',
+  '.tl-army .ar{display:flex;align-items:center;gap:6px}',
+  '.tl-army .nm{min-width:110px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.tl-army .br{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden;display:flex}',
+  '.tl-army .br i{display:block;height:100%}',
+  '.tl-army .nb{min-width:150px;text-align:right;font-variant-numeric:tabular-nums}',
+  '.tl-none{font-size:12px;color:#8b98ab;font-style:italic}',
   '@media(max-width:560px){#tlBox{padding:12px}.tl-ctrl{gap:6px;padding:8px}}'
 ].join('\n');
 document.head.appendChild(css);
@@ -461,6 +551,7 @@ ov.innerHTML =
     '<div class="tl-stage">' +
       '<canvas id="tlCv"></canvas>' +
       '<div class="tl-badge" id="tlBadge">Runda 1</div>' +
+      '<div class="tl-toast" id="tlToast"></div>' +
     '</div>' +
     '<div class="tl-ctrl">' +
       '<button type="button" id="tlPlay" class="p">▶ Odtwórz</button>' +
@@ -475,6 +566,8 @@ ov.innerHTML =
       '</div>' +
     '</div>' +
     '<div class="tl-info" id="tlInfo"></div>' +
+    '<div class="tl-ep" id="tlEpoch"></div>' +
+    '<div class="tl-chron" id="tlChron"></div>' +
     '<div class="tl-hint" id="tlHint"></div>' +
   '</div>';
 document.body.appendChild(ov);
@@ -489,6 +582,9 @@ var infoEl = document.getElementById('tlInfo');
 var hintEl = document.getElementById('tlHint');
 var tabsEl = document.getElementById('tlTabs');
 var spdEl = document.getElementById('tlSpd');
+var toastEl = document.getElementById('tlToast');
+var chronEl = document.getElementById('tlChron');
+var toastT = 0, lastTot = null;
 
 /* ---------- stan odtwarzacza ---------- */
 var frames = [], idx = 0, playing = false, timer = 0, speed = 1, mode = 'mine';
@@ -699,6 +795,9 @@ function drawFrame(){
     }
   });
 
+  /* 3b) bitwy tej rundy i kilku poprzednich (wygasające znaczniki) */
+  drawBattles(g, mi);
+
   /* 4) HUD i statystyki tej klatki */
   var label = fr.live ? ('Runda ' + fr.r + ' (teraz)') : ('Runda ' + fr.r);
   badgeEl.textContent = label;
@@ -726,7 +825,7 @@ function drawFrame(){
       .sort(function(a, b){ return b.n - a.n; });
     infoEl.innerHTML = rows.map(function(x){
       var pct2 = Math.round(x.n / landCount * 100);
-      return '<span class="tl-pill"><i class="tl-dot" style="background:' + pCol(x.i) + '"></i><b>' + esc(pName(x.i)) + '</b> ' + x.n + ' (' + pct2 + '%)</span>';
+      return '<span class="tl-pill tl-pick' + (x.i === epSel ? ' on' : '') + '" data-pi="' + x.i + '" title="Pokaż dzieje tego państwa"><i class="tl-dot" style="background:' + pCol(x.i) + '"></i><b>' + esc(pName(x.i)) + '</b> ' + x.n + ' (' + pct2 + '%)</span>';
     }).join('');
   }
 
@@ -736,6 +835,248 @@ function drawFrame(){
     hintEl.textContent = (!fullVis && mode === 'all')
       ? 'W trybie „Cały świat” podczas trwającej gry widać tylko odkryte przez Ciebie ziemie. Spacja = pauza/odtwarzanie, strzałki ←/→ = krok.'
       : 'Spacja = pauza/odtwarzanie, strzałki ←/→ = pojedyncza runda, Esc = zamknij.';
+  }
+  renderChron(mi);
+  try { renderEpoch(mi); } catch (e) {}
+}
+
+/* ---------- DZIEJE PAŃSTWA: apogeum, złoty wiek, kryzys ---------- */
+var epochEl = document.getElementById('tlEpoch');
+function e2(t){ return typeof esc === 'function' ? esc(t) : String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function frameCounts(i){
+  var f = frames[i];
+  if (f.cnt) return f.cnt;
+  var own = f.dec || (f.dec = rleDec(f.o, S.w * S.h)), n = S.pl.length;
+  var cnt = new Array(n).fill(0), cit = new Array(n).fill(0);
+  for (var p = 0; p < own.length; p++){ var o = own.charCodeAt(p) - 49; if (o >= 0 && o < n) cnt[o]++; }
+  (f.c || []).forEach(function(c){ if (c[2] >= 0 && c[2] < n) cit[c[2]] += 1; });
+  f.cnt = cnt; f.cit = cit;
+  return cnt;
+}
+function epochOf(pi){
+  var land = [], city = [];
+  for (var i = 0; i < frames.length; i++){ land.push(frameCounts(i)[pi] || 0); city.push(frames[i].cit[pi] || 0); }
+  var n = land.length, best = 0;
+  for (i = 1; i < n; i++) if (land[i] > land[best] || (land[i] === land[best] && city[i] > city[best])) best = i;
+  var W = Math.max(2, Math.min(n, Math.round(n / 5))), gs = 0, gv = -1;
+  for (i = 0; i + W <= n; i++){
+    var sum = 0; for (var k = i; k < i + W; k++) sum += land[k] + city[k] * 3;
+    if (sum > gv){ gv = sum; gs = i; }
+  }
+  var rise = 0, rs = 0, fall = 0, fs = -1;
+  for (i = 0; i + W <= n; i++){
+    var d = land[i + W - 1] - land[i];
+    if (d > rise){ rise = d; rs = i; }
+    if (d < fall){ fall = d; fs = i; }
+  }
+  var r0 = frames[gs].r, r1 = frames[gs + W - 1].r, won = 0, lost = 0;
+  (S.btl || []).forEach(function(b){ if (b.r >= r0 && b.r <= r1){ if (b.w === pi) won++; else if (b.l === pi) lost++; } });
+  return {land: land, city: city, best: best, gs: gs, ge: gs + W - 1, won: won, lost: lost, rise: rise, rs: rs, re: rs + W - 1, fall: fall, fs: fs, fe: fs + W - 1, W: W};
+}
+function verdict(E, pi){
+  var n = E.land.length, cur = E.land[n - 1], peak = E.land[E.best] || 1, r = cur / peak;
+  if (!cur) return 'Państwo upadło – zostało już tylko w kronikach.';
+  if (E.best === n - 1) return 'To właśnie teraz! ' + e2(pName(pi)) + ' przeżywa swoje apogeum – granice nigdy nie były szersze.';
+  if (r >= .85) return 'Państwo trzyma się blisko szczytu potęgi – złoty wiek wciąż trwa.';
+  if (r >= .5) return 'Szczyt potęgi już minął, ale państwo wciąż jest silne. Czas odzyskać utracone ziemie!';
+  return 'Dni chwały minęły – państwo ma dziś mniej niż połowę ziem z czasów apogeum.';
+}
+var epochKey = '', epSel = -1;
+infoEl.addEventListener('click', function(ev){
+  var el = ev.target.closest && ev.target.closest('[data-pi]');
+  if (!el) return;
+  epSel = +el.getAttribute('data-pi'); epochKey = '';
+  drawFrame();
+  if (epochEl.scrollIntoView) epochEl.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+});
+function renderEpoch(mi){
+  if (!epochEl) return;
+  var pi = mi >= 0 ? mi : -1;
+  if (pi < 0){
+    var cur = frameCounts(frames.length - 1), m = -1;
+    for (var j = 0; j < cur.length; j++) if (m < 0 || cur[j] > cur[m]) m = j;
+    var peakP = 0, peakV = -1;
+    for (var i = 0; i < frames.length; i++){ var c = frameCounts(i); for (j = 0; j < c.length; j++) if (c[j] > peakV){ peakV = c[j]; peakP = j; } }
+    pi = mode === 'mine' ? m : peakP;
+  }
+  if (mode === 'all' && epSel >= 0 && S.pl[epSel]) pi = epSel;
+  if (frames.length < 2 || pi < 0){
+    epochEl.innerHTML = '<h3>📜 Dzieje państwa</h3><div class="tl-ept">Rozegraj kilka rund, a kronikarz opisze apogeum i złoty wiek Twojego państwa.</div>';
+    epochKey = ''; return;
+  }
+  var key = pi + '|' + frames.length;
+  if (key !== epochKey){
+    epochKey = key;
+    var E = epochOf(pi), col = pCol(pi), n = E.land.length;
+    var max = Math.max.apply(null, E.land) || 1, Wd = 600, H = 120, pad = 6;
+    var X = function(i){ return n > 1 ? i / (n - 1) * Wd : 0; };
+    var Y = function(v){ return H - pad - v / max * (H - pad * 2 - 14); };
+    var pts = E.land.map(function(v, i){ return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
+    var bx = X(E.best), by = Y(E.land[E.best]);
+    var svg = '<svg class="tl-eps" id="tlEpSvg" viewBox="0 0 ' + Wd + ' ' + H + '" preserveAspectRatio="none">' +
+      '<defs><linearGradient id="tlEpG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".55"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<rect x="' + X(E.gs) + '" y="0" width="' + Math.max(4, X(E.ge) - X(E.gs)) + '" height="' + H + '" fill="rgba(240,204,131,.16)" stroke="rgba(240,204,131,.45)" stroke-dasharray="4 3"/>' +
+      '<text x="' + (X(E.gs) + 4) + '" y="12" font-size="10" fill="#f6dfa6" font-weight="700">ZŁOTY WIEK</text>' +
+      '<polygon points="0,' + H + ' ' + pts + ' ' + Wd + ',' + H + '" fill="url(#tlEpG)"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="2.2" vector-effect="non-scaling-stroke"/>' +
+      '<line x1="' + bx + '" y1="' + by + '" x2="' + bx + '" y2="' + H + '" stroke="#ffe7a8" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>' +
+      '<circle cx="' + bx + '" cy="' + by + '" r="4.5" fill="#ffe7a8" stroke="#2c1f0a" stroke-width="1.5"/>' +
+      '<line id="tlEpCur" x1="0" y1="0" x2="0" y2="' + H + '" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' +
+      '</svg>';
+    var R = function(i){ return frames[i].r; };
+    var cards = '<div class="gold" data-go="' + E.best + '"><i>👑</i><b>Apogeum · runda ' + R(E.best) + '</b>' + E.land[E.best] + ' pól (' + Math.round(E.land[E.best] / landCount * 100) + '% lądu), ' + E.city[E.best] + ' miast</div>' +
+      '<div class="gold" data-go="' + E.gs + '"><i>🌟</i><b>Złoty wiek · rundy ' + R(E.gs) + '–' + R(E.ge) + '</b>Najlepszy okres państwa · bitwy: ' + E.won + ' wygr. / ' + E.lost + ' przegr.</div>' +
+      (E.rise > 0 ? '<div data-go="' + E.rs + '"><i>📈</i><b>Wielka ekspansja</b>rundy ' + R(E.rs) + '–' + R(E.re) + ': +' + E.rise + ' pól</div>' : '') +
+      (E.fall < 0 ? '<div data-go="' + E.fs + '"><i>🔥</i><b>Czas kryzysu</b>rundy ' + R(E.fs) + '–' + R(E.fe) + ': ' + E.fall + ' pól</div>' : '');
+    epochEl.innerHTML = '<h3><span>📜 Dzieje państwa · <span style="color:' + col + '">' + e2(pName(pi)) + '</span></span><small>kliknij kartę lub wykres, by przeskoczyć</small></h3>' +
+      '<div class="tl-epc">' + cards + '</div>' + svg + '<div class="tl-ept">„' + verdict(E, pi) + '”</div>';
+    epochEl.querySelectorAll('[data-go]').forEach(function(el){
+      el.onclick = function(){ stopPlay(); idx = +el.getAttribute('data-go'); drawFrame(); };
+    });
+    var sv = document.getElementById('tlEpSvg');
+    sv.onclick = function(ev){
+      var b = sv.getBoundingClientRect(); stopPlay();
+      idx = Math.max(0, Math.min(frames.length - 1, Math.round((ev.clientX - b.left) / b.width * (frames.length - 1))));
+      drawFrame();
+    };
+  }
+  var cl = document.getElementById('tlEpCur');
+  if (cl){ var xx = frames.length > 1 ? idx / (frames.length - 1) * 600 : 0; cl.setAttribute('x1', xx); cl.setAttribute('x2', xx); }
+}
+
+/* ---------- kronika bitew w timelapsie ---------- */
+function frameRange(i){
+  var fr = frames[i];
+  var lo = i > 0 ? frames[i - 1].r : -1e9;
+  return [lo, fr ? fr.r : 0];
+}
+function involved(b, mi){ return mode !== 'mine' || mi < 0 || b.w === mi || b.l === mi; }
+function battlesIn(lo, hi, mi){
+  return (S.btl || []).filter(function(b){ return b.r > lo && b.r <= hi && involved(b, mi); });
+}
+function drawBattles(g, mi){
+  if (!S.btl || !S.btl.length) return;
+  var hiR = frames[idx].r;
+  var w = S.w;
+  var mi_ = mi;
+  var seen = (mi_ >= 0 && !(S.reveal || S.over >= 0) && S.pl[mi_] && S.pl[mi_].seen) ? S.pl[mi_].seen : null;
+  var lo0 = frameRange(Math.max(0, idx - 3))[0];
+  battlesIn(lo0, hiR, mi).forEach(function(b){
+    if (b.q == null || b.y == null) return;
+    if (seen && b.w !== mi_ && b.l !== mi_ && seen.charAt(b.y * w + b.q) !== '1') return;
+    var age = 0;
+    for (var k = idx; k >= 0; k--){ var rg = frameRange(k); if (b.r > rg[0] && b.r <= rg[1]) break; age++; }
+    var alpha = age === 0 ? 1 : Math.max(0.18, 0.6 - age * 0.18);
+    var mx = geom.ox + (b.q + (b.y & 1) * 0.5) * geom.hw;
+    var my = geom.oy + b.y * 1.5 * geom.r;
+    var dead = b.kw + b.kl;
+    var rad = geom.r * (1.2 + Math.min(2.4, dead * 0.35) + (b.big ? 0.5 : 0));
+    g.globalAlpha = alpha;
+    var gr = g.createRadialGradient(mx, my, 0, mx, my, rad);
+    gr.addColorStop(0, 'rgba(255,90,50,.85)');
+    gr.addColorStop(0.5, 'rgba(200,30,20,.35)');
+    gr.addColorStop(1, 'rgba(120,0,0,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(mx, my, rad, 0, Math.PI * 2); g.fill();
+    if (age === 0 || b.big){
+      g.font = Math.max(10, Math.round(geom.r * (b.big ? 2 : 1.4))) + 'px serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(b.big ? '⚔️' : '✕', mx, my);
+    }
+    g.globalAlpha = 1;
+  });
+}
+function sideHtml(i){
+  return '<span style="white-space:nowrap"><i class="tl-dot" style="background:' + pCol(i) + '"></i> ' + esc(pName(i)) + '</span>';
+}
+function armyHtml(b){
+  var ws = b.ws != null ? b.ws : null, ls = b.ls != null ? b.ls : null;
+  if (ws == null || ls == null) return '';
+  var mx = Math.max(1, ws, ls);
+  var row = function(i, n, lost){
+    lost = Math.min(lost, n);
+    var alive = n - lost;
+    return '<div class="ar"><span class="nm">' + sideHtml(i) + '</span><span class="br">' +
+      '<i style="width:' + (alive / mx * 100) + '%;background:' + pCol(i) + '"></i>' +
+      '<i style="width:' + (lost / mx * 100) + '%;background:repeating-linear-gradient(45deg,#7a1d1d 0 3px,#3a0e0e 3px 6px)"></i></span>' +
+      '<span class="nb">👥 <b>' + soldiers(n) + '</b> · 💀 ' + soldiers(lost) + ' · ✔ ' + soldiers(alive) + '</span></div>';
+  };
+  /* kl = straty zwycięzcy, kw = straty przegranego */
+  return '<div class="tl-army">' + row(b.w, ws, b.kl) + row(b.l, ls, b.kw) + '</div>';
+}
+function battleRow(b, mi){
+  var you = mi >= 0 && (b.w === mi || b.l === mi);
+  var verb = b.rt ? ' – odwrót – ' : ' pokonuje ';
+  var lossTxt = '';
+  if (b.ws != null) lossTxt = ' <small style="color:#f6dfa6">👥 ' + soldiers(b.ws + b.ls) + ' w boju</small>' + (b.big ? armyHtml(b) : '');
+  else if (b.big) lossTxt = ' <small style="color:#a9b5c6">(straty: ' + esc(pName(b.w)) + ' ' + soldiers(b.kl) + ', ' + esc(pName(b.l)) + ' ' + soldiers(b.kw) + ')</small>';
+  var res = you ? (b.w === mi ? ' <span class="tl-up">ZWYCIĘSTWO</span>' : ' <span class="tl-dn">PORAŻKA</span>') : '';
+  return '<div class="tl-b' + (b.big ? ' big' : '') + '"><span class="bn">' + (b.big ? '⚔️ ' : '🗡 ') + esc(b.n) + '</span>' +
+    '<span>' + sideHtml(b.w) + verb + sideHtml(b.l) + '</span>' + res + lossTxt +
+    '<span class="bc">💀 ' + soldiers(b.kw + b.kl) + '</span></div>';
+}
+function renderChron(mi){
+  var all = S.btl || [];
+  var hiR = frames[idx].r;
+  if (!all.length){
+    chronEl.innerHTML = '<h3>⚔ Kronika bitew</h3><div class="tl-none">Brak zapisanych bitew. Kronika zapisuje każdą walkę od teraz – stocz kilka bitew i wróć tu, by zobaczyć je w timelapsie.</div>';
+    toastEl.classList.remove('on');
+    return;
+  }
+  var upto = all.filter(function(b){ return b.r <= hiR && involved(b, mi); });
+  var engaged = 0, myArmy = 0;
+  upto.forEach(function(b){ if (b.ws != null) engaged += b.ws + b.ls; });
+  var nB = upto.length, dead = 0, kills = 0, loss = 0, won = 0, lost = 0, best = null;
+  upto.forEach(function(b){
+    dead += b.kw + b.kl;
+    if (mi >= 0){
+      if (b.w === mi){ won++; kills += b.kw; loss += b.kl; }
+      else if (b.l === mi){ lost++; kills += b.kl; loss += b.kw; }
+    }
+    if (!best || bScore(b) > bScore(best)) best = b;
+    if (mi >= 0 && b.ws != null){ if (b.w === mi) myArmy += b.ws; else if (b.l === mi) myArmy += b.ls; }
+  });
+  var mineMode = mode === 'mine' && mi >= 0;
+  var tot = mineMode
+    ? [['⚔ Bitwy', fmtN(nB)], ['👥 Twoich w boju', soldiers(myArmy)], ['🏆 Wygrane / przegrane', won + ' / ' + lost], ['🗡 Zabici wrogowie', soldiers(kills)], ['💀 Twoje straty', soldiers(loss)]]
+    : [['⚔ Bitwy na świecie', fmtN(nB)], ['👥 Żołnierzy w boju', soldiers(engaged)], ['💀 Polegli łącznie', soldiers(dead)], ['🗡 Średnio na bitwę', nB ? soldiers(Math.round(dead / nB * 10) / 10) : '0']];
+  var prev = lastTot; lastTot = tot.map(function(t){ return t[1]; });
+  var totHtml = '<div class="tl-tot">' + tot.map(function(t, i){
+    var bump = prev && prev[i] !== t[1] ? ' class="bump"' : '';
+    return '<div' + bump + '>' + t[0] + '<b>' + t[1] + '</b></div>';
+  }).join('') + '</div>';
+
+  var rg = frameRange(idx);
+  var now = battlesIn(rg[0], rg[1], mi).sort(function(a, b){ return bScore(b) - bScore(a); });
+  var isEnd = idx === frames.length - 1;
+  var listHtml, title;
+  if (isEnd){
+    title = '🏛 Najważniejsze bitwy w historii';
+    var top = upto.slice().sort(function(a, b){ return bScore(b) - bScore(a); }).slice(0, 5);
+    listHtml = top.map(function(b){ return '<div style="display:flex;gap:6px;align-items:center"><small style="color:#f6dfa6;min-width:58px">Runda ' + b.r + '</small><div style="flex:1">' + battleRow(b, mi) + '</div></div>'; }).join('');
+  } else {
+    title = '📜 Bitwy w tej rundzie' + (now.length ? ' (' + now.length + ')' : '');
+    listHtml = now.length
+      ? now.slice(0, 4).map(function(b){ return battleRow(b, mi); }).join('') + (now.length > 4 ? '<div class="tl-none">…i jeszcze ' + (now.length - 4) + ' potyczek</div>' : '')
+      : '<div class="tl-none">Spokojna runda – bez walk.</div>';
+  }
+  chronEl.innerHTML = '<h3><span>⚔ Kronika bitew</span>' +
+    (best ? '<small style="color:#c9d4e4;font-weight:600">Największa dotąd: <b style="color:#ffd9b8">' + esc(best.n) + '</b> (runda ' + best.r + (best.ws != null ? ', 👥 ' + soldiers(best.ws + best.ls) : '') + ', 💀 ' + soldiers(best.kw + best.kl) + ')</small>' : '') +
+    '</h3>' + totHtml + '<div style="font-size:12px;color:#f6dfa6;font-weight:700;margin-bottom:5px">' + title + '</div><div class="tl-bl">' + listHtml + '</div>';
+
+  /* wyskakująca karta dla najważniejszej bitwy tej rundy */
+  var top1 = now[0];
+  if (top1 && !isEnd && (top1.big || top1.kw + top1.kl >= 2 || now.length >= 3)){
+    toastEl.innerHTML = '<div class="tt">' + (top1.big ? 'Wielka bitwa · runda ' : 'Walki · runda ') + top1.r + '</div>' +
+      '<div class="tn">' + esc(top1.n) + '</div>' +
+      sideHtml(top1.w) + ' pokonuje ' + sideHtml(top1.l) +
+      (top1.ws != null ? '<div style="margin-top:4px">👥 Walczyło <b>' + soldiers(top1.ws + top1.ls) + '</b> (' + soldiers(top1.ws) + ' vs ' + soldiers(top1.ls) + ')</div>' + armyHtml(top1) : '') +
+      '<div style="margin-top:4px">💀 Poległo <b>' + soldiers(top1.kw + top1.kl) + '</b> żołnierzy' + (now.length > 1 ? ' · ' + now.length + ' starć w rundzie' : '') + '</div>';
+    toastEl.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ toastEl.classList.remove('on'); }, Math.max(900, 1600 / speed));
+  } else if (!top1 || isEnd){
+    toastEl.classList.remove('on');
   }
 }
 
@@ -752,10 +1093,15 @@ function startPlay(){
   playing = true;
   playBtn.textContent = '⏸ Pauza';
   var ms = Math.max(90, Math.round(520 / speed));
+  var hold = 0;
   timer = setInterval(function(){
+    if (hold > 0){ hold--; return; }
     if (idx < frames.length - 1){
       idx++;
       drawFrame();
+      /* przy wielkiej bitwie timelapse na chwilę zwalnia, żeby dało się przeczytać */
+      var rg = frameRange(idx), mi = myPlayerIdx();
+      if (battlesIn(rg[0], rg[1], mi).some(function(b){ return b.big; })) hold = 2;
     } else {
       stopPlay();
     }
@@ -783,7 +1129,8 @@ function openModal(){
     frames.push({r: S.round || 1, o: curEnc, c: snapCities(), live: true});
   }
   rangeEl.max = String(Math.max(0, frames.length - 1));
-  idx = 0;
+  idx = 0; epochKey = ''; epSel = -1;
+  lastTot = null;
   mode = myPlayerIdx() >= 0 ? 'mine' : 'all';
   syncTabs();
   bgKey = '';
@@ -863,306 +1210,79 @@ window.TIMELAPSE = {open: openModal, close: closeModal, capture: capture};
 })();
 
 
-/* ===== imperia-szyk.js ===== */
-/* ==========================================================
-   Imperia – SZYK BOJOWY (taktyczne formacje)
-   1) Nowe formacje liczone z pozycji:
-      - Zwarty szyk: jednostka bojowa z 3+ sojusznikami tuż obok  → +1 obrona
-      - Klin kawalerii: kawaleria obok innej kawalerii            → +1 atak
-      - Osamotniony: jednostka bojowa bez żadnego sojusznika obok → −1 obrona
-   2) Widać szyk: zwarte grupy jednostek mają wspólny obrys w kolorze strony
-      i chorągiewkę „Szyk ×N”.
-   3) MARSZ SZYKIEM (przycisk „⚔ Marsz szykiem” lub klawisz G):
-      zaznacz jednostkę i kliknij puste pole – cały zwarty oddział (jednostki
-      stykające się ze sobą) przesuwa się razem, zachowując kształt.
-   ========================================================== */
+/* >>>>>>>>>> GALERIA SŁAW – zapis i powtórki bitew <<<<<<<<<< */
 (function(){
 'use strict';
-if (typeof window.formBonus !== 'function' || typeof window.fzDraw !== 'function') return;
-
-var DIRS = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]]; /* kierunki zgodne z krawędziami heksa (kąt 60·k) */
-var MILK = {W:1, A:1, K:1, C:1};
-var march = false;
-var ASSAULT = null; /* {id: premia} – jednostki w trakcie natarcia szykiem */
-
-try { FC.zw = ['#9be36b','⛨','Zwarty szyk']; FC.klin = ['#c99bff','🐎','Klin kawalerii']; } catch (e) {}
-
-function cellMap(){
-  var m = FZ._abm;
-  if (m && m.cells === FZ.cells) return m.map;
-  var map = Object.create(null);
-  FZ.cells.forEach(function(c){ map[c.a + ',' + c.b] = c; });
-  FZ._abm = {cells: FZ.cells, map: map};
-  return map;
-}
-function occMap(Bt){ var o = Object.create(null); Bt.units.forEach(function(u){ o[u.cell] = u; }); return o; }
-function allyNb(Bt, u, occ){
-  var c = FZ.cells[u.cell], map = cellMap(), out = [];
-  if (!c) return out;
-  for (var k = 0; k < 6; k++){
-    var n = map[(c.a + DIRS[k][0]) + ',' + (c.b + DIRS[k][1])];
-    var x = n && occ[n.i];
-    if (x && x.side === u.side && x.id !== u.id) out.push(x);
-  }
-  return out;
-}
-
-/* ---------- 1) nowe formacje ---------- */
-var oFB = window.formBonus;
-window.formBonus = function(Bt, u){
-  var r = oFB.apply(this, arguments);
-  try {
-    if (!r || !u || !MILK[u.k] || !FZ || !FZ.cells || !FZ.cells[u.cell]) return r;
-    var occ = occMap(Bt), adj = allyNb(Bt, u, occ);
-    var n = {atk: r.atk, def: r.def, names: r.names.slice(), links: r.links.slice(), tp: r.tp.slice()};
-    if (adj.length >= 3){ n.def++; n.names.push('Zwarty szyk (+1 obrona)'); n.tp.push({k:'zw', ids: adj.map(function(x){ return x.id; })}); }
-    if (u.k === 'K'){ var kk = adj.filter(function(x){ return x.k === 'K'; }); if (kk.length){ n.atk++; n.names.push('Klin kawalerii (+1 atak)'); n.tp.push({k:'klin', ids: kk.map(function(x){ return x.id; })}); } }
-    if (ASSAULT && ASSAULT[u.id]){ n.atk += ASSAULT[u.id]; n.names.push('Natarcie szykiem (+' + ASSAULT[u.id] + ' atak)'); }
-    if (!adj.length && Bt.units.some(function(x){ return x.side === u.side && x.id !== u.id; })){ n.def--; n.names.push('Osamotniony (−1 obrona)'); }
-    return n;
-  } catch (e) { return r; }
-};
-
-/* ---------- zwarte grupy (jednostki stykające się ze sobą) ---------- */
-function groupOf(Bt, u, occ){
-  occ = occ || occMap(Bt);
-  var seen = Object.create(null), out = [], st = [u]; seen[u.id] = 1;
-  while (st.length){ var x = st.pop(); out.push(x); allyNb(Bt, x, occ).forEach(function(y){ if (!seen[y.id]){ seen[y.id] = 1; st.push(y); } }); }
-  return out;
-}
-function groups(Bt, list){
-  var occ = Object.create(null); list.forEach(function(u){ occ[u.cell] = u; });
-  var seen = Object.create(null), res = [];
-  list.forEach(function(u){ if (seen[u.id]) return; var g = []; var st = [u]; seen[u.id] = 1;
-    while (st.length){ var x = st.pop(); g.push(x); allyNb(Bt, x, occ).forEach(function(y){ if (!seen[y.id]){ seen[y.id] = 1; st.push(y); } }); }
-    res.push(g); });
-  return res;
-}
-
-/* ---------- 2) rysowanie obrysu szyku ---------- */
-var oDraw = window.fzDraw;
-window.fzDraw = function(){
-  var r = oDraw.apply(this, arguments);
-  try { var Bt = FZ && FZ.battle; if (Bt && FZ.cells && typeof fzc !== 'undefined') overlay(Bt); } catch (e) { if (window.console) console.warn('Imperia szyk:', e); }
-  return r;
-};
-function overlay(Bt){
-  var g = fzc.getContext('2d'), dpr = FZ.dpr, s = FZ.s, now = performance.now(), vis = vUn(Bt), map = cellMap();
-  var gs = groups(Bt, vis), selU = Bt.units.find(function(u){ return u.id === Bt.sel; });
-  var selG = march && selU && canAct(Bt) ? groupOf(Bt, selU) : null, selSet = Object.create(null);
-  if (selG) selG.forEach(function(x){ selSet[x.id] = 1; });
-  g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
-  gs.forEach(function(grp){
-    if (grp.length < 2) return;
-    var side = grp[0].side, col = Bt.col[side] || '#fff', ids = Object.create(null), R = s * .97;
-    grp.forEach(function(u){ ids[u.cell] = 1; });
-    var path = new Path2D(), fill = new Path2D(), top = null;
-    grp.forEach(function(u){
-      var c = FZ.cells[u.cell], p = upos(u, now), o = curOff(u.id, now), x = p[0] - o[0], y = p[1] - o[1];
-      if (!top || y < top[1]) top = [x, y];
-      for (var k = 0; k < 6; k++){
-        var a0 = Math.PI / 180 * (60 * k - 30), a1 = Math.PI / 180 * (60 * k + 30);
-        if (k === 0) fill.moveTo(x + R * Math.cos(a0), y + R * Math.sin(a0));
-        fill.lineTo(x + R * Math.cos(a1), y + R * Math.sin(a1));
-        var n = map[(c.a + DIRS[k][0]) + ',' + (c.b + DIRS[k][1])];
-        if (n && ids[n.i]) continue;
-        path.moveTo(x + R * Math.cos(a0), y + R * Math.sin(a0)); path.lineTo(x + R * Math.cos(a1), y + R * Math.sin(a1));
-      }
-      fill.closePath();
-    });
-    var hl = selG && selSet[grp[0].id];
-    g.globalAlpha = hl ? .22 : .08; g.fillStyle = hl ? '#fff1a8' : col; g.fill(fill);
-    g.globalAlpha = .85; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = Math.max(3, s * .2); g.stroke(path);
-    g.globalAlpha = 1; g.strokeStyle = hl ? '#fff1a8' : col; g.lineWidth = Math.max(1.6, s * .1); g.stroke(path);
-    if (grp.length >= 3 && top){
-      var fs = Math.max(9, s * .42), tx = hl ? '⚔ Szyk ×' + grp.length + ' – pole: marsz · wróg: natarcie' : '⚜ Szyk ×' + grp.length;
-      g.font = '700 ' + fs + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      var w = g.measureText(tx).width + fs, yy = top[1] - s * 1.35;
-      g.fillStyle = 'rgba(8,14,24,.85)'; g.fillRect(top[0] - w / 2, yy - fs * .75, w, fs * 1.5);
-      g.fillStyle = col; g.fillRect(top[0] - w / 2, yy - fs * .75, 3, fs * 1.5);
-      g.fillStyle = hl ? '#fff1a8' : '#f0d9ad'; g.fillText(tx, top[0], yy);
+var KEY='imp_fame', MAXB=20, MAXF=600, rec=null;
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){return[]}}
+function store(a){for(var n=a.length;n>0;n--){try{localStorage.setItem(KEY,JSON.stringify(a.slice(0,n)));return}catch(e){}}}
+function snap(B){return{u:B.units.map(function(u){return[u.id,u.cell,u.hp,u.side,u.k]}),l:(B.log&&B.log.length?B.log[B.log.length-1].t:''),rd:B.round}}
+function tick(){
+  try{
+    var B=(typeof S!=='undefined'&&S)?S.bt:null, F=(typeof FZ!=='undefined')?FZ:null;
+    if(!B){rec=null;return}
+    if(!rec||rec.id!==B.id){
+      if(!F||!F.cells||F.battle!==B)return;
+      rec={id:B.id,name:B.name,a:(S.pl[B.atkP]||{}).name||'Napastnik',d:(S.pl[B.defP]||{}).name||'Obrońca',col:B.col.slice(),
+        cells:F.cells.filter(function(c){return c.play}).map(function(c){return[c.i,+c.ux.toFixed(2),+c.uy.toFixed(2),c.block?1:0]}),
+        walls:B.walls?Object.keys(B.walls):[],f:[],key:''};
     }
-  });
-  if (selG && selG.length >= 2){
-    var tm = assaultTargets(Bt, selG), pulse = .6 + .4 * Math.sin(now / 180);
-    vis.forEach(function(e){
-      var cnt = tm[e.id]; if (!cnt) return;
-      var p = upos(e, now), o = curOff(e.id, now), x = p[0] - o[0], y = p[1] - o[1];
-      g.globalAlpha = pulse; g.strokeStyle = '#ff4d3d'; g.lineWidth = Math.max(2, s * .14);
-      g.setLineDash([s * .3, s * .18]); g.beginPath(); g.arc(x, y, s * .78, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
-      var fs = Math.max(9, s * .4), tx = '⚔×' + cnt;
-      g.globalAlpha = 1; g.font = '800 ' + fs + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      var w = g.measureText(tx).width + fs * .8, yy = y + s * .95;
-      g.fillStyle = 'rgba(60,6,6,.9)'; g.fillRect(x - w / 2, yy - fs * .7, w, fs * 1.4);
-      g.fillStyle = '#ffd0c8'; g.fillText(tx, x, yy);
-    });
-    g.globalAlpha = 1;
-  }
-  g.restore();
+    var s=snap(B),k=JSON.stringify(s.u)+s.rd;
+    if(k!==rec.key&&rec.f.length<MAXF){rec.key=k;rec.f.push(s)}
+  }catch(e){}
 }
-
-/* ---------- 3) marsz szykiem ---------- */
-async function marchTo(Bt, lead, bi){
-  var cells = FZ.cells, map = cellMap(), lc = cells[lead.cell], tc = cells[bi];
-  var da = tc.a - lc.a, db = tc.b - lc.b;
-  var grp = groupOf(Bt, lead).filter(function(u){ return !u.attacked && u.mvLeft > 0; });
-  if (!grp.length) return false;
-  /* kierunek marszu – najpierw ruszają jednostki z czoła */
-  var dx = tc.ux - lc.ux, dy = tc.uy - lc.uy;
-  grp.sort(function(a, b){ return (cells[b.cell].ux * dx + cells[b.cell].uy * dy) - (cells[a.cell].ux * dx + cells[a.cell].uy * dy); });
-  var now = performance.now(), moved = 0, stuck = 0, taken = Object.create(null);
-  for (var i = 0; i < grp.length; i++){
-    var u = grp[i], c = cells[u.cell], want = map[(c.a + da) + ',' + (c.b + db)];
-    Bt.ver++; var R = getReach(Bt, u), best = null;
-    R.forEach(function(cost, ci){
-      if (taken[ci]) return;
-      var d = want ? hd(cells[ci], want) : 99;
-      if (!best || d < best.d || (d === best.d && cost < best.cost)) best = {ci: ci, cost: cost, d: d};
-    });
-    var stay = want ? hd(c, want) : 99;
-    if (!best || best.d >= stay){ stuck++; taken[u.cell] = 1; continue; }
-    u.anim = {from: u.cell, t0: now, dur: 300}; u.cell = best.ci; u.mvLeft -= best.cost; taken[best.ci] = 1; moved++;
-    if (best.d) stuck++;
-  }
-  if (!moved) return false;
-  Bt.ver++;
-  blog(Bt, '⚔ ' + sideLabel(Bt, lead.side) + ': oddział (' + moved + ' jedn.) maszeruje w szyku' + (stuck ? ' – ' + stuck + ' nie nadąża' : '') + '.', '');
-  try { sfx('tap'); } catch (e) {}
-  bsave(Bt); fzHud(); fzRedraw();
-  await bsl(320);
-  grp.forEach(function(u){ u.anim = null; });
-  return true;
-}
-
-
-/* ---------- 4) NATARCIE SZYKIEM – cały oddział uderza naraz ---------- */
-function alive(Bt, u){ return Bt.units.indexOf(u) >= 0; }
-/* najtańsza pozycja, z której u może trafić cel e (null = nie dosięgnie) */
-function strikeSpot(Bt, u, e){
-  var cells = FZ.cells, st = ustat(Bt, u), ec = cells[e.cell], d0 = hd(cells[u.cell], ec);
-  var okD = function(d){ return d >= 1 && d <= st.rng; };
-  if (okD(d0)) return {ci: u.cell, cost: 0};
-  if (u.attacked || u.mvLeft <= 0) return null;
-  Bt.ver++; var R = getReach(Bt, u), best = null;
-  R.forEach(function(cost, ci){
-    var d = hd(cells[ci], ec); if (!okD(d)) return;
-    var sc = cost + (st.rng > 1 ? (st.rng - d) * .4 : 0) - cells[ci].sub.cov * .3;
-    if (!best || sc < best.sc) best = {ci: ci, cost: cost, sc: sc};
-  });
-  return best;
-}
-var _tc = {ver: -1};
-function assaultTargets(Bt, grp){
-  if (_tc.ver === Bt.ver && _tc.key === grp.map(function(x){ return x.id; }).join()) return _tc.m;
-  var m = Object.create(null), ver = Bt.ver, foes = vUn(Bt).filter(function(x){ return x.side !== grp[0].side; });
-  grp.forEach(function(u){ if (u.attacked || u.k === 'S') return; foes.forEach(function(e){ if (strikeSpot(Bt, u, e)) m[e.id] = (m[e.id] || 0) + 1; }); });
-  Bt.ver = ver; _tc = {ver: ver, key: grp.map(function(x){ return x.id; }).join(), m: m};
-  return m;
-}
-async function assault(Bt, lead, target){
-  var cells = FZ.cells, live = function(){ return FZ && FZ.battle === Bt && Bt.phase === 'play'; };
-  var grp = groupOf(Bt, lead).filter(function(u){ return !u.attacked && u.k !== 'S'; });
-  if (grp.length < 2) return false;
-  /* kolejność: najpierw ci, którzy już stoją w zasięgu, potem najbliżsi */
-  grp.sort(function(a, b){ return hd(cells[a.cell], cells[target.cell]) - hd(cells[b.cell], cells[target.cell]) || (a.id === lead.id ? -1 : 1); });
-  var tc0 = target.cell, n = 0, kills = 0, skip = 0;
-  blog(Bt, '⚔ ' + sideLabel(Bt, lead.side) + ': NATARCIE SZYKIEM (' + grp.length + ' jedn.)!', 'crit');
-  ASSAULT = Object.create(null);
-  try {
-    for (var i = 0; i < grp.length; i++){
-      var u = grp[i]; if (!alive(Bt, u) || u.attacked) continue;
-      var e = target, sp = alive(Bt, e) ? strikeSpot(Bt, u, e) : null;
-      if (!sp){ /* cel padł albo poza zasięgiem – najbliższy inny wróg przy celu */
-        var foes = Bt.units.filter(function(x){ return x.side !== u.side; }), bb = null;
-        foes.forEach(function(f){ var s2 = strikeSpot(Bt, u, f); if (!s2) return; var d = hd(cells[f.cell], cells[tc0]); if (d > 2) return; if (!bb || d < bb.d || (d === bb.d && s2.cost < bb.sp.cost)) bb = {f: f, sp: s2, d: d}; });
-        if (!bb){ skip++; continue; } e = bb.f; sp = bb.sp;
-      }
-      if (sp.ci !== u.cell){ await moveUnit(Bt, u, sp.ci, sp.cost); if (!live()) return true; }
-      ASSAULT[u.id] = Math.min(2, n); /* każdy kolejny uderzający w natarciu: +1, od trzeciego +2 */
-      var had = alive(Bt, e);
-      await doAttack(Bt, u, e, false); n++;
-      if (had && !alive(Bt, e)) kills++;
-      if (!live()) return true;
-      await bsl(160);
+setInterval(tick,250);
+var _fin=window.finishBattle;
+if(typeof _fin==='function')window.finishBattle=function(){
+  try{
+    var B=(typeof FZ!=='undefined'&&FZ)?FZ.battle:null;tick();
+    if(B&&B.phase==='over'&&!B.fin&&rec&&rec.id===B.id&&rec.f.length){
+      var R=null;try{R=battleLosses(B)}catch(e){}
+      var e={id:rec.id,name:rec.name,a:rec.a,d:rec.d,col:rec.col,date:Date.now(),win:B.win,retreat:!!B.retreat,
+        la:R?R[0].n:0,ld:R?R[1].n:0,na:rec.f[0].u.filter(function(u){return u[3]===0}).length,nd:rec.f[0].u.filter(function(u){return u[3]===1}).length,
+        rounds:B.round,cells:rec.cells,walls:rec.walls,f:rec.f.map(function(x){return{u:x.u,l:x.l,rd:x.rd}})};
+      var a=load().filter(function(x){return x.id!==e.id});a.unshift(e);store(a.slice(0,MAXB));
     }
-  } finally { ASSAULT = null; }
-  Bt.ver++;
-  blog(Bt, '⚔ Natarcie zakończone: ' + n + ' uderzeń' + (kills ? ', poległo wrogów: ' + kills : '') + (skip ? ', ' + skip + ' nie dosięgło' : '') + '.', kills ? 'win' : '');
-  bsave(Bt);
-  return n > 0;
-}
-
-var _bc = window.battleClick;
-window.battleClick = async function(px, py){
-  var Bt = FZ && FZ.battle;
-  try {
-    if (march && Bt && Bt.phase === 'play' && !Bt.busy && canAct(Bt)){
-      var cells = FZ.cells, s = FZ.s, bi = -1, bd = 1e9;
-      cells.forEach(function(c){ var d = Math.pow(FZ.ccx + c.ux * s - px, 2) + Math.pow(FZ.ccy + c.uy * s - py, 2); if (d < bd){ bd = d; bi = c.i; } });
-      var su = Bt.units.find(function(u){ return u.id === Bt.sel && u.side === Bt.turnSide; });
-      var foe = bi >= 0 && Bt.units.find(function(u){ return u.cell === bi && u.side !== Bt.turnSide; });
-      if (su && foe && bd <= s * s * 1.1 && groupOf(Bt, su).length >= 2 && (assaultTargets(Bt, groupOf(Bt, su))[foe.id] || 0) >= 1){
-        Bt.busy = true; fzHud();
-        var ok2 = false;
-        try { ok2 = await assault(Bt, su, foe); } finally { if (FZ && FZ.battle === Bt && Bt.phase === 'play') Bt.busy = false; }
-        fzHud(); fzRedraw();
-        if (ok2) return;
-      }
-      if (su && bi >= 0 && bd <= s * s * 1.1 && cells[bi].play && !cells[bi].block && !Bt.units.some(function(u){ return u.cell === bi; })){
-        Bt.busy = true;
-        var ok = false;
-        try { ok = await marchTo(Bt, su, bi); } finally { if (FZ && FZ.battle === Bt && Bt.phase === 'play') Bt.busy = false; }
-        fzHud(); fzRedraw();
-        if (ok) return;
-      }
-    }
-  } catch (e) { if (window.console) console.warn('Imperia marsz:', e); if (Bt) Bt.busy = false; }
-  return _bc.apply(this, arguments);
+  }catch(err){if(window.console)console.warn('Galeria Sław:',err)}
+  return _fin.apply(this,arguments);
 };
-
-/* ---------- przycisk i klawisz G ---------- */
-var mbtn = null;
-function setMarch(on){
-  march = on == null ? !march : !!on;
-  if (mbtn){ mbtn.textContent = march ? '⚔ Rozkazy szyku: WŁ.' : '⚔ Rozkazy szyku (G)'; mbtn.classList.toggle('on', march); }
-  try { if (FZ && FZ.battle){ FZ.battle.ver++; fzRedraw(); } } catch (e) {}
+function h(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+window.fameList=function(el){
+  el=el||document.getElementById('igMine');if(!el)return;var a=load();
+  if(!a.length){el.innerHTML='<p class="ig-empty">Nie stoczyłeś jeszcze żadnej bitwy. Każda bitwa z Twoich gier zapisze się tutaj razem z powtórką.</p>';return}
+  el.innerHTML=a.map(function(b,i){var w=b.win===0?b.a:b.d;
+    return '<div class="ig-card"><div class="ig-top"><span class="ig-ic">'+(b.win===0?'⚔️':'🛡️')+'</span><div><b>'+h(b.name)+'</b><small>📅 '+new Date(b.date).toLocaleString('pl-PL')+' · rund: '+(b.rounds||1)+'</small></div></div>'+
+    '<p><span style="color:'+h(b.col[0])+'">⚔ '+h(b.a)+'</span> ('+b.na+' jedn.) vs <span style="color:'+h(b.col[1])+'">🛡 '+h(b.d)+'</span> ('+b.nd+' jedn.)<br>🏆 Zwycięzca: <b>'+h(w)+'</b>'+(b.retreat?' (wróg się wycofał)':'')+' · straty: '+b.la+' / '+b.ld+'</p>'+
+    '<div class="ig-btns"><button type="button" class="ig-play" data-i="'+i+'">▶ Obejrzyj powtórkę</button><button type="button" class="ig-del" data-i="'+i+'">🗑</button></div></div>'}).join('');
+  el.querySelectorAll('.ig-play').forEach(function(b){b.onclick=function(){replay(load()[+b.dataset.i])}});
+  el.querySelectorAll('.ig-del').forEach(function(b){b.onclick=function(){if(!confirm('Usunąć tę bitwę z Galerii?'))return;var a=load();a.splice(+b.dataset.i,1);store(a);fameList(el)}});
+};
+var NM={W:'⚔',A:'🏹',S:'⛺',C:'👁',K:'🐎'};
+function replay(b){
+  if(!b)return;var ov=document.createElement('div');ov.className='ig-rp';
+  ov.innerHTML='<div class="ig-rpc"><div class="ig-rph"><b>🎬 '+h(b.name)+'</b><button type="button" class="ig-x">✖</button></div><canvas></canvas><div class="ig-log"></div>'+
+    '<div class="ig-ctl"><button type="button" class="ig-pp">⏸</button><input type="range" min="0" value="0"><select><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><span class="ig-fr"></span></div></div>';
+  document.body.appendChild(ov);
+  var cv=ov.querySelector('canvas'),g=cv.getContext('2d'),sl=ov.querySelector('input'),pp=ov.querySelector('.ig-pp'),sp=ov.querySelector('select'),lg=ov.querySelector('.ig-log'),fr=ov.querySelector('.ig-fr');
+  var pos={},x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,wl={};(b.walls||[]).forEach(function(w){wl[w]=1});
+  b.cells.forEach(function(c){pos[c[0]]=c;x0=Math.min(x0,c[1]);x1=Math.max(x1,c[1]);y0=Math.min(y0,c[2]);y1=Math.max(y1,c[2])});
+  sl.max=b.f.length-1;var i=0,play=true,last=0,timer;
+  function draw(){
+    var W=Math.min(640,innerWidth-40),H=Math.round(W*0.75),dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0);
+    var sc=Math.min((W-40)/((x1-x0)||1),(H-40)/((y1-y0)||1)),ox=(W-(x1-x0)*sc)/2-x0*sc,oy=(H-(y1-y0)*sc)/2-y0*sc,r=Math.max(6,sc*0.48);
+    g.fillStyle='#3d5a2e';g.fillRect(0,0,W,H);
+    b.cells.forEach(function(c){var x=c[1]*sc+ox,y=c[2]*sc+oy;g.beginPath();for(var k=0;k<6;k++){var a=Math.PI/3*k+Math.PI/6;g.lineTo(x+Math.cos(a)*r*1.15,y+Math.sin(a)*r*1.15)}g.closePath();g.fillStyle=wl[c[0]]?'#8a8172':c[3]?'#6b5a3a':'#5c7d45';g.fill();g.strokeStyle='#0002';g.stroke()});
+    var f=b.f[i];(f.u||[]).forEach(function(u){var c=pos[u[1]];if(!c)return;var x=c[1]*sc+ox,y=c[2]*sc+oy;
+      g.beginPath();g.arc(x,y,r*0.78,0,7);g.fillStyle=b.col[u[3]]||'#fff';g.fill();g.lineWidth=2;g.strokeStyle=u[3]?'#fff':'#000';g.stroke();
+      g.font=Math.round(r*0.9)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(NM[u[4]]||'●',x,y);
+      g.font='bold '+Math.max(9,Math.round(r*0.55))+'px sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(u[2],x+r*0.6,y-r*0.6);g.fillText(u[2],x+r*0.6,y-r*0.6)});
+    lg.textContent=f.l||'';fr.textContent='Runda '+(f.rd||1)+' · '+(i+1)+'/'+b.f.length;sl.value=i;
+  }
+  function step(t){if(!ov.isConnected)return;if(play&&t-last>700/(+sp.value)){last=t;if(i<b.f.length-1){i++;draw()}else{play=false;pp.textContent='▶'}}timer=requestAnimationFrame(step)}
+  pp.onclick=function(){if(!play&&i>=b.f.length-1)i=0;play=!play;pp.textContent=play?'⏸':'▶';draw()};
+  sl.oninput=function(){i=+sl.value;draw()};
+  ov.querySelector('.ig-x').onclick=function(){cancelAnimationFrame(timer);ov.remove()};
+  draw();timer=requestAnimationFrame(step);
 }
-window.szykMarch = setMarch;
-(function ui(){
-  var fzw = document.getElementById('fzw'); if (!fzw) return;
-  var st = document.createElement('style');
-  st.textContent = '#szMBtn{position:absolute;right:14px;top:58px;z-index:4;display:none;padding:9px 12px;font-size:13px}body.inbattle #szMBtn{display:block}'
-    + '#szMBtn.on{background:#f0d9ad;color:#1a1206;box-shadow:0 0 0 2px #fff1a8,0 0 14px rgba(255,241,168,.6)}'
-    + '@media(max-width:820px){#fzw.mob #szMBtn{top:52px;right:8px}}';
-  document.head.appendChild(st);
-  mbtn = document.createElement('button'); mbtn.type = 'button'; mbtn.id = 'szMBtn'; mbtn.title = 'Rozkazy dla całego oddziału: puste pole = marsz, wróg = natarcie (klawisz G)';
-  mbtn.onclick = function(){ setMarch(); };
-  fzw.appendChild(mbtn); setMarch(false);
-})();
-document.addEventListener('keydown', function(e){
-  if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-  if ((e.key === 'g' || e.key === 'G') && FZ && FZ.battle) setMarch();
-});
-setInterval(function(){ if (march && !(FZ && FZ.battle)) setMarch(false); }, 1000);
-
-/* ---------- opis w panelu ⚜ Formacje ---------- */
-var _sgf = window.sgFormations;
-if (typeof _sgf === 'function'){
-  window.sgFormations = function(){
-    var r = _sgf.apply(this, arguments);
-    try {
-      var p = document.getElementById('sgFPanel');
-      if (p && p.style.display !== 'none' && !p.querySelector('.sz-extra')){
-        var d = document.createElement('div'); d.className = 'sz-extra';
-        d.innerHTML = '<p class="sgf-p"><b style="color:#f0d9ad">⚔ Szyk bojowy</b> – jednostki stykające się ze sobą tworzą zwarty oddział (wspólny obrys w kolorze strony).</p>'
-          + '<div class="sgf-c" style="border-left-color:#9be36b"><div><b>Zwarty szyk</b> <span class="sgf-b" style="background:#9be36b">+1 obrona</span><br>Jednostka bojowa z co najmniej 3 sojusznikami tuż obok.</div></div>'
-          + '<div class="sgf-c" style="border-left-color:#c99bff"><div><b>Klin kawalerii</b> <span class="sgf-b" style="background:#c99bff">+1 atak</span><br>Kawaleria stojąca obok innej kawalerii.</div></div>'
-          + '<div class="sgf-c" style="border-left-color:#ff6b5e"><div><b>Osamotniony</b> <span class="sgf-b" style="background:#ff6b5e">−1 obrona</span><br>Jednostka bez żadnego sojusznika obok – nie odrywaj się od szyku!</div></div>'
-          + '<p class="sgf-p"><b>Marsz szykiem</b> (przycisk lub klawisz <b>G</b>): zaznacz jednostkę i kliknij puste pole – cały oddział przesuwa się razem i zachowuje kształt. Jednostki, które nie mają dość ruchu, podchodzą jak najbliżej. </p><p class="sgf-p"><b style="color:#ff8a7a">Natarcie szykiem</b>: przy włączonych rozkazach kliknij wroga oznaczonego czerwonym kółkiem (⚔×N = ilu twoich go dosięgnie). Cały oddział uderza po kolei w jednej akcji – każdy podchodzi na pozycję i atakuje. Drugi uderzający dostaje +1 do ataku, kolejni +2. Gdy cel padnie, reszta bije najbliższego wroga obok.</p>';
-        p.appendChild(d);
-      }
-    } catch (e) {}
-    return r;
-  };
-}
+window.fameReplay=replay;
 })();

@@ -230,11 +230,9 @@ function nat(col){
 window.gfxHouse = function(g, x, y, col, up){
   var n = nat(col); if (n < 0 || !HOUSE[n]) return oH.apply(this, arguments);
   g.save(); g.translate(x, y + 1); var s = up ? 1.14 : 1; g.scale(s, s);
-  gEll(g, 0, 8, 14, 4.2, 'rgba(0,0,0,.32)');
-  gEll(g, 0, 7.5, 12.5, 3.6, 'rgba(150,120,70,.4)');
+  gEll(g, 0, 8, 14, 4.2, 'rgba(0,0,0,.32)');   /* sam cień */
   HOUSE[n](g, col, up);
-  if (up){ /* ulepszony: złota obwódka u podstawy i gwiazdka */
-    g.strokeStyle = '#e8c35a'; g.lineWidth = 1.3; g.beginPath(); g.ellipse(0, 8, 14.5, 4.4, 0, 0, 7); g.stroke();
+  if (up){ /* ulepszony: gwiazdka */
     g.beginPath(); for (var k = 0; k < 10; k++){ var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2 : 4.6; g[k ? 'lineTo' : 'moveTo'](-12 + rr * Math.cos(a), -9 + rr * Math.sin(a)); } g.closePath();
     g.fillStyle = '#ffd95a'; g.fill(); g.strokeStyle = 'rgba(70,40,0,.85)'; g.lineWidth = .8; g.stroke();
   }
@@ -896,7 +894,7 @@ function plate(g, px, py, rx, ry, col, lv){
 }
 if (typeof h0 === 'function') window.gfxHouse = function(g, x, y, col, up){
   if (fl()){ g.save(); g.translate(x, y + 1); var s0 = up ? 1.14 : 1; g.scale(s0, s0); fHouse(g, col, up); g.restore(); return; }
-  if (typeof novaOn === 'function' && novaOn()){ g.save(); g.translate(x, y + 1); var s = up ? 1.14 : 1; g.scale(s, s); plate(g, 0, 8, 16.5, 5.6, col, up ? 2 : 1); g.restore(); }
+  /* domki bez podkładki (cokołu) – sam budynek i cień */
   return h0.apply(this, arguments);
 };
 if (typeof t0 === 'function') window.gfxTower = function(g, x, y, col){

@@ -574,3 +574,24 @@ body.inbattle #turnBanner{display:none!important}
 .ld-tx b{font-size:16px;color:#f5e7cb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ld-tx small{font-size:12.5px;color:#c9d3e2}
 .ld-slot em{flex:none;font-style:normal;font-weight:700;font-size:13px;color:#f0cc83}
+
+#ilFamePane .ig-list{display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow-y:auto;text-align:left;padding-right:4px}
+#ilFamePane .ig-card{background:#ffffff14;border:1px solid #f0cc8350;border-radius:14px;padding:12px}
+#ilFamePane .ig-top{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+#ilFamePane .ig-ic{font-size:28px}
+#ilFamePane .ig-top b{display:block;color:#f5e7cb;font-size:18px}
+#ilFamePane .ig-top small{color:#e8d3a9;font-size:13px}
+#ilFamePane .ig-card p{margin:0;font-size:14px;line-height:1.45}
+#ilFamePane .ig-sec{margin:6px 0 0;color:#f0cc83;font-size:16px}
+#ilFamePane .ig-empty{font-size:14px;color:#c9d3e2;text-align:center}
+.ig-btns{display:flex;gap:8px;margin-top:8px}
+.ig-btns button{min-height:0;width:auto;padding:8px 14px;border-radius:12px;border:2px solid #f0cc8380;background:#f0cc8333;color:#fff;font:600 14px Fredoka,sans-serif;cursor:pointer}
+.ig-btns .ig-play{flex:1}
+.ig-rp{position:fixed;inset:0;z-index:9999;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}
+.ig-rpc{background:#0b1626;border:2px solid #f0cc8380;border-radius:18px;padding:12px;color:#fff;font-family:Fredoka,sans-serif;max-width:100%}
+.ig-rph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px}
+.ig-rph button,.ig-ctl button{background:#ffffff22;border:1px solid #fff5;color:#fff;border-radius:10px;padding:6px 12px;cursor:pointer;width:auto;min-height:0}
+.ig-rpc canvas{display:block;border-radius:12px}
+.ig-log{min-height:38px;font-size:13px;color:#e8d3a9;margin:8px 0;max-width:640px}
+.ig-ctl{display:flex;gap:8px;align-items:center}.ig-ctl input{flex:1}.ig-ctl select{background:#07101e;color:#fff;border:1px solid #fff5;border-radius:8px}
+.ig-fr{font-size:12px;color:#c9d3e2;white-space:nowrap}

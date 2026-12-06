@@ -491,16 +491,15 @@ function wxAnnounce(){
 }
 
 /* ---------- efekty wizualne (nakładka na mapę, nie blokuje klikania) ---------- */
-var WXSIG = '', WXC = null, WXG = null, WXP = [], WXMODE = '', WXW = 0, WXH = 0, WXFLASH = 0, WXNEXT = 0, WXT = 0, WXRUN = false;
+var WXSIG = '', WXC = null, WXG = null, WXP = [], WXMODE = '', WXW = 0, WXH = 0, WXST = {flash: 0, next: 0}, WXT = 0, WXRUN = false;
 var WX_TINT_SEASON = ['rgba(120,200,120,.025)', 'rgba(255,210,90,.035)', 'rgba(210,110,30,.06)', 'rgba(200,225,255,.09)'];
 var WX_TINT_WEATHER = {clear:'', rain:'rgba(40,70,110,.12)', storm:'rgba(15,25,45,.25)', fog:'rgba(220,225,230,.22)',
   heat:'rgba(255,150,40,.07)', snow:'rgba(255,255,255,.05)', blizzard:'rgba(230,240,255,.18)'};
 
 function wxReduced(){ try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 
-function wxSpawn(){
-  WXP = [];
-  var k = WXMODE, area = WXW * WXH, n = 0;
+function wxMake(k, w, h){
+  var P = [], area = w * h, n = 0;
   if (k === 'rain') n = Math.min(260, Math.round(area / 5000));
   else if (k === 'storm') n = Math.min(420, Math.round(area / 3000));
   else if (k === 'snow') n = Math.min(160, Math.round(area / 9000));
@@ -508,15 +507,23 @@ function wxSpawn(){
   else if (k === 'fog') n = 7;
   else if (k === 'heat') n = 0;
   for (var i = 0; i < n; i++){
-    WXP.push({x: Math.random() * WXW, y: Math.random() * WXH, z: .5 + Math.random() * .8, a: Math.random() * 6.28});
+    P.push({x: Math.random() * w, y: Math.random() * h, z: .5 + Math.random() * .8, a: Math.random() * 6.28});
   }
+  return P;
 }
+function wxSpawn(){ WXP = wxMake(WXMODE, WXW, WXH); }
 
 function wxFrame(ts){
   if (!WXRUN) return;
   requestAnimationFrame(wxFrame);
   var wrap = document.getElementById('wrap'), game = document.getElementById('game');
-  if (!S || !wrap || !game || game.style.display === 'none' || document.hidden || (typeof FZ !== 'undefined' && FZ)){ if (WXC) WXC.style.display = 'none'; return; }
+  var inFz = (typeof FZ !== 'undefined' && FZ);
+  if (!S || !wrap || !game || game.style.display === 'none' || document.hidden || inFz){
+    if (WXC) WXC.style.display = 'none';
+    wxBattleFx(ts, !!(S && inFz && !document.hidden && game && game.style.display !== 'none'));
+    return;
+  }
+  wxBattleFx(ts, false);
   var rc = frameRect(wrap);
   if (rc.width < 10 || rc.height < 10){ WXC.style.display = 'none'; return; }
   var w = Math.round(rc.width), h = Math.round(rc.height);
@@ -532,7 +539,11 @@ function wxFrame(ts){
   }
   var dt = Math.min(.05, (ts - WXT) / 1000 || .016); WXT = ts;
   var g = WXG; g.clearRect(0, 0, w, h);
-  var st = WX_TINT_SEASON[wxSeasonIdx(S.round)], wt = WX_TINT_WEATHER[key];
+  wxDrawFx(g, w, h, key, ts, dt, WXP, WXST, wxSeasonIdx(S.round));
+}
+
+function wxDrawFx(g, w, h, key, ts, dt, P, F, sIdx){
+  var st = WX_TINT_SEASON[sIdx], wt = WX_TINT_WEATHER[key];
   if (st){ g.fillStyle = st; g.fillRect(0, 0, w, h); }
   if (wt){ g.fillStyle = wt; g.fillRect(0, 0, w, h); }
   if (wxReduced()) return;
@@ -540,22 +551,22 @@ function wxFrame(ts){
   if (key === 'rain' || key === 'storm'){
     var sp = key === 'storm' ? 1100 : 760, sl = key === 'storm' ? .35 : .18;
     g.strokeStyle = 'rgba(190,215,255,.45)'; g.lineWidth = 1; g.beginPath();
-    for (i = 0; i < WXP.length; i++){
-      p = WXP[i]; p.y += sp * p.z * dt; p.x -= sp * sl * p.z * dt;
+    for (i = 0; i < P.length; i++){
+      p = P[i]; p.y += sp * p.z * dt; p.x -= sp * sl * p.z * dt;
       if (p.y > h){ p.y = -20; p.x = Math.random() * (w + 120); }
       if (p.x < -20) p.x += w + 40;
       g.moveTo(p.x, p.y); g.lineTo(p.x + 9 * sl * p.z * 4, p.y - 14 * p.z);
     }
     g.stroke();
     if (key === 'storm'){
-      if (ts > WXNEXT){ WXFLASH = .28; WXNEXT = ts + 3500 + Math.random() * 6000; }
-      if (WXFLASH > .01){ g.fillStyle = 'rgba(235,240,255,' + WXFLASH.toFixed(3) + ')'; g.fillRect(0, 0, w, h); WXFLASH *= Math.pow(.02, dt); }
+      if (ts > F.next){ F.flash = .28; F.next = ts + 3500 + Math.random() * 6000; }
+      if (F.flash > .01){ g.fillStyle = 'rgba(235,240,255,' + F.flash.toFixed(3) + ')'; g.fillRect(0, 0, w, h); F.flash *= Math.pow(.02, dt); }
     }
   } else if (key === 'snow' || key === 'blizzard'){
     var bz = key === 'blizzard';
     g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath();
-    for (i = 0; i < WXP.length; i++){
-      p = WXP[i]; p.a += dt * 1.5;
+    for (i = 0; i < P.length; i++){
+      p = P[i]; p.a += dt * 1.5;
       p.y += (bz ? 260 : 55) * p.z * dt;
       p.x += (bz ? -330 : Math.sin(p.a) * 22) * p.z * dt;
       if (p.y > h){ p.y = -6; p.x = Math.random() * w; }
@@ -565,13 +576,40 @@ function wxFrame(ts){
     }
     g.fill();
   } else if (key === 'fog'){
-    for (i = 0; i < WXP.length; i++){
-      p = WXP[i]; p.x += 9 * p.z * dt; if (p.x > w + 220) p.x = -220;
+    for (i = 0; i < P.length; i++){
+      p = P[i]; p.x += 9 * p.z * dt; if (p.x > w + 220) p.x = -220;
       var R = 180 + p.z * 140, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
       gr.addColorStop(0, 'rgba(235,238,242,.16)'); gr.addColorStop(1, 'rgba(235,238,242,0)');
       g.fillStyle = gr; g.fillRect(p.x - R, p.y - R, R * 2, R * 2);
     }
   }
+}
+
+/* ---------- pogoda w bitwie: ta sama pogoda i pora roku co na mapie, nakładka wewnątrz okna bitwy (#fzw) ---------- */
+var WXBC = null, WXBG = null, WXBP = [], WXBMODE = '', WXBW = 0, WXBH = 0, WXBSIG = '', WXBT = 0, WXBF = {flash: 0, next: 0};
+function wxBattleFx(ts, on){
+  var fw = document.getElementById('fzw');
+  if (!on || !fw || !fw.classList.contains('on')){ if (WXBC && WXBC.style.display !== 'none') WXBC.style.display = 'none'; return; }
+  var w = fw.clientWidth, h = fw.clientHeight;
+  if (w < 10 || h < 10){ if (WXBC) WXBC.style.display = 'none'; return; }
+  if (!WXBC || WXBC.parentNode !== fw){
+    WXBC = document.createElement('canvas'); WXBC.id = 'wxbfx'; WXBC.setAttribute('aria-hidden', 'true');
+    WXBC.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;';
+    var fc = document.getElementById('fzc');
+    if (fc && fc.parentNode === fw) fw.insertBefore(WXBC, fc.nextSibling); else fw.appendChild(WXBC);
+    WXBG = WXBC.getContext('2d'); WXBSIG = ''; WXBMODE = '';
+  }
+  if (WXBC.style.display !== 'block') WXBC.style.display = 'block';
+  var key = wxKey(), sIdx = wxSeasonIdx(S.round);
+  var still = key === 'clear' || key === 'heat' || wxReduced(), sig = w + 'x' + h + key + sIdx;
+  if (still && sig === WXBSIG) return;
+  WXBSIG = still ? sig : '';
+  if (w !== WXBW || h !== WXBH || key !== WXBMODE){
+    WXBW = w; WXBH = h; WXBC.width = w; WXBC.height = h; WXBMODE = key; WXBP = wxMake(key, w, h);
+  }
+  var dt = Math.min(.05, (ts - WXBT) / 1000 || .016); WXBT = ts;
+  WXBG.clearRect(0, 0, w, h);
+  wxDrawFx(WXBG, w, h, key, ts, dt, WXBP, WXBF, sIdx);
 }
 
 function wxFx(){

@@ -52,12 +52,14 @@
     <button type="button" id="ilLocal" class="il-local-link">🎲 Gra lokalnie na jednym urządzeniu</button>
     <div id="ilSavePane" class="il-pane"><h3>💾 Zapisane gry</h3><div id="ilSaveList"></div></div>
     <button type="button" id="ilSaves" class="il-local-link">💾 Zapisane gry</button>
+    <div id="ilFamePane" class="il-pane"><h3>🏆 Galeria Sław</h3><div class="ig-list"><div id="igMine"></div></div></div>
+    <button type="button" id="ilFame" class="il-local-link">🏆 Galeria Sław</button>
   </div>
 </div>
 <div id="room" class="il ilr" style="display:none"><div class="il-bg" id="rmBg" aria-hidden="true"></div><div class="il-wrap"><div class="logo-lobby il-logo" role="img" aria-label="Imperia"></div><div id="rmBody" class="rm-body"></div></div></div>
 <div id="st" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5;padding:16px;overflow:auto"><div class="card" id="stc" style="margin:auto"></div></div>
 <div id="game" style="display:none"><div id="hd"></div><div id="main"><div id="wrap"><div id="pan"><canvas id="cv" title="Kółko myszy: zoom. Dwuklik na pole: szczegóły pola"></canvas></div></div><div id="side"></div></div></div>
-<script>/* telefon: domyślnie lżejsze efekty (można zmienić w „✨ Efekty”) */try{if(matchMedia('(pointer:coarse)').matches&&!localStorage.getItem('imp_fx2'))localStorage.setItem('imp_fx2',JSON.stringify({q:'low',blend:true,zoom:true,anim:true,shadow:true,cloud:false}))}catch(e){}</script><script src="js/1-silnik.js?v=126"></script><script src="js/2-swiat.js?v=107"></script><script src="js/3-grafika.js?v=131"></script><script src="js/4-rozgrywka.js?v=109"></script><script src="js/5-bitwa.js?v=107"></script><script src="js/6-dodatki.js?v=108"></script><script src="js/7-wyglady.js?v=108"></script><script src="js/8-awans.js?v=107"></script><script src="js/9-sojusz.js?v=1"></script><script>
+<script>/* telefon: domyślnie lżejsze efekty (można zmienić w „✨ Efekty”) */try{if(matchMedia('(pointer:coarse)').matches&&!localStorage.getItem('imp_fx2'))localStorage.setItem('imp_fx2',JSON.stringify({q:'low',blend:true,zoom:true,anim:true,shadow:true,cloud:false}))}catch(e){}</script><script src="js/1-silnik.js?v=126"></script><script src="js/2-swiat.js?v=107"></script><script src="js/3-grafika.js?v=131"></script><script src="js/4-rozgrywka.js?v=109"></script><script src="js/5-bitwa.js?v=108"></script><script src="js/6-dodatki.js?v=108"></script><script src="js/7-wyglady.js?v=108"></script><script src="js/8-awans.js?v=108"></script><script src="js/9-sojusz.js?v=1"></script><script>
 /* ===== ekran startowy (styl Monopoly) ===== */
 (function(){
   var rb=document.getElementById('rmBg');
@@ -69,7 +71,7 @@
   function setMode(m){
     var er=document.getElementById('er');if(er)er.textContent='';
     if(mode===m){mode='';show(rp,false);return}
-    mode=m;show(lp,false);show(sp,false);show(rp,true);
+    mode=m;show(lp,false);show(sp,false);show(fp,false);show(rp,true);
     document.getElementById('ilRoomTitle').textContent=m==='create'?'Utwórz pokój':'Dołącz do pokoju';
     document.getElementById('ilGoTxt').textContent=m==='create'?'Utwórz pokój':'Dołącz';
     var cd=document.getElementById('cd'),kg=document.getElementById('kingdom');
@@ -80,8 +82,10 @@
   document.getElementById('ilJoin').onclick=function(){setMode('join')};
   go.onclick=function(){enter(mode==='create')};
   ['cd','kingdom'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('keydown',function(e){if(e.key==='Enter')go.click()})});
-  document.getElementById('ilLocal').onclick=function(){mode='';show(rp,false);show(sp,false);show(lp,lp.style.display!=='block')};
-  document.getElementById('ilSaves').onclick=function(){mode='';show(rp,false);show(lp,false);var on=sp.style.display!=='block';show(sp,on);if(on)savesUI()};
+  document.getElementById('ilLocal').onclick=function(){mode='';show(rp,false);show(sp,false);show(fp,false);show(lp,lp.style.display!=='block')};
+  var fp=document.getElementById('ilFamePane');
+  document.getElementById('ilFame').onclick=function(){mode='';show(rp,false);show(lp,false);show(sp,false);var on=fp.style.display!=='block';show(fp,on);if(on&&window.fameList)fameList()};
+  document.getElementById('ilSaves').onclick=function(){show(fp,false);mode='';show(rp,false);show(lp,false);var on=sp.style.display!=='block';show(sp,on);if(on)savesUI()};
 })();
 </script>
 <link rel="stylesheet" href="telefon.css?v=6">
