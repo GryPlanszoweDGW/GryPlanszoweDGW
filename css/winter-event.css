@@ -18,7 +18,6 @@
 
 /* Grudniowy motyw świąteczny, nakładany na motyw zimowy. */
 #hub.christmas-active{background:radial-gradient(ellipse at top,#214b70 0%,#102b46 45%,#071522 100%)!important}
-#hub.christmas-active .winter-snow{display:block}
 #hub.christmas-active h1{color:#e1f3ff;text-shadow:0 0 20px #8ed7ff88}
 #hub:is(.winter-active,.christmas-active) button,#hub:is(.winter-active,.christmas-active) #hubsubg button{box-shadow:inset 0 var(--winter-cap,0px) 0 #edf7ff,4px 5px 0 #000a!important}
 .christmas-decor,.christmas-hat{display:none;pointer-events:none}

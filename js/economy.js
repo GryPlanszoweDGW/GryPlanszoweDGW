@@ -64,7 +64,7 @@ const gainHTML=(d,c,why)=>(d?`+${fmt(d)} ${icon('d',26)}`:'')+(d&&c?' ':'')+(c?`
 
 const mq=window.matchMedia?window.matchMedia('(max-width:900px)'):{matches:false};
 function bar(){
-  const mob=mq.matches,h1=mob?document.querySelector('#hub>h1'):null;
+  const mob=false,h1=null; /* nowy hub: portfel zawsze w rozwijanym menu Konto */
   const acc=document.getElementById('accbar');
   let an=document.getElementById('walletanchor'),stack=document.getElementById('walletstack');
   const inAcc=acc&&acc.querySelector(':scope>.acc-actions');
@@ -103,12 +103,24 @@ function alignHead(){
   const av=a.querySelector('.accav');
   if(av){av.style.setProperty('align-self','flex-start');av.style.setProperty('margin-top',Math.max(0,(h-av.offsetHeight)/2)+'px')}
 }
+/* saldo (pączki i monety) w pasku „Zalogowany: …”, między nickiem a przyciskiem Konto */
+function updateBal(){
+  const top=document.querySelector('#accbar .acc-top');if(!top)return;
+  let b=top.querySelector(':scope>.mh-bal');
+  if(!uid||!W){if(b)b.remove();return}
+  const html=`<span class="mh-chip" title="Pączki">${icon('d',20)}<b>${fmt(W.donuts)}</b></span><span class="mh-chip" title="Monety DGW">${icon('c',20)}<b>${fmt(W.dgw)}</b></span>`;
+  if(!b){b=document.createElement('div');b.className='mh-bal';const btn=top.querySelector(':scope>.lgbtn');top.insertBefore(b,btn||null)}
+  if(b.innerHTML!==html)b.innerHTML=html;
+}
 function render(){
+  updateBal();
   const el=bar();if(!el)return;
   requestAnimationFrame(alignHead);
-  if(!uid||!W){el.className='';el.innerHTML='';return}
+  const accEl=document.getElementById('accbar');
+  if(!uid||!W){if(accEl)accEl.classList.remove('has-claim');el.className='';el.innerHTML='';return}
   const t=today(),can=W.last!==t,streakNow=W.last===t-1?W.days:(W.last===t?W.days:0);
   const nxt=rewardFor((can?streakNow:W.days)+1);
+  if(accEl)accEl.classList.toggle('has-claim',can); /* czerwona „1” przy przycisku Konto, gdy czeka dzienna nagroda */
   el.className='on';
   el.innerHTML=`<span class="wchip" title="Pączki – waluta podstawowa">${icon('d',44)}<span>${fmt(W.donuts)}</span></span>`
     +`<span class="wchip prem" title="Monety DGW – waluta premium">${icon('c',44)}<span>${fmt(W.dgw)}</span></span>`

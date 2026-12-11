@@ -184,7 +184,7 @@ function islaLobby(){
   else if(ISL.msg){islaPost({cmd:'roomError',msg:ISL.msg});ISL.msg=''}
 }
 /* ===== KONTA (logowanie i rejestracja, Firebase Authentication) ===== */
-let ACC={user:null,nick:'',col:'',avatar:'',admin:false,view:'login',msg:'',ok:'',busy:false,f:{email:'',nick:'',gender:''},gender:'',streak:null};
+let ACC={user:null,nick:'',col:'',avatar:'',admin:false,view:'login',msg:'',ok:'',busy:false,f:{email:'',nick:'',gender:'',newEmail:''},gender:'',streak:null,tab:'profile'};
 let PRES={map:{},ref:null,listener:null,connectedRef:null,connectedListener:null,adminUsers:{},adminPresenceRef:null,adminUsersRef:null};
 const accNet=()=>typeof fbAuth!=='undefined'&&!!fbAuth&&typeof fbDB!=='undefined'&&!!fbDB;
 const accInRoom=()=>(typeof onlineRoom!=='undefined'&&!!onlineRoom)||(typeof __gamesInRoom==='function'&&__gamesInRoom())||!!ISL.ref;
@@ -199,6 +199,9 @@ const accErr=e=>({
   'auth/too-many-requests':'Za dużo prób. Spróbuj ponownie za chwilę.',
   'auth/network-request-failed':'Brak połączenia z internetem.',
   'auth/credential-already-in-use':'Ten adres e-mail jest już powiązany z innym kontem.',
+  'auth/requires-recent-login':'Ze względów bezpieczeństwa zaloguj się ponownie i spróbuj jeszcze raz.',
+  'auth/user-mismatch':'Podane dane nie pasują do tego konta.',
+  'auth/missing-password':'Wpisz hasło.',
   'auth/operation-not-allowed':'Logowanie e-mailem nie jest włączone w Firebase (Authentication → Metoda logowania → E-mail/hasło).'
 }[e&&e.code]||('Błąd: '+((e&&e.message)||e)));
 const accCleanNick=s=>String(s||'').replace(/[<>&]/g,'').trim().slice(0,14);
@@ -309,13 +312,108 @@ function accAvatarResize(file){
     img.src=url;
   });
 }
+/* ----- Edytor kadrowania awatara: przesuwanie, powiększanie (suwak / kółko / szczypanie), obrót ----- */
+function accAvatarCrop(file){
+  return new Promise((res,rej)=>{
+    if(!file||!/^image\//.test(file.type))return rej(new Error('Wybierz plik graficzny (JPG, PNG lub WebP).'));
+    if(file.size>15*1024*1024)return rej(new Error('Plik jest za duży (maksymalnie 15 MB).'));
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Nie udało się odczytać obrazu. Spróbuj JPG lub PNG.'))};
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      const V=280,OUT=128,maxSide=2048,k=Math.min(1,maxSide/Math.max(img.width,img.height));
+      let src=document.createElement('canvas');src.width=Math.max(1,Math.round(img.width*k));src.height=Math.max(1,Math.round(img.height*k));
+      src.getContext('2d').drawImage(img,0,0,src.width,src.height);
+      let sc=1,ox=0,oy=0,flip=false;
+      const minS=()=>V/Math.min(src.width,src.height),maxS=()=>minS()*6;
+      if(!document.getElementById('avcrop-style')){
+        const st=document.createElement('style');st.id='avcrop-style';
+        st.textContent='#avcrop{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:12px;background:#000c;backdrop-filter:blur(4px)}'
+        +'#avcrop .avbox{width:min(360px,100%);padding:18px;border-radius:20px;background:var(--mh-bg2,#171235);border:1px solid var(--mh-line,#ffffff30);color:var(--mh-ink,#fff);box-shadow:0 20px 60px #000a;font-family:inherit}'
+        +'#avcrop h3{margin:0 0 4px;font-size:1.1rem}#avcrop p{margin:0 0 12px;font-size:.82rem;opacity:.7}'
+        +'#avcrop .avview{position:relative;width:'+V+'px;max-width:100%;aspect-ratio:1;margin:0 auto;border-radius:14px;overflow:hidden;background:#000;touch-action:none;cursor:grab;user-select:none}'
+        +'#avcrop .avview:active{cursor:grabbing}#avcrop canvas{display:block;width:100%;height:100%}'
+        +'#avcrop .avmask{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #0009;border:2px solid #fff;pointer-events:none}'
+        +'#avcrop .avctl{display:flex;align-items:center;gap:10px;margin:14px 0 4px}#avcrop .avctl input{flex:1;accent-color:var(--mh-acc,#8f7bff);min-width:0}'
+        +'#avcrop .avbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}';
+        document.head.appendChild(st);
+      }
+      const d=document.createElement('div');d.id='avcrop';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Kadrowanie zdjęcia profilowego');
+      d.innerHTML='<div class="avbox"><h3>Dopasuj zdjęcie</h3><p>Przeciągnij, aby ustawić kadr. Okrąg pokazuje, co będzie widać.</p><div class="avview"><canvas id="avcv"></canvas><div class="avmask"></div></div>'
+        +'<div class="avctl"><span aria-hidden="true">🔍</span><input id="avzoom" type="range" min="0" max="100" step="1" value="0" aria-label="Powiększenie"></div>'
+        +'<div class="avbtns"><button type="button" class="lgbtn" id="avrotl" title="Obróć w lewo">⟲ Lewo</button><button type="button" class="lgbtn" id="avrotr" title="Obróć w prawo">⟳ Prawo</button><button type="button" class="lgbtn" id="avflip" title="Odbij poziomo">⇋ Odbij</button><button type="button" class="lgbtn" id="avreset">Reset</button></div>'
+        +'<div class="avbtns"><button type="button" class="lgbtn go" id="avsave">Zapisz</button><button type="button" class="lgbtn" id="avcancel">Anuluj</button></div></div>';
+      document.body.appendChild(d);
+      const cv=d.querySelector('#avcv'),view=d.querySelector('.avview'),zoom=d.querySelector('#avzoom'),dpr=Math.min(2,window.devicePixelRatio||1);
+      cv.width=cv.height=Math.round(V*dpr);
+      const cx=cv.getContext('2d');
+      const clamp=()=>{
+        sc=Math.max(minS(),Math.min(maxS(),sc));
+        const mx=Math.max(0,(src.width*sc-V)/2),my=Math.max(0,(src.height*sc-V)/2);
+        ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));
+      };
+      const draw=()=>{
+        clamp();cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#fff';cx.fillRect(0,0,V,V);
+        cx.imageSmoothingQuality='high';
+        cx.drawImage(src,V/2+ox-src.width*sc/2,V/2+oy-src.height*sc/2,src.width*sc,src.height*sc);
+        zoom.value=String(Math.round((sc-minS())/(maxS()-minS())*100));
+      };
+      const rotate=dir=>{
+        const n=document.createElement('canvas');n.width=src.height;n.height=src.width;
+        const c=n.getContext('2d');c.translate(n.width/2,n.height/2);c.rotate(dir*Math.PI/2);c.drawImage(src,-src.width/2,-src.height/2);
+        src=n;sc=minS();ox=oy=0;draw();
+      };
+      const mirror=()=>{
+        const n=document.createElement('canvas');n.width=src.width;n.height=src.height;
+        const c=n.getContext('2d');c.translate(n.width,0);c.scale(-1,1);c.drawImage(src,0,0);src=n;ox=-ox;draw();
+      };
+      const reset=()=>{sc=minS();ox=oy=0;draw()};
+      /* przeciąganie + szczypanie (pointer events) */
+      const ptr=new Map();let pinch0=0,sc0=1;
+      view.addEventListener('pointerdown',e=>{view.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const [a,b]=[...ptr.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);sc0=sc}});
+      view.addEventListener('pointermove',e=>{
+        const p=ptr.get(e.pointerId);if(!p)return;
+        const r=view.getBoundingClientRect(),f=V/r.width;
+        if(ptr.size===1){ox+=(e.clientX-p.x)*f;oy+=(e.clientY-p.y)*f}
+        p.x=e.clientX;p.y=e.clientY;
+        if(ptr.size===2){const [a,b]=[...ptr.values()];const dist=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>0)sc=sc0*dist/pinch0}
+        draw();
+      });
+      const up=e=>{ptr.delete(e.pointerId);pinch0=0};
+      view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+      view.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*0.0015);const o=sc;sc=Math.max(minS(),Math.min(maxS(),sc*f));const r=sc/o;ox*=r;oy*=r;draw()},{passive:false});
+      zoom.addEventListener('input',()=>{const o=sc;sc=minS()+(maxS()-minS())*(zoom.value/100);const r=sc/o;ox*=r;oy*=r;draw()});
+      d.querySelector('#avrotl').onclick=()=>rotate(-1);d.querySelector('#avrotr').onclick=()=>rotate(1);
+      d.querySelector('#avflip').onclick=mirror;d.querySelector('#avreset').onclick=reset;
+      const done=v=>{document.removeEventListener('keydown',onKey,true);d.remove();res(v)};
+      const onKey=e=>{if(e.key==='Escape'){e.stopPropagation();done(null)}};
+      document.addEventListener('keydown',onKey,true);
+      d.addEventListener('mousedown',e=>{if(e.target===d)done(null)});
+      d.querySelector('#avcancel').onclick=()=>done(null);
+      d.querySelector('#avsave').onclick=()=>{
+        clamp();
+        const o=document.createElement('canvas');o.width=o.height=OUT;const c=o.getContext('2d');
+        c.imageSmoothingQuality='high';c.fillStyle='#fff';c.fillRect(0,0,OUT,OUT);
+        const side=V/sc,sx=src.width/2-(V/2+ox)/sc,sy=src.height/2-(V/2+oy)/sc;
+        c.drawImage(src,sx,sy,side,side,0,0,OUT,OUT);
+        let q=.88,data=o.toDataURL('image/jpeg',q);
+        while(data.length>55000&&q>.4){q-=.1;data=o.toDataURL('image/jpeg',q)}
+        done(data);
+      };
+      reset();d.querySelector('#avsave').focus();
+    };
+    img.src=url;
+  });
+}
 async function accAvatarPick(inp){
   const f=inp.files&&inp.files[0];inp.value='';
   if(!f||!ACC.user||ACC.busy)return;
+  let data;
+  try{data=await accAvatarCrop(f)}catch(e){ACC.msg=(e&&e.message)||'Nie udało się wczytać zdjęcia.';ACC.ok='';accRefresh();return}
+  if(!data||!ACC.user)return;
   const prev=ACC.avatar,uid=ACC.user.uid;
   ACC.busy=true;ACC.msg='';ACC.ok='';accRefresh();
   try{
-    const data=await accAvatarResize(f);
     if(!accAvatarOk(data))throw new Error('Zdjęcie jest zbyt złożone. Wybierz inne.');
     await fbDB.ref('users/'+uid).update({avatar:data});
     ACC.avatar=data;
@@ -344,7 +442,7 @@ function accAchDockRemove(){const d=document.getElementById('achDock');if(d)d.re
 function accAchPlace(){
   const btn=document.getElementById('achLaunch');if(!btn)return;
   let dock=document.getElementById('achDock');
-  if(window.innerWidth>1024){
+  if(true){ /* nowy hub: przycisk osiągnięć zawsze w menu Konto */
     if(dock){const home=document.querySelector('#accbar .acc-actions');if(home)home.appendChild(btn);dock.remove()}
     return;
   }
@@ -367,7 +465,7 @@ function accBar(){
   accAchDockRemove();
   el.classList.toggle('acc-in',!!ACC.user);
   el.innerHTML=ACC.user
-    ?`<div class="acc-top">${accAvatarHTML(ACC.avatar,ACC.col,24,ACC.nick||ACC.user.displayName||ACC.user.email)}<span>Zalogowany: <b>${lgEsc(ACC.nick||ACC.user.displayName||ACC.user.email||'konto')}</b></span><button class="lgbtn" type="button" onclick="accOpen()">Konto</button></div><div class="acc-actions"><button class="ach-launch" id="achLaunch" type="button" aria-label="Osiągnięcia" title="Osiągnięcia"><img src="assets/achievements-icon.webp" alt="" aria-hidden="true" draggable="false"></button></div>`
+    ?`<div class="acc-top">${accAvatarHTML(ACC.avatar,ACC.col,24,ACC.nick||ACC.user.displayName||ACC.user.email)}<span>Zalogowany: <b>${lgEsc(ACC.nick||ACC.user.displayName||ACC.user.email||'konto')}</b></span><button class="lgbtn" type="button" onclick="accOpen()">Konto</button></div><div class="acc-actions"><button class="ach-launch" id="achLaunch" type="button" aria-label="Osiągnięcia" title="Osiągnięcia"><img src="assets/achievements-icon.webp" alt="" aria-hidden="true" draggable="false"></button>${ACC.admin?'<button class="mh-adm" type="button" onclick="document.getElementById(\'accbar\').classList.remove(\'mh-open\');adminPanelOpen()">Panel admina</button>':''}</div>`
     :`<span class="lgnote">Gość</span><button class="lgbtn go" onclick="accOpen('login')">Zaloguj się</button><button class="lgbtn" onclick="accOpen('register')">Utwórz konto</button>`;
   const achBtn=document.getElementById('achLaunch');if(achBtn)achBtn.addEventListener('click',achOpen);
   accAchPlace();
@@ -441,6 +539,7 @@ async function accLoadProfile(u){
   try{
     const v=(await fbDB.ref('users/'+u.uid).once('value')).val();
     ACC.nick=accCleanNick((v&&v.nick)||u.displayName||'');ACC.col=(v&&/^#[0-9a-f]{6}$/i.test(v.color))?v.color:'';ACC.gender=accGenderOk(v&&v.gender);ACC.avatar=accAvatarOk(v&&v.avatar);
+    if(v&&v.prefs&&typeof v.prefs==='object'){try{localStorage.setItem(accPrefKey(u.uid),JSON.stringify(Object.assign(accPrefs(u.uid),v.prefs)))}catch(x){}}
   }catch(e){ACC.nick=accCleanNick(u.displayName||'')}
   // Administratorzy są wskazani w Firebase Realtime Database pod admins/{UID}.
   try{const adminSnap=await fbDB.ref('admins/'+u.uid).once('value');ACC.admin=adminSnap.exists()&&adminSnap.val()!==false&&adminSnap.val()!==null;}
@@ -506,7 +605,7 @@ async function accInit(){
 }
 function accOpen(view){
   let d=document.getElementById('acc');if(d)d.remove();
-  ACC.view=view||(ACC.user?'profile':'login');ACC.msg='';ACC.ok='';
+  ACC.view=view||(ACC.user?'profile':'login');ACC.tab='profile';ACC.msg='';ACC.ok='';
   d=document.createElement('div');d.id='acc';document.body.appendChild(d);
   d.addEventListener('click',e=>{if(e.target===d&&d.classList.contains('frprofile-overlay'))accClose()});
   const onKey=e=>{if(!document.getElementById('acc')){document.removeEventListener('keydown',onKey);return}if(e.key==='Escape'&&document.getElementById('acc').classList.contains('frprofile-overlay')){accClose();document.removeEventListener('keydown',onKey)}};
@@ -541,9 +640,16 @@ function accHTML(){
   if(!accNet())return `<h2>Konto</h2><p class="lgnote">Konta działają po wgraniu gry na własny hosting z Firebase. W tym podglądzie grasz jako gość.</p><div class="lgrow"><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
   if(ACC.user){
     const nm=ACC.nick||ACC.user.displayName||ACC.user.email||'Gracz',col=/^#[0-9a-f]{6}$/i.test(ACC.col||'')?ACC.col:'#2a9df4';
-    return `<div class="frprofile-hero">${accAvatarBlock()}
+    const T=[['profile','👤 Profil'],['security','🔒 Bezpieczeństwo'],['prefs','🎛️ Preferencje'],['account','⚠️ Konto']];
+    const tabbar=`<div class="frprofile-tabs" role="tablist">${T.map(t=>`<button type="button" role="tab" class="frprofile-tab${ACC.tab===t[0]?' on':''}" aria-selected="${ACC.tab===t[0]}" onclick="accSetTab('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
+    const hero=`<div class="frprofile-hero">${accAvatarBlock()}
       <h2 class="frprofile-name" style="--player-color:${col}">${lgEsc(nm)}</h2>
-      <p class="frprofile-id">Gracz <b>${lgEsc(frTag(ACC.user.uid))}</b> · ${lgEsc(ACC.user.email||'')}</p>${accCreated()}</div>
+      <p class="frprofile-id">Gracz <b>${lgEsc(frTag(ACC.user.uid))}</b> · ${lgEsc(ACC.user.email||'')}</p>${accCreated()}</div>`;
+    let body='';
+    if(ACC.tab==='security')body=accSecurityHTML(msg);
+    else if(ACC.tab==='prefs')body=accPrefsHTML(msg);
+    else if(ACC.tab==='account')body=accDangerHTML(msg);
+    else body=`${hero}
     <div class="frprofile-section-title"><span>🔥</span> Passa logowań</div>
     <div class="frprofile-panel">${accStreakHTML()}</div>
     <div class="frprofile-section-title"><span>⚙️</span> Ustawienia profilu</div>
@@ -553,6 +659,7 @@ function accHTML(){
       <p class="lgnote">Nick i kolor będą podpowiadane w każdej grze online. Płeć widzą znajomi (np. przy informacji „Ostatnio aktywny/a”).</p>
     </div>${msg}
     <div class="frprofile-actions"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="accSaveProfile()">Zapisz</button><button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accLogout()">Wyloguj się</button><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
+    return tabbar+body;
   }
   const tabs=`<div class="lgrow"><button class="lgbtn ${ACC.view==='login'?'on':''}" onclick="accTab('login')">Zaloguj się</button><button class="lgbtn ${ACC.view==='register'?'on':''}" onclick="accTab('register')">Utwórz konto</button></div>`;
   const email=`<label>E-mail <input id="accemail" type="email" autocomplete="email" value="${lgEsc(ACC.f.email)}" oninput="ACC.f.email=this.value"></label>`;
@@ -568,6 +675,139 @@ function accHTML(){
     <div class="lgrow">${email}</div>
     <div class="lgrow"><label>Hasło <input id="accpass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')accSubmit()"></label></div>${msg}
     <div class="lgrow"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="accSubmit()">Zaloguj się</button><button class="lgbtn" onclick="accTab('reset')">Nie pamiętam hasła</button><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
+}
+/* ===== USTAWIENIA KONTA: zakładki Bezpieczeństwo / Preferencje / Konto ===== */
+function accSetTab(t){ACC.tab=t;ACC.msg='';ACC.ok='';accRefresh()}
+const accVal=id=>(document.getElementById(id)||{}).value||'';
+const accPrefKey=uid=>'acc_prefs_'+(uid||(ACC.user&&ACC.user.uid)||'');
+function accPrefs(uid){try{return JSON.parse(localStorage.getItem(accPrefKey(uid))||'{}')||{}}catch(e){return{}}}
+function accPref(k){return !!accPrefs()[k]}
+function accPrefSet(k,v){
+  const p=accPrefs();p[k]=v;try{localStorage.setItem(accPrefKey(),JSON.stringify(p))}catch(e){}
+  if(ACC.user){try{fbDB.ref('users/'+ACC.user.uid+'/prefs/'+k).set(v).catch(()=>{})}catch(e){}}
+}
+async function accReauth(pass){
+  const u=ACC.user;if(!u||!u.email)throw {code:'auth/requires-recent-login'};
+  if(!pass)throw {code:'auth/missing-password'};
+  await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pass));
+}
+function accSecurityHTML(msg){
+  const u=ACC.user,ver=!!u.emailVerified;
+  return `<div class="frprofile-section-title"><span>✉️</span> Adres e-mail</div>
+  <div class="frprofile-panel">
+    <p class="lgnote">Aktualny adres: <b>${lgEsc(u.email||'')}</b> — ${ver?'✅ zweryfikowany':'⚠️ niezweryfikowany'}</p>
+    ${ver?'':`<div class="lgrow"><button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accSendVerify()">Wyślij e-mail weryfikacyjny</button></div>`}
+    <div class="lgrow"><label>Nowy e-mail <input id="accnewemail" type="email" autocomplete="email" value="${lgEsc(ACC.f.newEmail)}" oninput="ACC.f.newEmail=this.value"></label><label>Obecne hasło <input id="accemailpass" type="password" autocomplete="current-password"></label></div>
+    <div class="lgrow"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="accChangeEmail()">Zmień e-mail</button></div>
+    <p class="lgnote">Na nowy adres przyjdzie link potwierdzający. E-mail zmieni się dopiero po jego kliknięciu.</p>
+  </div>
+  <div class="frprofile-section-title"><span>🔑</span> Zmiana hasła</div>
+  <div class="frprofile-panel">
+    <div class="lgrow"><label>Obecne hasło <input id="accoldpass" type="password" autocomplete="current-password"></label></div>
+    <div class="lgrow"><label>Nowe hasło <input id="accnewpass" type="password" autocomplete="new-password"></label><label>Powtórz nowe hasło <input id="accnewpass2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')accChangePass()"></label></div>
+    <div class="lgrow"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="accChangePass()">Zmień hasło</button><button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accSendReset()">Wyślij link resetujący</button></div>
+    <p class="lgnote">Hasło ma mieć co najmniej 6 znaków.</p>
+  </div>${msg}
+  <div class="frprofile-actions"><button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accLogout()">Wyloguj się</button><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
+}
+function accPrefsHTML(msg){
+  const th=document.documentElement.getAttribute('data-mh')||'noc',hubEl=document.getElementById('hub');
+  const decOn=hubEl?!hubEl.classList.contains('mh-nodecor'):true;
+  const themes=(typeof THEMES!=='undefined'?THEMES:[['noc','Baśniowa noc','#6d4aff'],['las','Leśna polana','#5be3a0'],['zmierzch','Złoty zmierzch','#ffa270'],['zima','Zimowa Baśń','#8fd8ff']]);
+  return `<div class="frprofile-section-title"><span>🎨</span> Wygląd</div>
+  <div class="frprofile-panel">
+    <p class="lgnote">Motyw strony (zapisywany w tej przeglądarce):</p>
+    <div class="lgrow">${themes.map(t=>`<button type="button" class="lgbtn${th===t[0]?' on':''}" onclick="accTheme('${t[0]}')"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t[2]};margin-right:6px;vertical-align:-1px"></span>${lgEsc(t[1])}</button>`).join('')}</div>
+    <div class="accpagecol"><span class="lgnote" style="margin:0">Własny kolor strony:</span><input id="accpagecol" type="color" value="${lgEsc((window.mhCustomGet&&window.mhCustomGet())||'#9b8cff')}" oninput="window.mhCustomColor&&window.mhCustomColor(this.value)" aria-label="Własny kolor strony"><button type="button" class="lgbtn" onclick="window.mhCustomColor&&window.mhCustomColor(null);accRefresh()">Przywróć motyw</button></div>
+    <label class="accchk"><input type="checkbox" ${decOn?'checked':''} onchange="accDecor(this.checked)"> Dekoracje świąteczne (choinka i prezenty)</label>
+  </div>
+  <div class="frprofile-section-title"><span>🕶️</span> Prywatność</div>
+  <div class="frprofile-panel">
+    <label class="accchk"><input type="checkbox" ${accPref('hideOnline')?'checked':''} onchange="accHideOnline(this.checked)"> Ukryj mój status „online” przed znajomymi</label>
+    <p class="lgnote">Znajomi zobaczą Cię jako offline, nawet gdy grasz. Możesz nadal grać i pisać ze znajomymi.</p>
+  </div>${msg}
+  <div class="frprofile-actions"><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
+}
+function accDangerHTML(msg){
+  return `<div class="frprofile-section-title"><span>🗑️</span> Usuwanie konta</div>
+  <div class="frprofile-panel">
+    <p class="lgnote">Usunięcie konta jest <b>nieodwracalne</b>: znikną Twój profil, statystyki, znajomi i zdjęcie profilowe.</p>
+    <div class="lgrow"><label>Obecne hasło <input id="accdelpass" type="password" autocomplete="current-password"></label><label>Wpisz <b>USUŃ</b>, aby potwierdzić <input id="accdelconfirm" autocomplete="off"></label></div>
+    <div class="lgrow"><button class="lgbtn" style="border-color:#ff6b6b;color:#ff8d8d" ${ACC.busy?'disabled':''} onclick="accDelete()">Usuń konto na stałe</button></div>
+  </div>${msg}
+  <div class="frprofile-actions"><button class="lgbtn" onclick="accClose()">Zamknij</button></div>`;
+}
+function accTheme(t){
+  const b=document.querySelector('.mh-themes button[data-t="'+t+'"]');
+  if(b)b.click();else{document.documentElement.setAttribute('data-mh',t);const h=document.getElementById('hub');if(h)h.setAttribute('data-mh',t);try{localStorage.setItem('dgw-hub-theme',t)}catch(e){}}
+  accRefresh();
+}
+function accDecor(on){
+  const h=document.getElementById('hub'),b=document.querySelector('.mh-decor');
+  if(h&&b&&h.classList.contains('mh-nodecor')===on)b.click();
+  accRefresh();
+}
+function accHideOnline(on){
+  accPrefSet('hideOnline',!!on);
+  if(ACC.user&&typeof presenceStart==='function')presenceStart(ACC.user.uid);
+  ACC.ok=on?'Jesteś teraz niewidoczny dla znajomych.':'Znajomi znowu widzą Twój status.';accRefresh();
+}
+async function accSendVerify(){
+  if(ACC.busy||!ACC.user)return;ACC.busy=true;ACC.msg='';ACC.ok='';accRefresh();
+  try{await ACC.user.sendEmailVerification();ACC.ok='Wysłaliśmy e-mail weryfikacyjny na '+ACC.user.email+'.'}
+  catch(e){ACC.msg=accErr(e)}
+  ACC.busy=false;accRefresh();
+}
+async function accSendReset(){
+  if(ACC.busy||!ACC.user)return;ACC.busy=true;ACC.msg='';ACC.ok='';accRefresh();
+  try{await fbAuth.sendPasswordResetEmail(ACC.user.email);ACC.ok='Wysłaliśmy link do zmiany hasła na '+ACC.user.email+'.'}
+  catch(e){ACC.msg=accErr(e)}
+  ACC.busy=false;accRefresh();
+}
+async function accChangeEmail(){
+  if(ACC.busy||!ACC.user)return;
+  const ne=String(ACC.f.newEmail||'').trim(),pass=accVal('accemailpass');
+  if(!ne){ACC.msg='Wpisz nowy adres e-mail.';accRefresh();return}
+  if(ne.toLowerCase()===String(ACC.user.email||'').toLowerCase()){ACC.msg='To już jest Twój aktualny adres.';accRefresh();return}
+  ACC.busy=true;ACC.msg='';ACC.ok='';accRefresh();
+  try{
+    await accReauth(pass);
+    await ACC.user.verifyBeforeUpdateEmail(ne);
+    ACC.f.newEmail='';ACC.ok='Wysłaliśmy link potwierdzający na '+ne+'. Po kliknięciu w niego adres zostanie zmieniony.';
+  }catch(e){ACC.msg=accErr(e)}
+  ACC.busy=false;accRefresh();
+}
+async function accChangePass(){
+  if(ACC.busy||!ACC.user)return;
+  const old=accVal('accoldpass'),n1=accVal('accnewpass'),n2=accVal('accnewpass2');
+  if(!old){ACC.msg='Wpisz obecne hasło.';accRefresh();return}
+  if(n1.length<6){ACC.msg='Nowe hasło jest za krótkie (minimum 6 znaków).';accRefresh();return}
+  if(n1!==n2){ACC.msg='Nowe hasła nie są takie same.';accRefresh();return}
+  if(n1===old){ACC.msg='Nowe hasło musi się różnić od obecnego.';accRefresh();return}
+  ACC.busy=true;ACC.msg='';ACC.ok='';accRefresh();
+  try{await accReauth(old);await ACC.user.updatePassword(n1);ACC.ok='Hasło zostało zmienione.'}
+  catch(e){ACC.msg=accErr(e)}
+  ACC.busy=false;accRefresh();
+}
+async function accDelete(){
+  if(ACC.busy||!ACC.user)return;
+  const pass=accVal('accdelpass'),conf=accVal('accdelconfirm').trim().toUpperCase();
+  if(accInRoom()){ACC.msg='Najpierw opuść pokój lub grę online, a dopiero potem usuwaj konto.';accRefresh();return}
+  if(conf!=='USUŃ'&&conf!=='USUN'){ACC.msg='Wpisz USUŃ, aby potwierdzić.';accRefresh();return}
+  ACC.busy=true;ACC.msg='';ACC.ok='';accRefresh();
+  const u=ACC.user,uid=u.uid;
+  try{
+    await accReauth(pass);
+    try{presenceStop()}catch(e){}
+    for(const path of ['users/'+uid,'publicUsers/'+uid,'presence/'+uid,'friends/'+uid,'stats/'+uid,'playtime/'+uid]){
+      try{await fbDB.ref(path).remove()}catch(e){console.warn('Nie usunięto '+path+':',e)}
+    }
+    await u.delete();
+    try{localStorage.removeItem(accPrefKey(uid))}catch(e){}
+    if(typeof onlinePlayerId!=='undefined')onlinePlayerId=null;
+    ACC.user=null;ACC.nick='';ACC.col='';ACC.avatar='';ACC.gender='';ACC.streak=null;ACC.tab='profile';ACC.view='login';ACC.ok='Konto zostało usunięte.';accBar();
+  }catch(e){ACC.msg=accErr(e)}
+  ACC.busy=false;accRefresh();
 }
 async function accSubmit(){
   if(ACC.busy||!accNet())return;
@@ -674,7 +914,8 @@ function frSeen(id){
 setInterval(()=>{if(document.getElementById('frbox'))frRender()},60000);
 function frRow(id,nick,color,actions,seen,avatar){
   const online=!!(PRES.map[id]&&PRES.map[id].state==='online');
-  return `<div class="lghist frrow"><i class="fronline ${online?'on':''}" title="${online?'Online':'Offline'}"></i>${accAvatarOk(avatar||(FR.names[id]||{}).avatar)?accAvatarHTML(avatar||(FR.names[id]||{}).avatar,color,26):lgDot(color||'#888')}<span class="frprofilelink" role="button" tabindex="0" onclick="frProfile('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();frProfile('${id}')}" title="Zobacz profil gracza">${lgEsc(nick)}</span> <small>${lgEsc(frTag(id))}</small><span class="frb">${actions}</span>${seen?`<span class="frseen">${lgEsc(frSeen(id))}</span>`:''}</div>`;
+  const av=accAvatarHTML(avatar||(FR.names[id]||{}).avatar,color,48,nick);
+  return `<div class="frrow frcard${online?' is-online':''}"><div class="frav">${av}<i class="fronline ${online?'on':''}" title="${online?'Online':'Offline'}"></i></div><div class="frinfo"><div class="frname"><span class="frprofilelink" role="button" tabindex="0" onclick="frProfile('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();frProfile('${id}')}" title="Zobacz profil gracza">${lgEsc(nick)}</span><small>${lgEsc(frTag(id))}</small></div>${seen?`<span class="frseen">${lgEsc(frSeen(id))}</span>`:''}</div><span class="frb">${actions}</span></div>`;
 }
 function frTrophiesOpen(id,nick,total,wins,friends){
   wins=+wins||0;friends=(friends===null||friends===undefined)?null:(+friends||0);
@@ -766,19 +1007,21 @@ function frRender(){
   const box=document.getElementById('frbox');if(!box)return;
   const a=document.activeElement,fid=a&&a.id&&box.contains(a)?a.id:null,pos=fid&&a.selectionStart;
   const keys=Object.keys(FR.map),by=s=>keys.filter(k=>FR.map[k]===s);
-  const q=`<div class="lgrow"><input id="frq" maxlength="14" placeholder="Szukaj użytkownika po nicku" value="${lgEsc(FR.q)}" oninput="FR.q=this.value" onkeydown="if(event.key==='Enter')frSearch()"><button class="lgbtn go" onclick="frSearch()">Szukaj</button></div>`;
+  const q=`<div class="lgrow frsearch"><input id="frq" type="search" autocomplete="off" maxlength="14" placeholder="Szukaj użytkownika po nicku" value="${lgEsc(FR.q)}" oninput="FR.q=this.value" onkeydown="if(event.key==='Enter')frSearch()"><button class="lgbtn go" onclick="frSearch()">Szukaj</button></div>`;
   let res='';
   if(FR.res){
     res=FR.res.length?FR.res.map(r=>{const st=FR.map[r.id];
       return frRow(r.id,r.nick,r.color,st==='friend'?'<span class="lgnote">Znajomy</span>':st==='out'?'<span class="lgnote">Zaproszenie wysłane</span>':st==='in'?`<button class="lgbtn go" onclick="frAccept('${r.id}')">Akceptuj</button>`:`<button class="lgbtn go" onclick="frInvite('${r.id}')">Dodaj do znajomych</button>`,false,r.avatar)}).join(''):'';
   }
+  const resHTML=FR.res?(FR.res.length?`<section class="frsec"><h3>Wyniki wyszukiwania</h3><div class="frgrid">${res}</div></section>`:'<section class="frsec"><h3>Wyniki wyszukiwania</h3><div class="frempty">Nie znaleziono takiego użytkownika.</div></section>'):'';
   const inc=by('in').map(id=>frRow(id,frName(id),(FR.names[id]||{}).color,`<button class="lgbtn go" onclick="frAccept('${id}')">Akceptuj</button><button class="lgbtn" onclick="frRemove('${id}')">Odrzuć</button>`)).join('');
   const out=by('out').map(id=>frRow(id,frName(id),(FR.names[id]||{}).color,`<button class="lgbtn" onclick="frRemove('${id}')">Anuluj</button>`)).join('');
   const fr=by('friend').map(id=>frRow(id,frName(id),(FR.names[id]||{}).color,`<button class="lgbtn go" onclick="chatOpen('${id}')">Chat${chatUnread(id)?'<i class="chatdot" aria-label="Nowe wiadomości"></i>':''}</button><button class="lgbtn" onclick="frRemove('${id}')">Usuń</button>`,true)).join('');
-  box.innerHTML=`${q}${FR.msg?`<div class="lgmsg">${lgEsc(FR.msg)}</div>`:''}${res}
-  <h3>Zaproszenia do ciebie</h3>${inc||'<div class="lgnote">Brak zaproszeń.</div>'}
-  <h3>Wysłane zaproszenia</h3>${out||'<div class="lgnote">Brak wysłanych zaproszeń.</div>'}
-  <h3>Twoi znajomi (${by('friend').length})</h3>${fr||'<div class="lgnote">Nie masz jeszcze znajomych. Wyszukaj kogoś po nicku.</div>'}`;
+  const sec=(t,n,html,empty,cls)=>`<section class="frsec${cls?' '+cls:''}"><h3>${t}<span class="frcount">${n}</span></h3>${html?`<div class="frgrid">${html}</div>`:`<div class="frempty">${empty}</div>`}</section>`;
+  box.innerHTML=`${q}${FR.msg?`<div class="lgmsg">${lgEsc(FR.msg)}</div>`:''}${resHTML}
+  ${sec('Zaproszenia do ciebie',by('in').length,inc,'Brak zaproszeń.',by('in').length?'frsec-hot':'')}
+  ${sec('Wysłane zaproszenia',by('out').length,out,'Brak wysłanych zaproszeń.')}
+  ${sec('Twoi znajomi',by('friend').length,fr,'Nie masz jeszcze znajomych. Wyszukaj kogoś po nicku.')}`;
   if(fid){const e=document.getElementById(fid);if(e){e.focus();try{if(pos!=null)e.setSelectionRange(pos,pos)}catch(x){}}}
 }
 /* ===== CHAT ZE ZNAJOMYMI ===== */
@@ -978,23 +1221,25 @@ function stRender(){
     +`<div class="sttiles"><div class="stt1"><b>${s.n}</b><span>rozegrane</span></div><div class="stt1 w"><b>${s.w}</b><span>wygrane</span></div><div class="stt1 l"><b>${s.l}</b><span>przegrane</span></div><div class="stt1 d"><b>${s.d}</b><span>remisy</span></div></div></div>`
     +(s.n?`<div class="stbar">${seg(s.w,'#2d8a4e')}${seg(s.d,'#b59a2d')}${seg(s.l,'#a63a3a')}</div>`:'');
   if(!s.n)h+='<div class="stempty">🎲 Brak rozegranych gier w tym zestawieniu.</div>';
+  let g='';
   /* --- podział na gry (gdy wybrano wszystkie gry) --- */
   if(STS.game==='all'&&arr.length){
     const rows=Object.keys(ST_GAMES).map(k=>({k,q:stSum(arr.filter(x=>x.g===k))})).filter(r=>r.q.n).sort((a,b)=>b.q.n-a.q.n);
-    h+='<h3>Podział na gry</h3><div class="stlist">'+rows.map(r=>`<button class="stgrow" onclick="stSetGame('${r.k}')"><span class="stgn">${lgEsc(ST_GAMES[r.k])}</span><span class="stgbar"><i style="width:${Math.round(100*r.q.w/r.q.n)}%"></i></span><span class="stgv">${r.q.w}/${r.q.n} <small>${stPct(r.q)}</small></span></button>`).join('')+'</div>';
+    g+='<section class="stcard"><h3>Podział na gry</h3><div class="stlist">'+rows.map(r=>`<button class="stgrow" onclick="stSetGame('${r.k}')"><span class="stgn">${lgEsc(ST_GAMES[r.k])}</span><span class="stgbar"><i style="width:${Math.round(100*r.q.w/r.q.n)}%"></i></span><span class="stgv">${r.q.w}/${r.q.n} <small>${stPct(r.q)}</small></span></button>`).join('')+'</div></section>';
   }
   /* --- ranking znajomych (gdy nie wybrano konkretnych) --- */
   if(!STS.sel.size&&friends.length){
     const base=withGame(all);
     const rows=friends.map(id=>({id,q:stSum(base.filter(x=>x.p&&x.p[id]))})).filter(r=>r.q.n).sort((a,b)=>b.q.n-a.q.n);
-    if(rows.length)h+='<h3>Z kim grasz najczęściej</h3><div class="stlist">'+rows.map(r=>`<button class="stgrow" onclick="stToggle('${r.id}')"><span class="stgn">${lgDot((FR.names[r.id]||{}).color||'#888')}${lgEsc(frName(r.id))}</span><span class="stgbar"><i style="width:${Math.round(100*r.q.w/r.q.n)}%"></i></span><span class="stgv">${r.q.w}/${r.q.n} <small>${stPct(r.q)}</small></span></button>`).join('')+'</div>';
+    if(rows.length)g+='<section class="stcard"><h3>Z kim grasz najczęściej</h3><div class="stlist">'+rows.map(r=>`<button class="stgrow" onclick="stToggle('${r.id}')"><span class="stgn">${lgDot((FR.names[r.id]||{}).color||'#888')}${lgEsc(frName(r.id))}</span><span class="stgbar"><i style="width:${Math.round(100*r.q.w/r.q.n)}%"></i></span><span class="stgv">${r.q.w}/${r.q.n} <small>${stPct(r.q)}</small></span></button>`).join('')+'</div></section>';
   }
   /* --- ostatnie gry --- */
   if(arr.length){
-    h+='<h3>Ostatnie gry</h3>'+arr.slice(0,10).map(x=>{
+    g+='<section class="stcard stcard-wide"><h3>Ostatnie gry</h3><div class="stlastlist">'+arr.slice(0,10).map(x=>{
       const others=Object.keys(x.p||{}).filter(u=>u!==me).map(u=>lgEsc(x.p[u])).join(', ');
-      return `<div class="lghist stlast"><span class="str ${x.r}">${x.r==='w'?'Wygrana':x.r==='d'?'Remis':'Przegrana'}</span> <b>${lgEsc(ST_GAMES[x.g]||x.g)}</b> <small>${x.t?new Date(x.t).toLocaleString('pl'):''}${x.adm?' · korekta admina':''}</small>${others?`<div class="lgnote">z: ${others}</div>`:''}</div>`}).join('');
+      return `<div class="lghist stlast"><span class="str ${x.r}">${x.r==='w'?'Wygrana':x.r==='d'?'Remis':'Przegrana'}</span> <b>${lgEsc(ST_GAMES[x.g]||x.g)}</b> <small>${x.t?new Date(x.t).toLocaleString('pl'):''}${x.adm?' · korekta admina':''}</small>${others?`<div class="lgnote">z: ${others}</div>`:''}</div>`}).join('')+'</div></section>';
   }
+  if(g)h+='<div class="stgrid">'+g+'</div>';
   if(STS.msg)h+=`<div class="lgmsg">${lgEsc(STS.msg)}</div>`;
   box.innerHTML=h;
 }
@@ -1250,7 +1495,7 @@ function serversStart(){
   });
 }
 function serversRender(){
-  return '<div class="srv-head"><div><h2>🌐 SERWERY</h2><p>Otwarte pokoje gier aktualizowane na żywo</p></div><div>'+(ideaIsAdmin()?'<button class="lgbtn srv-secondary" onclick="serversPurgeOld()">🗑 Usuń stare pokoje</button> <button class="lgbtn srv-secondary" onclick="serversPurgeOpen()">🗑 Usuń otwarte pokoje</button> ':'')+'<button class="lgbtn" onclick="serversRefresh()">↻ Odśwież</button></div></div><div id="serverList"><p class="srv-muted">Ładowanie pokoi…</p></div><div id="serverWatch" class="srv-watch"></div>';
+  return '<div class="srv-head"><div><h2>Serwery</h2><p>Otwarte pokoje gier aktualizowane na żywo</p></div><div>'+(ideaIsAdmin()?'<button class="lgbtn srv-secondary" onclick="serversPurgeOld()">Usuń stare pokoje</button> <button class="lgbtn srv-secondary" onclick="serversPurgeOpen()">Usuń otwarte pokoje</button> ':'')+'<button class="lgbtn" onclick="serversRefresh()">↻ Odśwież</button></div></div><div id="serverList"><p class="srv-muted">Ładowanie pokoi…</p></div><div id="serverWatch" class="srv-watch"></div>';
 }
 /* Usuwa z Firebase stare pokoje: zamknięte/zakończone, starsze niż 48 h albo bez graczy (bez względu na wiek). */
 function serversStaleRooms(){
@@ -1329,7 +1574,7 @@ function serversRenderList(){
   if(!rooms.length){el.innerHTML='<div class="srv-empty"><b>Nie ma teraz otwartych pokoi</b><p>Utwórz pokój w dowolnej grze, a pojawi się tutaj.</p></div>';return;}
   el.innerHTML='<div class="srv-count">'+rooms.length+' '+(rooms.length===1?'pokój':'otwarte pokoje')+'</div><div class="srv-grid">'+rooms.map(r=>{
     const names=r.players.map(p=>serverEsc(p.name||p.nick||'Gracz')).join(', ');
-    return '<article class="srv-card"><div class="srv-cardtop"><span class="srv-game">'+serverEsc(r.game)+'</span><span class="srv-status '+(r.started?'playing':'lobby')+'">'+(r.started?'W TRAKCIE':'LOBBY')+'</span></div><div class="srv-code">#'+serverEsc(r.code)+'</div><div class="srv-players">👥 '+r.players.length+' graczy</div><div class="srv-names">'+names+'</div><div class="srv-actions">'+(r.started?'<button class="lgbtn" onclick="serversWatch(\''+r.root+'\',\''+r.code+'\')">Obserwuj</button>':'<button class="lgbtn" onclick="serversJoinLobby(\''+r.root+'\',\''+r.code+'\')">Dołącz do lobby</button><button class="lgbtn srv-secondary" onclick="serversWatch(\''+r.root+'\',\''+r.code+'\')">Podgląd</button>')+'</div></article>';
+    return '<article class="srv-card"><div class="srv-cardtop"><span class="srv-game">'+serverEsc(r.game)+'</span><span class="srv-status '+(r.started?'playing':'lobby')+'">'+(r.started?'W TRAKCIE':'LOBBY')+'</span></div><div class="srv-code">#'+serverEsc(r.code)+'</div><div class="srv-players">'+r.players.length+' graczy</div><div class="srv-names">'+names+'</div><div class="srv-actions">'+(r.started?'<button class="lgbtn" onclick="serversWatch(\''+r.root+'\',\''+r.code+'\')">Obserwuj</button>':'<button class="lgbtn" onclick="serversJoinLobby(\''+r.root+'\',\''+r.code+'\')">Dołącz do lobby</button><button class="lgbtn srv-secondary" onclick="serversWatch(\''+r.root+'\',\''+r.code+'\')">Podgląd</button>')+'</div></article>';
   }).join('')+'</div>';
 }
 async function serversJoinLobby(root,code){
@@ -1388,7 +1633,7 @@ function hubSubSpacer(sec,ss){
   if(!ss)return;
   let sp=document.getElementById('hubsubx');
   if(!sp){sp=document.createElement('div');sp.id='hubsubx';sp.setAttribute('aria-hidden','true');sp.style.cssText='visibility:hidden;pointer-events:none;margin:0;padding:0;border:0;flex:none';ss.parentNode.insertBefore(sp,ss.nextSibling)}
-  const need=sec==='r'||sec==='f'||sec==='k';
+  const need=sec==='r'||sec==='f'||sec==='k'||sec==='a';
   if(!need){sp.style.display='none';return}
   const was=ss.hidden,vis=ss.style.visibility,pos=ss.style.position;
   if(was){ss.hidden=false;ss.style.visibility='hidden';ss.style.position='absolute'}
@@ -1396,8 +1641,9 @@ function hubSubSpacer(sec,ss){
   if(was){ss.hidden=true;ss.style.visibility=vis;ss.style.position=pos}
   sp.style.display='block';sp.style.height=h+'px';
 }
-window.addEventListener('resize',()=>{const a=document.querySelector('#hubsecr.on,#hubtab5.on,#hubtabk.on');if(a)hubSubSpacer('k',document.getElementById('hubsubs'))});
+window.addEventListener('resize',()=>{const a=document.querySelector('#hubsecr.on,#hubtab5.on,#hubtabk.on,#hubauthors.on');if(a)hubSubSpacer('k',document.getElementById('hubsubs'))});
 function hubSec(x){
+  if(x==='a')return hubTab(38);
   if(x==='k')return hubTab(37);
   if(x==='r')return hubTab(36);
   if(x==='g')return hubTab(HUBLAST.g||1);
@@ -1407,7 +1653,7 @@ function hubSec(x){
 }
 function hubTab(n){
   hubShopBtn();
-  const sec=n===37?'k':n===36?'r':(n<=8||n===12||n===13||n===14||n===15||n===16||n===17||n===18||n===19||n===20||n===21||n===22||n===23||n===24||n===25||n===26||n===27||n===28||n===29||n===30||n===32||n===33||n===34)?'g':n===9?'f':'s';
+  const sec=n===38?'a':n===37?'k':n===36?'r':(n<=8||n===12||n===13||n===14||n===15||n===16||n===17||n===18||n===19||n===20||n===21||n===22||n===23||n===24||n===25||n===26||n===27||n===28||n===29||n===30||n===32||n===33||n===34)?'g':n===9?'f':'s';
   if(sec==='g')HUBLAST.g=n;else if(sec==='s')HUBLAST.s=n;
   const setOn=(el,on)=>{if(!el)return;el.classList.toggle('on',on);el.setAttribute('aria-selected',on?'true':'false')};
   const sg=document.getElementById('hubsubg'),ss=document.getElementById('hubsubs');
@@ -1418,10 +1664,11 @@ function hubTab(n){
   setOn(document.getElementById('hubsecr'),sec==='r');
   setOn(document.getElementById('hubtab5'),sec==='f');
   setOn(document.getElementById('hubtabk'),sec==='k');
-  document.querySelectorAll('#hubsubg button').forEach((b,i)=>setOn(b,n===12?i===8:n===13?i===9:n===14?i===10:n===15?i===11:n===16?i===12:n===17?i===13:n===18?i===14:n===19?i===15:n===20?i===16:n===21?i===17:n===22?i===18:n===23?i===19:n===24?i===20:n===25?i===21:n===26?i===22:n===27?i===23:n===28?i===24:n===29?i===25:n===30?i===26:n===32?i===27:n===33?i===28:n===34?i===29:i===n-1));
+  setOn(document.getElementById('hubauthors'),sec==='a');
+  document.querySelectorAll('#hubsubg button').forEach((b,i)=>setOn(b,b.dataset.n?+b.dataset.n===n:n===12?i===8:n===13?i===9:n===14?i===10:n===15?i===11:n===16?i===12:n===17?i===13:n===18?i===14:n===19?i===15:n===20?i===16:n===21?i===17:n===22?i===18:n===23?i===19:n===24?i===20:n===25?i===21:n===26?i===22:n===27?i===23:n===28?i===24:n===29?i===25:n===30?i===26:n===32?i===27:n===33?i===28:n===34?i===29:i===n-1));
   setOn(document.getElementById('hubtab6'),n===10);
   setOn(document.getElementById('hubtab7'),n===11);setOn(document.getElementById('hubtab8'),n===31);
-  document.getElementById('hubp').innerHTML=n===37?'<h2>Sklep</h2><p>Wkrótce.</p>':n===36?serversRender():n===34?'<img class="hub-art" src="assets/tabu-card.webp" alt="Grafika gry Tabu" loading="lazy"><h2>Tabu</h2><p>Opisuj hasło tak, by drużyna je odgadła, ale bez 6 zakazanych słów. Drużyna przeciwna pilnuje i naciska TABU, gdy powiesz zakazane słowo (−1 punkt). Każdy gra na swoim telefonie w pokoju z kodem (nick i kolor z Twojego konta) albo w trybie lokalnym na jednym telefonie. Wyniki z pokoi (min. 2 graczy w zespołach) zapisują się w statystykach: wygrywa zespół z większą liczbą punktów.</p><button class="hubgo" onclick="tabuOpen()">Graj</button>':n===33?'<img class="hub-art" src="assets/krzyzowka-card.webp" alt="Grafika gry Krzyżówka" loading="lazy"><h2>Krzyżówka</h2><p>Klasyczna krzyżówka dla wielu graczy: wspólna plansza, każdy wpisuje hasła i zdobywa punkty za długość odgadniętych słów, a rozwiązane pola barwią się na kolor gracza. Graj solo albo w pokoju z kodem (nick i kolor z Twojego konta). Wyniki z pokoi (min. 2 graczy) zapisują się w statystykach: wygrywa osoba z największą liczbą punktów.</p><button class="hubgo" onclick="krzyzowkaOpen()">Graj</button>':n===32?'<h2>Dark Sweep</h2><p>Taktyczna strzelanka 2D z góry, w ciemności. Wszyscy gracze (do 8 osób) tworzą zieloną drużynę przeciwko czerwonym botom, a widzisz tylko to, co oświetla latarka drużyny. Stań przy ścianie i przytrzymaj Shift / C (na telefonie przycisk UKRYJ), aby wtopić się w ścianę – strzał lub trafienie cię ujawnia. Wygrywa drużyna, która pierwsza zdobędzie 25 zabójstw. Graj z botami offline albo w pokoju online z kodem (nick i kolor postaci z Twojego konta). Wyniki meczów w pokojach (min. 2 graczy) zapisują się w statystykach.</p><button class="hubgo" onclick="darksweepOpen()">Graj</button>':n===30?'<img class="hub-art" src="assets/guessr-card.webp" alt="Grafika gry GuessR" loading="lazy"><h2>GuessR</h2><p>Zgadnij, co to jest: wpisuj nazwy, a kolory podpowiedzą, jak blisko jesteś (zielony – trafione, żółty – blisko, czerwony – pudło). Motywy: dinozaury, piłkarze, zwierzęta albo własna baza. Graj solo albo w pokoju z kodem (nick i kolor z Twojego konta). Wyniki z pokoi (min. 2 graczy) zapisują się w statystykach: kto pierwszy trafi, wygrywa rundę.</p><button class="hubgo" onclick="guessrOpen()">Graj</button>':n===1?'<h2>Monopoly</h2><p>Zwykłe Monopoly z miastami Polski albo wersja piłkarska: kupuj kluby, zbieraj piłkarzy z paczek i układaj z nich składy. Utwórz pokój, dołącz do znajomego albo zagraj lokalnie na jednym urządzeniu.</p><button class="hubgo" onclick="hubPlay()">Graj</button>':n===2?'<h2>Zgadywanie literek</h2><p>Każdy wpisuje tajne hasło, a potem zgadujecie po kolei hasła sąsiadów, dostając wskazówki: czy litera jest przed, czy po w polskim alfabecie. Zagraj lokalnie albo online.</p><button class="hubgo" onclick="lgOpen()">Graj</button>':n===3?'<h2>Tukan</h2><p>Plansza z losowo przemieszanymi polami, symbolami i literami wysp, karty tras oraz panel punktacji. Zagraj solo albo w pokoju online ze znajomymi: wszyscy w pokoju dostają tę samą planszę i karty, a wyniki widać na żywo.</p><button class="hubgo" onclick="islaOpen()">Graj</button>':n===4?'<h2>Czółko</h2><p>Każdy wpisuje hasło dla następnej osoby. Widzisz hasła wszystkich oprócz własnego i zadajesz pytania, na które odpowiada się tylko „tak” albo „nie”. Gra online w pokojach.</p><button class="hubgo" onclick="czOpen()">Graj</button>':n===5?'<h2>Państwa Miasta</h2><p>Losujemy literę i wpisujecie słowa w wybranych kategoriach: państwa, miasta, imiona, zwierzęta i wiele innych. Na każdą kategorię przypada 30 sekund. Unikalne słowo daje 10 punktów, powtórzone po 5. Gra online w pokojach.</p><button class="hubgo" onclick="pmOpen()">Graj</button>':n===6?'<h2>Podbój</h2><p>Strategiczna gra o przejmowaniu terytoriów. Rzucaj kostką, rozszerzaj swoje państwo, zbieraj monety i buduj działa, generatory oraz katapulty. Kolor planszy każdego gracza jest zgodny z kolorem jego konta. Gra online dla 2–4 osób.</p><button class="hubgo" onclick="podOpen()">Graj</button>':n===7?'<h2>Statki</h2><p>Klasyczna bitwa morska dla dwóch graczy. Ustaw flotę na planszy 10×10, a następnie na zmianę ostrzeliwuj pola przeciwnika. Wygrywa osoba, która zatopi wszystkie statki rywala.</p><button class="hubgo" onclick="stkOpen()">Graj</button>':n===8?'<h2>Łamanie kodu</h2><p>Każdy ustawia tajny 4-cyfrowy kod, a potem zgadujecie po kolei kody sąsiadów, pole po polu. Po każdej próbie widzisz, które cyfry są dobre, a które złe, a błędne cyfry odpadają z puli w danym polu. Kto pierwszy złamie kod, wygrywa. Zagraj lokalnie albo online.</p><button class="hubgo" onclick="kodOpen()">Graj</button>':n===12?'<h2>Imperia</h2><p>Turowa strategia na mapie heksagonalnej: wybierz jedną z sześciu cywilizacji, zakładaj miasta, werbuj armie i rozstrzygaj bitwy taktyczne. Nick i kolor pobierane są z Twojego konta. Gra online dla 2–6 osób w pokojach (kod), z opcją dodania AI, albo lokalnie.</p><button class="hubgo" onclick="impOpen()">Graj</button>':n===13?'<h2>Kim jestem?</h2><p>Gra dla dwóch osób w pokoju online. Na planszy 6×4 jest 24 postaci: każdy w tajemnicy wybiera jedną, a potem na zmianę zadajecie pytania tak/nie i zakrywacie ikony, które nie pasują. Kto pierwszy zgadnie postać przeciwnika, wygrywa. Motywy plansz dodaje administrator.</p><button class="hubgo" onclick="kjOpen()">Graj</button>':n===14?'<h2>Prawdziwe życie</h2><p>Trójwymiarowa gra solo o codziennym życiu: chodź po mieście, zbieraj przedmioty, korzystaj ze sklepu, restauracji i pracy oraz zarządzaj ekwipunkiem. Sterowanie: WASD / strzałki – ruch, Shift – bieg, spacja – skok, Q/E – obrót kamery, I – ekwipunek, F – interakcja, P – telefon; na telefonie joystick ekranowy.</p><button class="hubgo" onclick="rlOpen()">Graj</button>':n===15?'<h2>Kółko i krzyżyk</h2><p>Trzy w rzędzie na planszy 3×3, 8×8 lub 12×12. Zagraj z komputerem albo lokalnie z drugą osobą na jednym urządzeniu.</p><button class="hubgo" onclick="tttOpen()">Graj</button>':n===16?'<h2>Kulki</h2><p>Pojedynek jak z Squid Game: ukrywasz w dłoni kulki, a przeciwnik zgaduje, czy ich liczba jest parzysta. Trafi – zabiera Ci tyle kulek, ile miałeś w dłoni, pudło – ty zabierasz jemu. Zagraj z botem albo online w pokoju ze znajomym. Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="kulkiOpen()">Graj</button>':n===17?'<h2>Węże i drabiny</h2><p>Klasyczny wyścig do setki: rzucaj kostką, wspinaj się po drabinach i uważaj na węże. Szóstka daje dodatkowy rzut. Zagraj online w pokoju z kodem (do 4 osób, z Twoim nickiem i kolorem pionka) albo lokalnie na jednym urządzeniu. Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="snlOpen()">Graj</button>':n===18?'<h2>Prawda czy Wyzwanie</h2><p>Imprezowa gra 18+ na jednym urządzeniu, bez pokoi i bez internetu. Dodaj graczy, wybierz poziom pikantności, a potem losuj prawdę lub wyzwanie. Gra działa wyłącznie offline.</p><button class="hubgo" onclick="pcwOpen()">Graj</button>':n===19?'<h2>Dobble</h2><p>Szybka gra refleksu: na karcie środkowej i na Twojej karcie jest dokładnie jeden wspólny symbol. Kto kliknie go pierwszy, zabiera kartę i dostaje punkt. Pudło blokuje Cię na 1,5 s. Gra online w pokoju z kodem (2–5 osób, z nickiem z Twojego konta). Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="dblOpen()">Graj</button>':n===20?'<h2>Grzybobranie</h2><p>Wyścig przez las: rzucaj kostką, wybieraj ścieżkę do mety, zbieraj borowiki (+1) i omijaj muchomory (−1). Szóstka daje dodatkowy rzut, a dotarcie do mety to +3 punkty. Gra online w pokoju z kodem (do 4 osób, z nickiem i kolorem pionka z Twojego konta) albo solo na próbę. Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="grzOpen()">Graj</button>':n===21?'<h2>Wisielec</h2><p>Zgadujcie hasło litera po litera, zanim szubienica będzie gotowa (10 błędów). Gra kooperacyjna: wszyscy w pokoju grają razem i wygrywają albo przegrywają razem. Gospodarz losuje hasło z kategorii albo wpisuje własne dla znajomych. Pokój z kodem online (nick i kolor z Twojego konta) albo solo na próbę. Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="wisOpen()">Graj</button>':n===22?'<h2>Go Fish</h2><p>Podwodne łowienie kart: w swojej turze dotknij karty (pytasz o jej figurę), a potem gracza, od którego chcesz wszystkie takie karty. Jak ma – dostajesz je i pytasz dalej. Jak nie – „Go Fish!” i dobierasz z talii. Cztery karty tej samej figury to komplet, wygrywa najwięcej kompletów. Gra online w pokoju z kodem (2–4 osoby, z nickiem i kolorem z Twojego konta). Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="gofOpen()">Graj</button>':n===29?'<h2>Szept</h2><p>Kooperacyjny horror 3D dla 1–4 graczy: zbierz 5 kluczy, otwórz bramę i uciekaj przed duchem i zombie. Potwory słyszą bieg i widzą światło latarki – gaś ją i kucaj przy ścianie, żeby się ukryć, ale pilnuj baterii, zdrowia i stresu. Gra wymaga klawiatury i myszy. Graj solo albo w pokoju online z kodem (nick i kolor gracza z Twojego konta). Wyniki z pokoi (min. 2 graczy) zapisują się w statystykach: ucieczka to wygrana.</p><button class="hubgo" onclick="szeptOpen()">Graj</button>':n===28?'<h2>Postaw na milion</h2><p>Teleturniej dla 2–3 graczy: każdy zaczyna z milionem złotych i przed każdym pytaniem głosujecie na kategorię. Kasę rozdzielasz między cztery odpowiedzi – pieniądze postawione na złe znikają, a przechodzi tylko to, co leży na dobrej. Po 10 pytaniach wygrywa najbogatszy. Graj online w pokoju z kodem (nick i kolor z Twojego konta) albo offline na jednym urządzeniu. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="pnmOpen()">Graj</button>':n===27?'<h2>Hole Arena</h2><p>Steruj czarną dziurą i pochłaniaj obiekty mniejsze od siebie – większe dziury zjadają mniejsze! Rundy trwają 3 minuty, wygrywa najwyższy wynik. Graj solo z botami albo w pokoju online z kodem (nick i kolor dziury z Twojego konta, boty do uzupełnienia areny). Wyniki rund w pokojach (min. 2 graczy) zapisują się w statystykach.</p><button class="hubgo" onclick="holeOpen()">Graj</button>':n===26?'<h2>Chińczyk</h2><p>Klasyczna gra planszowa dla 2–4 osób: wyprowadzaj pionki szóstką, zbijaj rywali i jako pierwszy wprowadź wszystkie cztery do domu. Dwa tryby (klasyczny oraz z dodatkami ✨ – teleporty i bezpieczne pola startowe), gra online w pokoju z kodem (z nickiem i kolorem z Twojego konta, boty do uzupełnienia stołu) albo solo z botami. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="chinOpen()">Graj</button>':n===25?'<h2>6 bierze!</h2><p>Klasyczna gra karciana Wolfganga Kramera dla 2–10 osób. Wszyscy naraz wybierają kartę i odkrywają ją po kolei od najniższej – karta trafia do rzędu na stole, a kto położy 6. kartę w rzędzie, zabiera całą piątkę i dostaje ●. Wygrywa ten, kto zbierze ich najmniej. Gra online w pokoju z kodem (z nickiem i kolorem z Twojego konta, boty do uzupełnienia stołu) albo solo z botami. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="bierzeOpen()">Graj</button>':n===24?'<h2>UNO</h2><p>Klasyczna gra karciana dla 2–6 osób w pokoju online (z kodem, nickiem i kolorem z Twojego konta) albo solo z botami. Dobieraj, zagrywaj karty w kolorze lub z symbolem ze stosu i pozbądź się wszystkich kart jako pierwszy. Rewers kart każdego gracza ma jego kolor. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="unoOpen()">Graj</button>':n===23?'<h2>Kropki i Kwadraty</h2><p>Klasyk na kartce: w swojej turze łączysz dwie sąsiednie kropki linią. Kto zamknie kwadrat, zdobywa punkt i ma dodatkowy ruch. Wygrywa ten, kto zamknie najwięcej kwadratów. Osiem plansz (od mini po diament i pierścień), gra online w pokoju z kodem (2–6 osób, z nickiem i kolorem z Twojego konta) albo lokalnie na jednym ekranie. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="kroOpen()">Graj</button>':n===9?'<h2>Znajomi</h2><div id="frbox"></div>':n===31?'<h2>Passa</h2><div id="psbox"></div>':n===11?'<h2>Najlepsze wyniki</h2><div id="lbbox"></div>':'<h2>Statystyki</h2><div id="stbox"></div>';
+  document.getElementById('hubp').innerHTML=n===38?(typeof authorsRender==='function'?authorsRender():''):n===37?'<h2>Sklep</h2><p>Wkrótce.</p>':n===36?serversRender():n===34?'<img class="hub-art" src="assets/tabu-card.webp" alt="Grafika gry Tabu" loading="lazy"><h2>Tabu</h2><p>Opisuj hasło tak, by drużyna je odgadła, ale bez 6 zakazanych słów. Drużyna przeciwna pilnuje i naciska TABU, gdy powiesz zakazane słowo (−1 punkt). Każdy gra na swoim telefonie w pokoju z kodem (nick i kolor z Twojego konta) albo w trybie lokalnym na jednym telefonie. Wyniki z pokoi (min. 2 graczy w zespołach) zapisują się w statystykach: wygrywa zespół z większą liczbą punktów.</p><button class="hubgo" onclick="tabuOpen()">Graj</button>':n===33?'<img class="hub-art" src="assets/krzyzowka-card.webp" alt="Grafika gry Krzyżówka" loading="lazy"><h2>Krzyżówka</h2><p>Klasyczna krzyżówka dla wielu graczy: wspólna plansza, każdy wpisuje hasła i zdobywa punkty za długość odgadniętych słów, a rozwiązane pola barwią się na kolor gracza. Graj solo albo w pokoju z kodem (nick i kolor z Twojego konta). Wyniki z pokoi (min. 2 graczy) zapisują się w statystykach: wygrywa osoba z największą liczbą punktów.</p><button class="hubgo" onclick="krzyzowkaOpen()">Graj</button>':n===32?'<h2>Dark Sweep</h2><p>Taktyczna strzelanka 2D z góry, w ciemności. Wszyscy gracze (do 8 osób) tworzą zieloną drużynę przeciwko czerwonym botom, a widzisz tylko to, co oświetla latarka drużyny. Stań przy ścianie i przytrzymaj Shift / C (na telefonie przycisk UKRYJ), aby wtopić się w ścianę – strzał lub trafienie cię ujawnia. Wygrywa drużyna, która pierwsza zdobędzie 25 zabójstw. Graj z botami offline albo w pokoju online z kodem (nick i kolor postaci z Twojego konta). Wyniki meczów w pokojach (min. 2 graczy) zapisują się w statystykach.</p><button class="hubgo" onclick="darksweepOpen()">Graj</button>':n===30?'<img class="hub-art" src="assets/guessr-card.webp" alt="Grafika gry GuessR" loading="lazy"><h2>GuessR</h2><p>Zgadnij, co to jest: wpisuj nazwy, a kolory podpowiedzą, jak blisko jesteś (zielony – trafione, żółty – blisko, czerwony – pudło). Motywy: dinozaury, piłkarze, zwierzęta albo własna baza. Graj solo albo w pokoju z kodem (nick i kolor z Twojego konta). Wyniki z pokoi (min. 2 graczy) zapisują się w statystykach: kto pierwszy trafi, wygrywa rundę.</p><button class="hubgo" onclick="guessrOpen()">Graj</button>':n===1?'<h2>Monopoly</h2><p>Zwykłe Monopoly z miastami Polski albo wersja piłkarska: kupuj kluby, zbieraj piłkarzy z paczek i układaj z nich składy. Utwórz pokój, dołącz do znajomego albo zagraj lokalnie na jednym urządzeniu.</p><button class="hubgo" onclick="hubPlay()">Graj</button>':n===2?'<h2>Zgadywanie literek</h2><p>Każdy wpisuje tajne hasło, a potem zgadujecie po kolei hasła sąsiadów, dostając wskazówki: czy litera jest przed, czy po w polskim alfabecie. Zagraj lokalnie albo online.</p><button class="hubgo" onclick="lgOpen()">Graj</button>':n===3?'<h2>Tukan</h2><p>Plansza z losowo przemieszanymi polami, symbolami i literami wysp, karty tras oraz panel punktacji. Zagraj solo albo w pokoju online ze znajomymi: wszyscy w pokoju dostają tę samą planszę i karty, a wyniki widać na żywo.</p><button class="hubgo" onclick="islaOpen()">Graj</button>':n===4?'<h2>Czółko</h2><p>Każdy wpisuje hasło dla następnej osoby. Widzisz hasła wszystkich oprócz własnego i zadajesz pytania, na które odpowiada się tylko „tak” albo „nie”. Gra online w pokojach.</p><button class="hubgo" onclick="czOpen()">Graj</button>':n===5?'<h2>Państwa Miasta</h2><p>Losujemy literę i wpisujecie słowa w wybranych kategoriach: państwa, miasta, imiona, zwierzęta i wiele innych. Na każdą kategorię przypada 30 sekund. Unikalne słowo daje 10 punktów, powtórzone po 5. Gra online w pokojach.</p><button class="hubgo" onclick="pmOpen()">Graj</button>':n===6?'<h2>Podbój</h2><p>Strategiczna gra o przejmowaniu terytoriów. Rzucaj kostką, rozszerzaj swoje państwo, zbieraj monety i buduj działa, generatory oraz katapulty. Kolor planszy każdego gracza jest zgodny z kolorem jego konta. Gra online dla 2–4 osób.</p><button class="hubgo" onclick="podOpen()">Graj</button>':n===7?'<h2>Statki</h2><p>Klasyczna bitwa morska dla dwóch graczy. Ustaw flotę na planszy 10×10, a następnie na zmianę ostrzeliwuj pola przeciwnika. Wygrywa osoba, która zatopi wszystkie statki rywala.</p><button class="hubgo" onclick="stkOpen()">Graj</button>':n===8?'<h2>Łamanie kodu</h2><p>Każdy ustawia tajny 4-cyfrowy kod, a potem zgadujecie po kolei kody sąsiadów, pole po polu. Po każdej próbie widzisz, które cyfry są dobre, a które złe, a błędne cyfry odpadają z puli w danym polu. Kto pierwszy złamie kod, wygrywa. Zagraj lokalnie albo online.</p><button class="hubgo" onclick="kodOpen()">Graj</button>':n===12?'<h2>Imperia</h2><p>Turowa strategia na mapie heksagonalnej: wybierz jedną z sześciu cywilizacji, zakładaj miasta, werbuj armie i rozstrzygaj bitwy taktyczne. Nick i kolor pobierane są z Twojego konta. Gra online dla 2–6 osób w pokojach (kod), z opcją dodania AI, albo lokalnie.</p><button class="hubgo" onclick="impOpen()">Graj</button>':n===13?'<h2>Kim jestem?</h2><p>Gra dla dwóch osób w pokoju online. Na planszy 6×4 jest 24 postaci: każdy w tajemnicy wybiera jedną, a potem na zmianę zadajecie pytania tak/nie i zakrywacie ikony, które nie pasują. Kto pierwszy zgadnie postać przeciwnika, wygrywa. Motywy plansz dodaje administrator.</p><button class="hubgo" onclick="kjOpen()">Graj</button>':n===14?'<h2>Prawdziwe życie</h2><p>Trójwymiarowa gra solo o codziennym życiu: chodź po mieście, zbieraj przedmioty, korzystaj ze sklepu, restauracji i pracy oraz zarządzaj ekwipunkiem. Sterowanie: WASD / strzałki – ruch, Shift – bieg, spacja – skok, Q/E – obrót kamery, I – ekwipunek, F – interakcja, P – telefon; na telefonie joystick ekranowy.</p><button class="hubgo" onclick="rlOpen()">Graj</button>':n===15?'<h2>Kółko i krzyżyk</h2><p>Trzy w rzędzie na planszy 3×3, 8×8 lub 12×12. Zagraj z komputerem albo lokalnie z drugą osobą na jednym urządzeniu.</p><button class="hubgo" onclick="tttOpen()">Graj</button>':n===16?'<h2>Kulki</h2><p>Pojedynek jak z Squid Game: ukrywasz w dłoni kulki, a przeciwnik zgaduje, czy ich liczba jest parzysta. Trafi – zabiera Ci tyle kulek, ile miałeś w dłoni, pudło – ty zabierasz jemu. Zagraj z botem albo online w pokoju ze znajomym. Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="kulkiOpen()">Graj</button>':n===17?'<h2>Węże i drabiny</h2><p>Klasyczny wyścig do setki: rzucaj kostką, wspinaj się po drabinach i uważaj na węże. Szóstka daje dodatkowy rzut. Zagraj online w pokoju z kodem (do 4 osób, z Twoim nickiem i kolorem pionka) albo lokalnie na jednym urządzeniu. Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="snlOpen()">Graj</button>':n===18?'<h2>Prawda czy Wyzwanie</h2><p>Imprezowa gra 18+ na jednym urządzeniu, bez pokoi i bez internetu. Dodaj graczy, wybierz poziom pikantności, a potem losuj prawdę lub wyzwanie. Gra działa wyłącznie offline.</p><button class="hubgo" onclick="pcwOpen()">Graj</button>':n===19?'<h2>Dobble</h2><p>Szybka gra refleksu: na karcie środkowej i na Twojej karcie jest dokładnie jeden wspólny symbol. Kto kliknie go pierwszy, zabiera kartę i dostaje punkt. Pudło blokuje Cię na 1,5 s. Gra online w pokoju z kodem (2–5 osób, z nickiem z Twojego konta). Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="dblOpen()">Graj</button>':n===20?'<h2>Grzybobranie</h2><p>Wyścig przez las: rzucaj kostką, wybieraj ścieżkę do mety, zbieraj borowiki (+1) i omijaj muchomory (−1). Szóstka daje dodatkowy rzut, a dotarcie do mety to +3 punkty. Gra online w pokoju z kodem (do 4 osób, z nickiem i kolorem pionka z Twojego konta) albo solo na próbę. Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="grzOpen()">Graj</button>':n===21?'<h2>Wisielec</h2><p>Zgadujcie hasło litera po litera, zanim szubienica będzie gotowa (10 błędów). Gra kooperacyjna: wszyscy w pokoju grają razem i wygrywają albo przegrywają razem. Gospodarz losuje hasło z kategorii albo wpisuje własne dla znajomych. Pokój z kodem online (nick i kolor z Twojego konta) albo solo na próbę. Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="wisOpen()">Graj</button>':n===22?'<h2>Go Fish</h2><p>Podwodne łowienie kart: w swojej turze dotknij karty (pytasz o jej figurę), a potem gracza, od którego chcesz wszystkie takie karty. Jak ma – dostajesz je i pytasz dalej. Jak nie – „Go Fish!” i dobierasz z talii. Cztery karty tej samej figury to komplet, wygrywa najwięcej kompletów. Gra online w pokoju z kodem (2–4 osoby, z nickiem i kolorem z Twojego konta). Wyniki zapisują się w statystykach.</p><button class="hubgo" onclick="gofOpen()">Graj</button>':n===29?'<h2>Szept</h2><p>Kooperacyjny horror 3D dla 1–4 graczy: zbierz 5 kluczy, otwórz bramę i uciekaj przed duchem i zombie. Potwory słyszą bieg i widzą światło latarki – gaś ją i kucaj przy ścianie, żeby się ukryć, ale pilnuj baterii, zdrowia i stresu. Gra wymaga klawiatury i myszy. Graj solo albo w pokoju online z kodem (nick i kolor gracza z Twojego konta). Wyniki z pokoi (min. 2 graczy) zapisują się w statystykach: ucieczka to wygrana.</p><button class="hubgo" onclick="szeptOpen()">Graj</button>':n===28?'<h2>Postaw na milion</h2><p>Teleturniej dla 2–3 graczy: każdy zaczyna z milionem złotych i przed każdym pytaniem głosujecie na kategorię. Kasę rozdzielasz między cztery odpowiedzi – pieniądze postawione na złe znikają, a przechodzi tylko to, co leży na dobrej. Po 10 pytaniach wygrywa najbogatszy. Graj online w pokoju z kodem (nick i kolor z Twojego konta) albo offline na jednym urządzeniu. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="pnmOpen()">Graj</button>':n===27?'<h2>Hole Arena</h2><p>Steruj czarną dziurą i pochłaniaj obiekty mniejsze od siebie – większe dziury zjadają mniejsze! Rundy trwają 3 minuty, wygrywa najwyższy wynik. Graj solo z botami albo w pokoju online z kodem (nick i kolor dziury z Twojego konta, boty do uzupełnienia areny). Wyniki rund w pokojach (min. 2 graczy) zapisują się w statystykach.</p><button class="hubgo" onclick="holeOpen()">Graj</button>':n===26?'<h2>Chińczyk</h2><p>Klasyczna gra planszowa dla 2–4 osób: wyprowadzaj pionki szóstką, zbijaj rywali i jako pierwszy wprowadź wszystkie cztery do domu. Dwa tryby (klasyczny oraz z dodatkami ✨ – teleporty i bezpieczne pola startowe), gra online w pokoju z kodem (z nickiem i kolorem z Twojego konta, boty do uzupełnienia stołu) albo solo z botami. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="chinOpen()">Graj</button>':n===25?'<h2>6 bierze!</h2><p>Klasyczna gra karciana Wolfganga Kramera dla 2–10 osób. Wszyscy naraz wybierają kartę i odkrywają ją po kolei od najniższej – karta trafia do rzędu na stole, a kto położy 6. kartę w rzędzie, zabiera całą piątkę i dostaje ●. Wygrywa ten, kto zbierze ich najmniej. Gra online w pokoju z kodem (z nickiem i kolorem z Twojego konta, boty do uzupełnienia stołu) albo solo z botami. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="bierzeOpen()">Graj</button>':n===24?'<h2>UNO</h2><p>Klasyczna gra karciana dla 2–6 osób w pokoju online (z kodem, nickiem i kolorem z Twojego konta) albo solo z botami. Dobieraj, zagrywaj karty w kolorze lub z symbolem ze stosu i pozbądź się wszystkich kart jako pierwszy. Rewers kart każdego gracza ma jego kolor. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="unoOpen()">Graj</button>':n===23?'<h2>Kropki i Kwadraty</h2><p>Klasyk na kartce: w swojej turze łączysz dwie sąsiednie kropki linią. Kto zamknie kwadrat, zdobywa punkt i ma dodatkowy ruch. Wygrywa ten, kto zamknie najwięcej kwadratów. Osiem plansz (od mini po diament i pierścień), gra online w pokoju z kodem (2–6 osób, z nickiem i kolorem z Twojego konta) albo lokalnie na jednym ekranie. Wyniki gier online zapisują się w statystykach.</p><button class="hubgo" onclick="kroOpen()">Graj</button>':n===9?'<h2>Znajomi</h2><div id="frbox"></div>':n===31?'<h2>Passa</h2><div id="psbox"></div>':n===11?'<h2>Najlepsze wyniki</h2><div id="lbbox"></div>':'<h2>Statystyki</h2><div id="stbox"></div>';
   if(n===9)frRender();if(n===10)stRender();if(n===11)lbOpen();if(n===31)psOpen();if(n===36)serversStart();
   ideaCur(sec==='g'?n:0);
 }

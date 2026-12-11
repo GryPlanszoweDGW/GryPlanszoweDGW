@@ -124,7 +124,7 @@ window.hubTab=function(n){
   if(!open){hp.classList.add('gm-off');return}
   const body=document.createElement('div');body.className='hpb';while(hp.firstChild)body.appendChild(hp.firstChild);
   body.querySelectorAll('.hub-art').forEach(e=>e.remove());
-  const v=document.createElement('div');v.className='hpv';v.innerHTML=`<div class="hpbar"><i></i><i></i><i></i><span>podgląd: ${NAMES[n]||''}</span></div><div class="hpsc">${svg(n)}</div>`;
+  const v=document.createElement('div');v.className='hpv';v.innerHTML=`<div class="hpsc">${svg(n)}</div>`;
   hp.appendChild(v);hp.appendChild(body);
   const x=document.createElement('button');x.className='hpx';x.type='button';x.setAttribute('aria-label','Zamknij');x.textContent='✕';x.onclick=closePop;hp.appendChild(x);
   const a=document.createElement('button');a.className='hpnav pv';a.type='button';a.setAttribute('aria-label','Poprzednia gra');a.textContent='◀';a.onclick=()=>nav(-1);

@@ -53,12 +53,13 @@
     const uid=uidNow();
     active={uid,game,last:Date.now(),paused:false};
     dbAdd(uid,game,0,true);
+    try{document.dispatchEvent(new Event('playtime-update'))}catch(e){}
     try{sessionStorage.setItem('fm_active_playtime',JSON.stringify({uid,game}))}catch(e){}
   }
   function flush(){
     if(!active||active.paused)return;
     const now=Date.now(),seconds=Math.floor((now-active.last)/1000);
-    if(seconds>0){dbAdd(active.uid,active.game,seconds,false);active.last+=seconds*1000}
+    if(seconds>0){dbAdd(active.uid,active.game,seconds,false);active.last+=seconds*1000;try{document.dispatchEvent(new Event('playtime-update'))}catch(e){}}
   }
   function stop(){
     if(!active)return;
@@ -96,6 +97,16 @@
   window.addEventListener('beforeunload',flush);
   setInterval(flush,15000);
 
+  /* API dla huba („Ostatnio grane”): łączny czas w grze o numerze zakładki */
+  window.PLAYTIME={
+    fmt,
+    seconds(tab){
+      const g=TAB_GAME[tab];if(!g)return 0;
+      const uid=uidNow(),loc=Number(localRead(uid)[g]&&localRead(uid)[g].seconds)||0;
+      const rem=(shownUid===uid)?(Number(currentData[g]&&currentData[g].seconds)||0):0;
+      return Math.max(loc,rem);
+    }
+  };
   function totalSeconds(data){
     return Object.values(data||{}).reduce((sum,x)=>sum+(Number(x&&x.seconds)||0),0);
   }
@@ -112,9 +123,9 @@
         <div><b>${sessions}</b><span>sesje gier</span></div>
         <div><b>${rows.length}</b><span>różne gry</span></div>
       </div>
-      <h3>Czas w poszczególnych grach</h3>
-      ${rows.length?`<div class="stt">${rows.map(x=>`<div class="strow"><b>${x.label}</b><span>${fmt(x.seconds)} · ${x.sessions} ${x.sessions===1?'sesja':'sesji'}</span></div>`).join('')}</div>`:'<p class="lgnote">Nie ma jeszcze zarejestrowanego czasu gry. Wejdź do dowolnej gry przez przycisk „Graj”, a czas zacznie być liczony automatycznie.</p>'}
-      <p class="lgnote">Czas zapisuje się na Twoim koncie. Pomiar zatrzymuje się po wyjściu z gry lub ukryciu karty przeglądarki.</p>`;
+      <section class="ptcard"><h3>Czas w poszczególnych grach</h3>
+      ${rows.length?`<div class="stt">${rows.map(x=>`<div class="strow pt-row"><b>${x.label}</b><i class="pt-bar"><u style="width:${Math.max(2,Math.round(100*x.seconds/(rows[0].seconds||1)))}%"></u></i><span>${fmt(x.seconds)} <small>· ${x.sessions} ${x.sessions===1?'sesja':'sesji'}</small></span></div>`).join('')}</div>`:'<p class="lgnote">Nie ma jeszcze zarejestrowanego czasu gry. Wejdź do dowolnej gry przez przycisk „Graj”, a czas zacznie być liczony automatycznie.</p>'}
+      </section><p class="lgnote">Czas zapisuje się na Twoim koncie. Pomiar zatrzymuje się po wyjściu z gry lub ukryciu karty przeglądarki.</p>`;
   }
   async function showFriends(){
     const box=document.getElementById('ptbox');if(!box)return;
@@ -135,11 +146,12 @@
       }));
       if(token!==friendLoadToken||shownUid!==uidNow())return;
       results.sort((a,b)=>b.seconds-a.seconds||String(a.nick).localeCompare(String(b.nick),'pl'));
-      box.innerHTML=results.length?`<div class="stt pt-ranking">${results.map((r,i)=>`
-        <div class="strow pt-rankrow">
+      box.innerHTML=results.length?`<section class="ptcard"><h3>Ranking znajomych</h3><div class="stt pt-ranking">${results.map((r,i)=>`
+        <div class="strow pt-row pt-rankrow${r.mine?' mine':''}">
           <b><span class="pt-rank">${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.'}</span>${safeName(r.nick)}${r.mine?' <small>(Ty)</small>':''}</b>
+          <i class="pt-bar"><u style="width:${Math.max(2,Math.round(100*r.seconds/(results[0].seconds||1)))}%"></u></i>
           <span>${fmt(r.seconds)}</span>
-        </div>`).join('')}</div><p class="lgnote">Ranking obejmuje Ciebie i osoby z zaakceptowanymi zaproszeniami do znajomych.</p>`:'<p class="lgnote">Nie znaleziono znajomych.</p>';
+        </div>`).join('')}</div></section><p class="lgnote">Ranking obejmuje Ciebie i osoby z zaakceptowanymi zaproszeniami do znajomych.</p>`:'<p class="lgnote">Nie znaleziono znajomych.</p>';
     }catch(e){
       if(token!==friendLoadToken)return;
       box.innerHTML='<p class="lgnote">Nie udało się wczytać rankingu. Sprawdź połączenie i uprawnienia bazy danych.</p>';
@@ -149,15 +161,14 @@
     ptView=view==='friends'?'friends':'mine';
     document.querySelectorAll('[data-pt-view]').forEach(b=>{
       const on=b.getAttribute('data-pt-view')===ptView;
-      b.style.background=on?'linear-gradient(135deg,#176b45,#23965f)':'#202a3b';
-      b.style.borderColor=on?'#37bd7b':'#3a4961';
+      b.classList.toggle('on',on);
       b.setAttribute('aria-pressed',on?'true':'false');
     });
     if(ptView==='friends')showFriends();else render();
   };
   function open(){
     const box=document.getElementById('hubp');if(!box)return;
-    box.innerHTML=`<h2>Czas gry</h2><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px"><button data-pt-view="mine" aria-pressed="true" onclick="ptShow('mine')" style="border:1px solid #37bd7b;border-radius:12px;padding:10px 20px;background:linear-gradient(135deg,#176b45,#23965f);color:white;font-weight:700;cursor:pointer">Moje</button><button data-pt-view="friends" aria-pressed="false" onclick="ptShow('friends')" style="border:1px solid #3a4961;border-radius:12px;padding:10px 20px;background:#202a3b;color:white;font-weight:700;cursor:pointer">Znajomi</button></div><div id="ptbox"><p class="lgnote">Wczytywanie czasu gry…</p></div>`;
+    box.innerHTML=`<h2>Czas gry</h2><div class="pt-tabs"><button type="button" class="pt-tab on" data-pt-view="mine" aria-pressed="true" onclick="ptShow('mine')">Moje</button><button type="button" class="pt-tab" data-pt-view="friends" aria-pressed="false" onclick="ptShow('friends')">Znajomi</button></div><div id="ptbox"><p class="lgnote">Wczytywanie czasu gry…</p></div>`;
     const uid=uidNow();shownUid=uid;ptView='mine';currentData=localRead(uid);render();
     if(listener&&typeof fbDB!=='undefined'){try{listener.ref.off('value',listener.fn)}catch(e){}listener=null}
     if(uid!=='guest'){

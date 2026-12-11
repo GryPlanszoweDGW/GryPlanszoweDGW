@@ -50,3 +50,18 @@ Jak te gry łączą się z platformą:
 - Gry udostępniają platformie funkcje: __show, __leave, __joinFromHub(kod), __setNick, __setCol, __inRoom.
 - Gry otwiera się tylko przez index.html (samodzielnie, bez platformy, działają tryby lokalne;
   tryby online wymagają Firebase z index.html).
+
+
+NOWOCZESNY HUB (css/modern-hub.css + js/modern-hub.js):
+- Boczne menu (Gry, Rankingi, Serwery, Znajomi, Sklep), blok „Gra dnia”, losowanie, wyszukiwarka, „Ostatnio grane”, gry w rzędach kategorii.
+- 4 motywy (Baśniowa noc, Leśna polana, Złoty zmierzch, Zimowa Baśń) – wybór zapisuje się w przeglądarce.
+- To nakładka: logika gier, konta i Firebase bez zmian. Wszystkie id (#hub, #hubsubg, #hubp...) zostały.
+- Jedyna zmiana w starym kodzie: js/core-platform.js, hubTab() – podświetlanie kafelka po data-n zamiast po kolejności.
+- Kategorie gier zmienisz w tablicy CATS na górze js/modern-hub.js (numery jak w hubTab).
+- Aby wrócić do starego wyglądu: usuń z index.html linię css/modern-hub.css i skrypt js/modern-hub.js.
+- Menu „Konto” (prawy górny róg): avatar, portfel, osiągnięcia i „Ustawienia konta” w jednym rozwijanym panelu. Zmiany w starym kodzie: js/economy.js (bar) i js/core-platform.js (accAchPlace) – portfel i przycisk osiągnięć zawsze w pasku konta.
+- Okna (komunikaty, Konto, Panel admina i jego podstrony, Osiągnięcia, Logi zmian, Kalendarz adwentowy) korzystają z tych samych zmiennych motywu (--mh-*, ustawiane na <html> i #hub), więc zmieniają się razem z wybranym motywem. Style okien: koniec css/modern-hub.css.
+- Panel admina jest teraz w menu „Konto” (widoczny tylko dla administratora): js/core-platform.js, accBar(). Stary przycisk #msgAdminBtn w menu bocznym został usunięty.
+- Rzędy gier mają strzałki ‹ › na krawędziach (tylko na komputerze, pojawiają się gdy jest co przewijać); na telefonie przewija się palcem. Kod: addCat() w js/modern-hub.js, style na końcu css/modern-hub.css.
+- Statystyki (Rankingi → Statystyki): układ kart (filtry, podsumowanie z pierścieniem, siatka „Podział na gry / Z kim grasz / Ostatnie gry”). Znaczniki w stRender() (js/core-platform.js), style w ostatniej sekcji css/modern-hub.css.
+- Czas gry (Rankingi → Czas gry): karty z paskami czasu i zakładki Moje/Znajomi w motywie (js/playtime.js + sekcja CZAS GRY w css/modern-hub.css).

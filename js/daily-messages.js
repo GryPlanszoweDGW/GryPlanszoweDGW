@@ -101,7 +101,8 @@ function presenceStart(uid){
   PRES.connectedRef=fbDB.ref('.info/connected');
   PRES.connectedListener=PRES.connectedRef.on('value',snap=>{
     if(snap.val()!==true)return;
-    statusRef.onDisconnect().set({state:'offline',last_changed:firebase.database.ServerValue.TIMESTAMP}).then(()=>statusRef.set({state:'online',last_changed:firebase.database.ServerValue.TIMESTAMP})).catch(e=>console.warn('Presence:',e));
+    const hide=(typeof accPrefs==='function'&&accPrefs(uid).hideOnline);
+    statusRef.onDisconnect().set({state:'offline',last_changed:firebase.database.ServerValue.TIMESTAMP}).then(()=>statusRef.set({state:hide?'offline':'online',last_changed:firebase.database.ServerValue.TIMESTAMP})).catch(e=>console.warn('Presence:',e));
   });
   PRES.ref=fbDB.ref('presence');
   PRES.listener=PRES.ref.on('value',snap=>{PRES.map=snap.val()||{};frRender();if(ACC.admin&&document.getElementById('msgpop')&&document.getElementById('adminUsersList'))adminUsersRender()});
@@ -169,7 +170,7 @@ var SLOG={edit:null,raw:'',game:'',items:null,ref:null,busy:false,msg:'',draft:'
 const slogClean=t=>String(t==null?'':t).replace(/\s+/g,' ').trim().slice(0,100);
 function slogListLoad(key){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a.map(slogClean).filter(Boolean):[]}catch(e){return[]}}
 function slogHasFb(){try{return !!fbDB&&typeof onlineEnsureAuth==='function'}catch(e){return false}}
-function slogApply(t){const h=document.querySelector('#hub>h1');if(!h)return;h.style.setProperty('--slogan','"'+String(t).replace(/[\r\n]/g,' ').replace(/[\\"]/g,'\\$&')+'"')}
+function slogApply(t){const sl=document.getElementById('hubslogan');if(sl)sl.textContent=String(t).replace(/<[^>]*>/g,'').replace(/^(\S+) /,'$1\u00A0').replace(/ (\S+)$/,'\u00A0$1');const h=document.querySelector('#hub>h1');if(!h)return;h.style.setProperty('--slogan','"'+String(t).replace(/[\r\n]/g,' ').replace(/[\\"]/g,'\\$&')+'"')}
 function slogFill(t){
   if(!SLOG.game)SLOG.game=MSG_GAMES[Math.floor(Math.random()*MSG_GAMES.length)];
   if(/\{najmniej\}/i.test(t)&&!LEAST.pick&&typeof ACC!=='undefined'&&ACC.user&&LEAST.asked!==ACC.user.uid){LEAST.asked=ACC.user.uid;leastLoad().then(()=>slogRefresh())}
