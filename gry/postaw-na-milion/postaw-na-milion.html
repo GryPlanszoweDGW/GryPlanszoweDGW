@@ -419,6 +419,130 @@ const categoryFor = q => {
 const Q = RAW.split("\n").map((l,i)=>{const p=l.split("|");const o=p.slice(1,5),c=+p[5],k=(i*3+1)%4;const r=o.map((_,j)=>o[(j+4-k)%4]);return{q:p[0],a:r,c:(c+k)%4,category:categoryFor(p[0])}});
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 for(const[category,txt]of Object.entries(EXTRA))txt.trim().split("\n").forEach(l=>{const p=l.split("|"),r=rng(Q.length*7919+13),o=p.slice(1,5);for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}Q.push({q:p[0],a:o,c:o.indexOf(p[1]),category})});
+const HARD={
+"Geografia":`Stolica Australii to Canberra, a Nowej Zelandii?|Wellington|Auckland|Christchurch|Hamilton
+Stolica Mongolii?|Ułan Bator|Astana|Biszkek|Taszkent
+Stolica Peru?|Lima|Cusco|Quito|La Paz
+Stolica Kazachstanu?|Astana|Ałmaty|Taszkent|Duszanbe
+Który kraj ma najwięcej stref czasowych (z terytoriami zamorskimi)?|Francja|Rosja|USA|Wielka Brytania
+Która cieśnina oddziela Europę od Afryki?|Gibraltarska|Bosfor|Ormuz|Malakka
+Największa wyspa świata?|Grenlandia|Nowa Gwinea|Borneo|Madagaskar
+Które państwo jest całkowicie otoczone przez RPA?|Lesotho|Eswatini|Botswana|Namibia
+Przez ile stolic przepływa Dunaj?|4|2|3|5
+Stolica Islandii?|Reykjavík|Akureyri|Nuuk|Tórshavn`,
+"Historia":`W którym roku upadło Cesarstwo Zachodniorzymskie?|476|410|395|527
+W którym roku podpisano unię lubelską?|1569|1385|1505|1596
+Kiedy Turcy zdobyli Konstantynopol?|1453|1492|1389|1517
+W którym roku uchwalono Konstytucję 3 Maja?|1791|1772|1793|1795
+Kto dowodził husarią pod Kircholmem?|Jan Karol Chodkiewicz|Stefan Czarniecki|Stanisław Żółkiewski|Jan Zamoyski
+W którym roku wybuchła rewolucja francuska?|1789|1776|1799|1815
+Który król Polski zginął pod Warną?|Władysław III|Kazimierz IV|Jan Olbracht|Władysław Jagiełło
+W którym roku upadł mur berliński?|1989|1987|1990|1991
+Jak nazywał się pierwszy cesarz Rzymu?|Oktawian August|Juliusz Cezar|Tyberiusz|Neron
+Który pokój zakończył wojnę trzydziestoletnią?|Westfalski|Augsburski|Utrechcki|Tylżycki`,
+"Nauka i przyroda":`Jaka jest liczba atomowa węgla?|6|8|12|4
+Która cząstka ma ładunek ujemny?|Elektron|Proton|Neutron|Foton
+Jaki symbol chemiczny ma potas?|K|P|Po|Pt
+W jakiej jednostce mierzy się opór elektryczny?|Om|Wolt|Amper|Wat
+Która organella wytwarza większość ATP?|Mitochondrium|Rybosom|Lizosom|Jądro
+Która planeta obraca się w kierunku przeciwnym niż większość?|Wenus|Mars|Jowisz|Neptun
+Ile par chromosomów ma typowa komórka ciała człowieka?|23|22|24|46
+Ile to zero absolutne w stopniach Celsjusza?|−273,15|−100|−373,15|−459,67
+Który pierwiastek jest najlżejszy?|Wodór|Hel|Lit|Tlen
+Który gruczoł produkuje insulinę?|Trzustka|Tarczyca|Wątroba|Przysadka`,
+"Sport":`W którym roku odbyły się pierwsze nowożytne igrzyska?|1896|1900|1888|1924
+Gdzie odbył się pierwszy mundial w piłce nożnej?|W Urugwaju|W Brazylii|We Włoszech|We Francji
+Ile wynosi dystans maratonu?|42,195 km|40 km|41,5 km|43,2 km
+Ile punktów daje najdalsza strefa rzutu w koszykówce?|3|2|4|5
+Na jakiej wysokości wisi obręcz kosza?|3,05 m|2,90 m|3,20 m|2,75 m
+Która polska młociarka zdobyła trzy złota olimpijskie?|Anita Włodarczyk|Kamila Skolimowska|Malwina Kopron|Joanna Fiodorow
+Ile zawodników jednej drużyny gra na boisku w siatkówce?|6|5|7|8
+W którym sporcie używa się florety?|Szermierka|Łucznictwo|Golf|Polo
+Który turniej tenisowy gra się na mączce?|Roland Garros|Wimbledon|US Open|Australian Open
+Ile bramek to hat-trick?|3|2|4|5`,
+"Kultura i sztuka":`Kto namalował „Gwiaździstą noc”?|Vincent van Gogh|Claude Monet|Paul Gauguin|Edvard Munch
+Kto namalował „Guernicę”?|Pablo Picasso|Salvador Dalí|Joan Miró|Francisco Goya
+Kto napisał „Ferdydurke”?|Witold Gombrowicz|Witkacy|Bruno Schulz|Tadeusz Borowski
+Kto napisał „Rok 1984”?|George Orwell|Aldous Huxley|Ray Bradbury|Franz Kafka
+Kto napisał „Sto lat samotności”?|Gabriel García Márquez|Mario Vargas Llosa|Julio Cortázar|Jorge Luis Borges
+Kto namalował „Krzyk”?|Edvard Munch|Gustav Klimt|Egon Schiele|Paul Klee
+Kto zaprojektował Sagradę Famílię w jej słynnym kształcie?|Antoni Gaudí|Le Corbusier|Gustave Eiffel|Oscar Niemeyer
+Kto napisał „Lalkę”?|Bolesław Prus|Eliza Orzeszkowa|Stefan Żeromski|Henryk Sienkiewicz
+Kto napisał „Proces”?|Franz Kafka|Thomas Mann|Albert Camus|Hermann Hesse
+W którym muzeum wisi „Mona Lisa”?|W Luwrze|W Prado|W Uffizi|W Ermitażu`,
+"Matematyka":`Ile wynosi 17 razy 23?|391|381|401|371
+Ile wynosi 2 do potęgi 10?|1024|1000|512|2048
+Która liczba jest pierwsza?|97|91|87|93
+Ile przekątnych ma sześciokąt?|9|6|12|8
+Ile wynosi 15% z 240?|36|32|38|24
+Suma kątów w pięciokącie to…|540°|360°|720°|450°
+Ile wynosi silnia z 5?|120|60|24|720
+Ile wynosi 13 do kwadratu?|169|156|196|163
+Jaka jest następna liczba: 1, 1, 2, 3, 5, 8…?|13|11|12|15
+Rozwiązanie równania 3x + 7 = 31 to…|8|7|9|12`,
+"Film i TV":`Który polski film dostał Oscara w 2015 roku?|Ida|Zimna wojna|Katyń|Boże Ciało
+Kto wyreżyserował „Pianistę”?|Roman Polański|Andrzej Wajda|Agnieszka Holland|Krzysztof Kieślowski
+Kto wyreżyserował „Titanica”?|James Cameron|Steven Spielberg|Ridley Scott|Peter Jackson
+Kto wyreżyserował trylogię „Trzy kolory”?|Krzysztof Kieślowski|Krzysztof Zanussi|Andrzej Żuławski|Roman Polański
+Jak nazywa się chemik z serialu „Breaking Bad”?|Walter White|Jesse Pinkman|Saul Goodman|Hank Schrader
+Kto wyreżyserował „Szczęki”?|Steven Spielberg|George Lucas|John Carpenter|Brian De Palma
+Kto zagrał główną rolę w „Forreście Gumpie”?|Tom Hanks|Tom Cruise|Kevin Costner|Robin Williams
+Kto wyreżyserował „Psychozę”?|Alfred Hitchcock|Orson Welles|Billy Wilder|Stanley Kubrick
+Kto wyreżyserował „Rejs”?|Marek Piwowski|Stanisław Bareja|Juliusz Machulski|Sylwester Chęciński
+Kto wyreżyserował „Seksmisję”?|Juliusz Machulski|Stanisław Bareja|Marek Koterski|Andrzej Kondratiuk`,
+"Muzyka":`Ile symfonii ukończył Beethoven?|9|7|5|10
+Kto skomponował „Cztery pory roku”?|Vivaldi|Bach|Händel|Mozart
+Kto był wokalistą zespołu Queen?|Freddie Mercury|Brian May|David Bowie|Roger Daltrey
+W którym mieście zmarł Fryderyk Chopin?|W Paryżu|W Warszawie|W Wiedniu|W Londynie
+Kto skomponował „Jezioro łabędzie”?|Czajkowski|Strawiński|Prokofiew|Rachmaninow
+Kto był wokalistą Nirvany?|Kurt Cobain|Dave Grohl|Eddie Vedder|Chris Cornell
+Ile linii ma pięciolinia?|5|4|6|7
+Który polski wokalista śpiewał „Dziwny jest ten świat”?|Czesław Niemen|Marek Grechuta|Krzysztof Krawczyk|Ryszard Riedel`,
+"Jedzenie i napoje":`Z jakiego ryżu robi się klasyczne risotto?|Arborio|Basmati|Jaśminowego|Dzikiego
+Z mleka jakiego zwierzęcia robi się prawdziwe pecorino?|Owcy|Kozy|Krowy|Bawolicy
+Z czego robi się tradycyjny miód pitny?|Z miodu i wody|Z winogron|Z żyta|Z jabłek
+Która witamina jest znana jako kwas askorbinowy?|C|A|D|B12
+Z jakiego kraju pochodzi kimchi?|Z Korei|Z Japonii|Z Chin|Z Wietnamu
+Co jest głównym składnikiem pesto alla genovese?|Bazylia|Pietruszka|Szpinak|Rukola
+Z czego otrzymuje się marcepan?|Z migdałów|Z orzechów laskowych|Z kokosa|Z pistacji
+Który alkohol jest podstawą mojito?|Rum|Wódka|Gin|Tequila`,
+"Technologia":`Kto uchodzi za twórcę WWW?|Tim Berners-Lee|Vint Cerf|Alan Turing|Steve Wozniak
+Jaki jest domyślny port HTTPS?|443|80|21|25
+Ile bajtów ma 1 KiB?|1024|1000|512|2048
+Jak zapisać dziesiętne 10 w systemie dwójkowym?|1010|1001|1100|0110
+Kto stworzył język Python?|Guido van Rossum|James Gosling|Bjarne Stroustrup|Dennis Ritchie
+Co tłumaczy nazwy domen na adresy IP?|DNS|DHCP|FTP|SMTP
+W którym roku pokazano pierwszego iPhone’a?|2007|2005|2008|2010
+Kto zaproponował test, czy maszyna udaje człowieka?|Alan Turing|John von Neumann|Claude Shannon|Ada Lovelace`,
+"Zwierzęta":`Jakie jest największe zwierzę na Ziemi?|Płetwal błękitny|Słoń afrykański|Kaszalot|Rekin wielorybi
+Który ssak potrafi aktywnie latać?|Nietoperz|Lotokot|Polatucha|Lotopałanka
+Jaka jest największa żyjąca ryba?|Rekin wielorybi|Żarłacz biały|Manta|Samogłów
+Który ptak potrafi latać do tyłu?|Koliber|Jaskółka|Jerzyk|Zimorodek
+Ile komór ma żołądek krowy (tradycyjnie)?|4|2|3|5
+U którego zwierzęcia samiec nosi ikrę i rodzi młode?|Konik morski|Rozgwiazda|Meduza|Ośmiornica
+Jak nazywa się młode żaby?|Kijanka|Larwa|Poczwarka|Narybek
+Jakiego koloru jest skóra niedźwiedzia polarnego?|Czarnego|Białego|Różowego|Szarego`,
+"Polska":`W którym roku stolicę zaczęto przenosić z Krakowa do Warszawy?|1596|1505|1655|1791
+Która rzeka w całości płynąca w Polsce jest najdłuższa?|Wisła|Warta|Pilica|Narew
+Które województwo jest największe powierzchniowo?|Mazowieckie|Wielkopolskie|Lubelskie|Warmińsko-mazurskie
+Które województwo jest najmniejsze powierzchniowo?|Opolskie|Śląskie|Świętokrzyskie|Lubuskie
+W którym roku odbyła się bitwa pod Wiedniem?|1683|1673|1621|1699
+Kto był pierwszym koronowanym królem Polski?|Bolesław Chrobry|Mieszko I|Mieszko II|Kazimierz Wielki
+Najwyższy szczyt Bieszczadów po polskiej stronie?|Tarnica|Halicz|Połonina Wetlińska|Smerek
+Kto z Polaków dostał literackiego Nobla w 1905 roku?|Henryk Sienkiewicz|Władysław Reymont|Bolesław Prus|Stefan Żeromski`,
+"Wiedza ogólna":`Ile to jeden tuzin tuzinów?|144|120|24|1000
+Jak nazywa się lęk przed zamkniętymi przestrzeniami?|Klaustrofobia|Agorafobia|Akrofobia|Ksenofobia
+Ile pól ma szachownica?|64|81|100|72
+Ile kart ma talia bez jokerów?|52|54|48|36
+Która siedziba ONZ jest główna?|Nowy Jork|Genewa|Wiedeń|Haga
+Co oznacza rzymska liczba L?|50|100|500|5
+Ile lat to milenium?|1000|100|10|10000
+Który kolor oznacza wolną drogę na sygnalizatorze?|Zielony|Żółty|Czerwony|Niebieski`
+};
+for(const[category,txt]of Object.entries(HARD))txt.trim().split("\n").forEach(l=>{const p=l.split("|"),r=rng(Q.length*7919+13),o=p.slice(1,5);for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}Q.push({q:p[0],a:o,c:o.indexOf(p[1]),category,h:1})});
+const DIFFS={easy:"Łatwe",hard:"Trudne",mix:"Mieszane"};
+const okDiff=(q,d)=>d==="hard"?!!q.h:d==="easy"?!q.h:true;
+const diffRow=cur=>`<p class="lbl" style="margin-top:14px">Poziom pytań</p><div class="row" style="justify-content:center">${Object.entries(DIFFS).map(([k,v])=>`<button type="button" data-df="${k}" style="${k===cur?"outline:3px solid var(--gold)":""}">${v}</button>`).join("")}</div>`;
 const QUESTION_COUNT = Q.length;
 let TIME=45000;const ROUNDS=10,START=1000000,COL=["var(--a)","var(--b)","var(--c)","var(--d)"],PC=["#ffc83d","#4dd8ff","#ff6fd8"];
 const $=s=>document.querySelector(s),app=$("#app");
@@ -441,7 +565,7 @@ const idx=id=>sorted().findIndex(p=>p.id===id);
 const isHost=()=>S.local||(S.game&&S.game.host===ME);
 const pcol=p=>HEX.test(p.color||"")?p.color:(PC[idx(p.id)]||"#ccc");
 const av=p=>{const c=pcol(p);return `<div class="av" style="background:${c};color:${ink(c)}">${esc((p.name||"?")[0].toUpperCase())}</div>`};
-const logo=`<h1 class="logo">Postaw na milion</h1><div class="sub">teleturniej na żywo · 2–3 graczy</div>`;
+const logo=`<h1 class="logo">Postaw na milion</h1><div class="sub">teleturniej na żywo · od 2 graczy</div>`;
 
 function render(){
  if(S.view==="local")return localSetup();
@@ -498,7 +622,6 @@ async function netOpen(code){
    if(o.k==="del")return;
    const g=store.st[rp];
    if(!g||g.phase!=="lobby")return send("deny","Gra już trwa.",peer);
-   if(pids().length>=3)return send("deny","Pokój pełny (max 3).",peer);
    o.d.color=pickCol(o.d.color,pids().map(k=>store.st[k].color));
   }else if(o.k!=="del"&&"color" in o.d)delete o.d.color;
   apply(o.k,o.p,o.d);
@@ -545,7 +668,7 @@ function home(){
  <div hidden><input id="nm" value="${esc(nick)}" ${an?"readonly":""}></div>
  <div class="ph-wrap">
  <div class="ph-logo" role="img" aria-label="Postaw na milion"><div class="ph-row">${L("POSTAW",0)}</div><div class="ph-na">na</div><div class="ph-row">${L("MILION",6)}</div></div>
- <p class="ph-sub">Teleturniej na żywo · 2–3 graczy</p>
+ <p class="ph-sub">Teleturniej na żywo · od 2 graczy</p>
  <div class="ph-main">
   <button class="ph-btn ph-gold" id="mkT" type="button" ${NET?"":"disabled"}><span class="ph-ic">🏠</span><span>Utwórz pokój</span></button>
   <button class="ph-btn ph-white" id="jnT" type="button" ${NET?"":"disabled"}><span class="ph-ic">🚪</span><span>Dołącz do znajomego</span></button>
@@ -591,8 +714,7 @@ async function enter(create){
    net=await netOpen(code);
    if(net.others()===0||!(await net.sync(4500))||!net.st["rooms/"+code]){await net.leave();net=null;return er("Nie ma takiego pokoju.")}
    const pp0="rooms/"+code+"/players/";
-   const cnt=Object.keys(net.st).filter(k=>k.startsWith(pp0)).length;
-   if(!((pp0+ME) in net.st)&&(cnt>=3||net.st["rooms/"+code].phase!=="lobby")){const m=cnt>=3?"Pokój pełny (max 3).":"Gra już trwa.";await net.leave();net=null;return er(m)}
+   if(!((pp0+ME) in net.st)&&net.st["rooms/"+code].phase!=="lobby"){await net.leave();net=null;return er("Gra już trwa.")}
   }
   NETC=net;db=net.db;S.code=code;
   net.onDeny=m=>toHome(m);
@@ -623,10 +745,12 @@ function rejoinCheck(){
 function localSetup(){
  app.innerHTML=logo+`<div class="home"><div class="card"><p class="lbl">Gra offline · imiona graczy (2–3)</p>
  ${["Gracz 1","Gracz 2","Gracz 3 (opcjonalnie)"].map((p,i)=>`<input class="ln" maxlength="14" placeholder="${p}" style="margin-bottom:10px" value="${esc((S.ln||[])[i]||(i===0?accNick():""))}">`).join("")}
+ ${diffRow(S.diff||"mix")}
  <button class="go" id="sl" style="width:100%;margin-top:6px">Start gry</button><button id="bk" style="width:100%;margin-top:10px">← Wróć</button>
  <p class="note">Gracze zakładają się po kolei na jednym urządzeniu – przed każdą turą pojawi się ekran „podaj telefon”, żeby nikt nie podglądał zakładów.</p><div class="err" id="er"></div></div></div>`;
  $("#bk").onclick=()=>{S.view="home";render()};
  $("#sl").onclick=startLocal;
+ document.querySelectorAll("[data-df]").forEach(x=>x.onclick=()=>{S.diff=x.dataset.df;render()});
  document.querySelectorAll(".ln").forEach((x,i)=>x.oninput=()=>{S.ln=S.ln||[];S.ln[i]=x.value});
 }
 async function startLocal(){
@@ -634,7 +758,7 @@ async function startLocal(){
  if(names.length<2)return $("#er").textContent="Wpisz co najmniej 2 imiona.";
  db=localDb();S.local=true;TIME=1e9;S.code="LOKAL";
  const o=Q.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,ROUNDS);
- await db.doc("rooms/LOKAL").set({phase:"vote",host:"local",q:0,used:[],seed:Math.random()*1e9|0,deadline:0,chosenCategory:null});
+ await db.doc("rooms/LOKAL").set({phase:"vote",host:"local",diff:S.diff||"mix",q:0,used:[],seed:Math.random()*1e9|0,deadline:0,chosenCategory:null});
  for(let i=0;i<names.length;i++)await db.doc("rooms/LOKAL/players/p"+i).set({name:names[i],money:START,bets:[0,0,0,0],lastBets:[0,0,0,0],locked:false,categoryVote:null,joined:i+1,color:PC[i]});
  S.view="room";sub("LOKAL");
 }
@@ -643,8 +767,10 @@ function lobby(){
  app.innerHTML=logo+`<div class="card center"><p class="lbl">Kod pokoju – podaj go znajomym</p><div class="code">${S.code}</div>
  ${ps.map(p=>`<div class="pl">${av(p)}<b style="font-size:20px">${esc(p.name)}</b>${p.id===S.game.host?'<span style="margin-left:auto;color:var(--gold)">★ prowadzący</span>':""}</div>`).join("")}
  <p class="note">Każdy zaczyna z ${fm(START)}. Rozdziel kasę na odpowiedzi – pieniądze na złych znikają!</p>
+ ${isHost()?diffRow(S.game.diff||"mix"):`<p class="note">Poziom pytań: ${DIFFS[S.game.diff||"mix"]}</p>`}
  ${isHost()?`<button class="go" id="st" style="margin-top:14px" ${ps.length<2?"disabled":""}>${ps.length<2?"Czekam na graczy…":"Start gry"}</button>`:`<p class="note">Czekamy aż prowadzący wystartuje…</p>`}
  <div class="row" style="justify-content:center;margin-top:12px"><button id="cc">📋 Kopiuj kod</button><button id="lv">← Wyjdź z pokoju</button></div></div>`;
+ document.querySelectorAll("[data-df]").forEach(x=>x.onclick=()=>db.doc("rooms/"+S.code).update({diff:x.dataset.df}));
  const b=$("#st");if(b)b.onclick=async()=>{
   const o=Q.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,ROUNDS);
   await db.doc("rooms/"+S.code).update({phase:"vote",q:0,used:[],seed:Math.random()*1e9|0,deadline:0,chosenCategory:null,gid:Date.now().toString(36)});
@@ -673,7 +799,7 @@ function voteScreen(){
  if(votes.length===ps.filter(p=>p.money>0).length){resolveVote();return}
  const me=myP();if(!me||me.money<=0)return;
  if(me.categoryVote){app.innerHTML=logo+board()+`<div class="card center"><p class="lbl">Głosowanie przed pytaniem ${g.q+1}</p><div class="win" style="font-size:32px">Twój głos: ${esc(me.categoryVote)}</div><p class="note">Głos oddany. Czekamy na pozostałych graczy…</p></div>`;return;}
- app.innerHTML=logo+board()+`<div class="card center"><p class="lbl">Głosowanie przed pytaniem ${g.q+1}</p><h2>Wybierz jedną z dwóch kategorii</h2><p class="note">Wylosowano dwie kategorie – zagłosuj na jedną z nich. Przy remisie decyduje los.</p><div class="ans" style="margin-top:16px">${roundCats().map((c,i)=>`<button class="an" data-cat="${esc(c)}" style="--col:${COL[i%4]};text-align:left"><h3><em>${i+1}</em>${esc(c)}</h3><small>${Q.filter(x=>x.category===c).length} pytań</small></button>`).join("")}</div></div>`;
+ app.innerHTML=logo+board()+`<div class="card center"><p class="lbl">Głosowanie przed pytaniem ${g.q+1}</p><h2>Wybierz jedną z dwóch kategorii</h2><p class="note">Wylosowano dwie kategorie – zagłosuj na jedną z nich. Przy remisie decyduje los.</p><div class="ans" style="margin-top:16px">${roundCats().map((c,i)=>`<button class="an" data-cat="${esc(c)}" style="--col:${COL[i%4]};text-align:left"><h3><em>${i+1}</em>${esc(c)}</h3><small>${Q.filter(x=>x.category===c&&okDiff(x,S.game.diff)).length} pytań</small></button>`).join("")}</div></div>`;
  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=async()=>{
   await db.doc("rooms/"+S.code+"/players/"+ME).update({categoryVote:b.dataset.cat});
   if(S.local)S.ready=null;
@@ -690,8 +816,8 @@ async function resolveVote(){
  const tied=Object.keys(counts).filter(k=>counts[k]===max);
  const chosen=tied[Math.floor(Math.random()*tied.length)];
  if(S.rv===S.code+g.q)return;S.rv=S.code+g.q;
- const used=g.used||[];let pool=Q.map((q,i)=>q.category===chosen&&!used.includes(i)?i:-1).filter(i=>i>=0);
- if(!pool.length)pool=Q.map((q,i)=>q.category===chosen?i:-1).filter(i=>i>=0);
+ const used=g.used||[];let pool=Q.map((q,i)=>q.category===chosen&&okDiff(q,g.diff)&&!used.includes(i)?i:-1).filter(i=>i>=0);
+ if(!pool.length)pool=Q.map((q,i)=>q.category===chosen&&okDiff(q,g.diff)?i:-1).filter(i=>i>=0);
  const qi=pool[Math.floor(Math.random()*pool.length)];
  await db.doc("rooms/"+S.code).update({phase:"question",chosenCategory:chosen,qi,used:[...used,qi],deadline:Date.now()+TIME});
 }
@@ -711,7 +837,7 @@ function play(){
  if(!me)return;
  const locked=me.locked||me.money<=0;
  const used=S.bets.reduce((a,b)=>a+b,0),left=me.money-used;
- let h=logo.replace(/<h1.*?<\/h1>/,"")+board()+`<div class="qn">Kategoria: ${esc(g.chosenCategory||q.category)} · pytanie ${g.q+1} z ${ROUNDS}</div>`;
+ let h=logo.replace(/<h1.*?<\/h1>/,"")+board()+`<div class="qn">Kategoria: ${esc(g.chosenCategory||q.category)} · pytanie ${g.q+1} z ${ROUNDS}${q.h?" · 🔥 trudne":""}</div>`;
  if(!rev&&!S.local)h+=`<div class="tm"><i id="tb"></i></div>`;
  h+=`<div class="q">${esc(q.q)}</div><div class="ans">`;
  q.a.forEach((t,i)=>{
@@ -768,7 +894,7 @@ async function reveal(){
 }
 function end(){
  const ps=[...S.players].sort((a,b)=>b.money-a.money),h=[150,110,80];
- const order=ps.length===3?[1,0,2]:[1,0];
+ const order=ps.length>=3?[1,0,2]:[1,0];
  const top=ps.filter(p=>p.money===ps[0].money);
  const title=top.length>1?`🤝 Remis: ${top.map(p=>esc(p.name)).join(", ")}`:`🏆 ${esc(ps[0].name)} wygrywa!`;
  app.innerHTML=logo+`<div class="card center"><div class="win">${title}</div>
