@@ -1,13 +1,13 @@
 /* ===== AUTORZY: zakładka w lewym menu, zwykła zakładka obok Gier, Statystyk, Serwerów i Znajomych =====
-   Edytuj AUTHORS_TEAM (twórcy), AUTHORS_NOTE (tekst od autorów) i COPYRIGHT_YEAR poniżej. */
+   Edytuj AUTHORS_TEAM (twórcy; tag = #XXXX gracza, z którego konta brany jest avatar; opcjonalnie uid = pełne ID konta, wtedy bez szukania po tagu), AUTHORS_NOTE (tekst od autorów) i COPYRIGHT_YEAR poniżej. */
 (function(){
   'use strict';
   const COPYRIGHT_YEAR=2026;
   const COPYRIGHT_OWNER='Gry planszowe DGW';
   const AUTHORS_TEAM=[
-    {name:'Wojtek Perłowski',role:'Autor strony'},
-    {name:'Gabriel Kłaczkiewicz',role:'Autor strony'},
-    {name:'Dawid Peruga',role:'Autor strony'}
+    {name:'Dawid Peruga',role:'Autor strony',tag:'#yE82'},
+    {name:'Gabriel Kłaczkiewicz',role:'Autor strony',tag:'#Mca2'},
+    {name:'Wojtek Perłowski',role:'Autor strony',tag:'#l533'}
   ];
   const AUTHORS_NOTE=[
     'Gry Planszowe DGW to projekt stworzony z pasji do wspólnej gry. Chcieliśmy, żeby zagrać z przyjaciółmi można było od razu: bez instalowania czegokolwiek, na komputerze i na telefonie.',
@@ -22,10 +22,41 @@
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const names=()=>AUTHORS_TEAM.map(a=>a.name);
   /* Zawartość zakładki „Autorzy” (renderowana w #hubp przez hubTab(38), tak jak Serwery czy Znajomi) */
+  /* Avatary autorów: konto znajdujemy po tagu (4 ostatnie znaki UID), UID zapamiętujemy w przeglądarce.
+     Gdy konto nie ma zdjęcia albo baza jest niedostępna, zostają inicjały. */
+  const UID_KEY='dgw-author-uids',PROFILES={};
+  const readUids=()=>{try{return JSON.parse(localStorage.getItem(UID_KEY)||'{}')||{}}catch(e){return{}}};
+  async function loadProfiles(){
+    if(typeof fbDB==='undefined'||!fbDB||typeof onlineEnsureAuth!=='function')return;
+    const todo=AUTHORS_TEAM.filter(a=>a.tag&&!PROFILES[a.tag]);if(!todo.length)return;
+    await onlineEnsureAuth();
+    const uids=readUids();
+    todo.forEach(a=>{if(a.uid)uids[a.tag]=a.uid});
+    const need=todo.filter(a=>!uids[a.tag]);
+    if(need.length){
+      const snap=await fbDB.ref('publicUsers').once('value');
+      snap.forEach(ch=>{const t='#'+String(ch.key).slice(-4);if(need.some(a=>a.tag===t)&&!uids[t]){uids[t]=ch.key;PROFILES[t]=ch.val()}});
+      try{localStorage.setItem(UID_KEY,JSON.stringify(uids))}catch(e){}
+    }
+    await Promise.all(todo.map(async a=>{
+      if(PROFILES[a.tag]||!uids[a.tag])return;
+      try{PROFILES[a.tag]=(await fbDB.ref('publicUsers/'+uids[a.tag]).once('value')).val()||null}catch(e){}
+    }));
+  }
+  function paintAvatars(){
+    document.querySelectorAll('#hubp .authav[data-tag]').forEach(el=>{
+      const v=PROFILES[el.dataset.tag];if(!v||typeof accAvatarOk!=='function'||!accAvatarOk(v.avatar))return;
+      const a=AUTHORS_TEAM.find(x=>x.tag===el.dataset.tag);
+      el.innerHTML=accAvatarHTML(v.avatar,v.color,60,(a&&a.name)||v.nick,typeof hatOk==='function'?hatOk(v.hat):'');
+      el.classList.add('has-av');
+    });
+  }
+  function hydrateAvatars(){paintAvatars();loadProfiles().then(paintAvatars).catch(e=>console.warn('Autorzy: avatary niedostępne',e))}
   window.authorsRender=function(){
+    setTimeout(hydrateAvatars,0);
     const team=AUTHORS_TEAM.map(a=>{
       const ini=String(a.name).split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();
-      return '<div class="authcard"><span class="authav" aria-hidden="true">'+esc(ini)+'</span><b>'+esc(a.name)+'</b><small>'+esc(a.role||'')+'</small></div>';
+      return '<div class="authcard"><span class="authav" data-tag="'+esc(a.tag||'')+'" aria-hidden="true">'+esc(ini)+'</span><b>'+esc(a.name)+'</b><small>'+esc(a.role||'')+'</small></div>';
     }).join('');
     return '<div class="authpage">'
       +'<h2>Autorzy</h2><p class="authlead">Stronę stworzyli:</p>'

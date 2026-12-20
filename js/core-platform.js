@@ -442,9 +442,22 @@ async function accAvatarRemove(){
   }catch(e){ACC.msg=accErr(e)}
   ACC.busy=false;accRefresh();
 }
+/* liczniki do trofeów w „Moim koncie”: rozegrane / wygrane gry i znajomi (te same dane co w oknie Osiągnięcia) */
+function accAchLoad(){
+  const u=ACC.user;if(!u||typeof fbDB==='undefined'||!fbDB)return;
+  Promise.all([fbDB.ref('stats/'+u.uid).once('value'),fbDB.ref('friends/'+u.uid).once('value').catch(()=>null)]).then(([snap,frSnap])=>{
+    if(!ACC.user||ACC.user.uid!==u.uid)return;
+    const games=Object.values(snap.val()||{}).filter(x=>x&&typeof x==='object'&&['w','l','d'].includes(x.r));
+    ACC.achN={total:games.length,wins:games.filter(x=>x.r==='w').length,friends:achCountFriends(frSnap?frSnap.val():(typeof FR!=='undefined'?FR.map:{}))};
+    accRefresh();
+  }).catch(()=>{});
+}
 function accAvatarBlock(){
   const nm=ACC.nick||(ACC.user&&(ACC.user.displayName||ACC.user.email))||'',col=/^#[0-9a-f]{6}$/i.test(ACC.col||'')?ACC.col:'#2a9df4';
-  return `<div class="frprofile-avatar" style="--player-color:${col}">${accAvatarHTML(ACC.avatar,col,90,nm,ACC.hat)}</div><div class="accavbtns"><input id="accavfile" type="file" accept="image/*" hidden onchange="accAvatarPick(this)"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="document.getElementById('accavfile').click()">${ACC.avatar?'Zmień zdjęcie':'Dodaj zdjęcie'}</button>${ACC.avatar?`<button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accAvatarRemove()">Usuń</button>`:''}</div>`;
+  const N=ACC.achN||{total:0,wins:0,friends:0};
+  const slot=(lv,n)=>{const e=lv.filter(x=>n>=x.n),b=e.length?e[e.length-1]:null;return '<div class="frhero-slot">'+(b?'<button type="button" class="frhero-troph" title="'+b.name+'" aria-label="'+b.name+' – pokaż swoje osiągnięcia" onclick="achOpen()">'+achStatueSVG(b,lv.indexOf(b))+'</button>':'')+'</div>'};
+  const row='<div class="frhero-row three"><div class="frhero-side l">'+slot(ACH_LEVELS,N.total)+slot(ACH_WINS,N.wins)+'</div><div class="frprofile-avatar" style="--player-color:'+col+'">'+accAvatarHTML(ACC.avatar,col,90,nm,ACC.hat)+'</div><div class="frhero-side r">'+slot(ACH_FRIENDS,N.friends)+'</div></div>';
+  return row+`<div class="accavbtns"><input id="accavfile" type="file" accept="image/*" hidden onchange="accAvatarPick(this)"><button class="lgbtn go" ${ACC.busy?'disabled':''} onclick="document.getElementById('accavfile').click()">${ACC.avatar?'Zmień zdjęcie':'Dodaj zdjęcie'}</button>${ACC.avatar?`<button class="lgbtn" ${ACC.busy?'disabled':''} onclick="accAvatarRemove()">Usuń</button>`:''}</div>`;
 }
 /* Telefon/tablet (<=1024px): przycisk osiągnięć stoi po prawej tuż pod głównym panelem zakładek (nad listą gier). */
 function accAchDockRemove(){const d=document.getElementById('achDock');if(d)d.remove()}
@@ -474,7 +487,7 @@ function accBar(){
   accAchDockRemove();
   el.classList.toggle('acc-in',!!ACC.user);
   el.innerHTML=ACC.user
-    ?`<div class="acc-top">${accAvatarHTML(ACC.avatar,ACC.col,24,ACC.nick||ACC.user.displayName||ACC.user.email,ACC.hat)}<span>Zalogowany: <b>${lgEsc(ACC.nick||ACC.user.displayName||ACC.user.email||'konto')}</b></span><button class="lgbtn" type="button" onclick="accOpen()">Konto</button></div><div class="acc-actions"><button class="ach-launch" id="achLaunch" type="button" aria-label="Osiągnięcia" title="Osiągnięcia"><img src="assets/achievements-icon.webp" alt="" aria-hidden="true" draggable="false"></button>${ACC.admin?'<button class="mh-adm" type="button" onclick="document.getElementById(\'accbar\').classList.remove(\'mh-open\');adminPanelOpen()">Panel admina</button>':''}</div>`
+    ?`<div class="acc-top">${accAvatarHTML(ACC.avatar,ACC.col,24,ACC.nick||ACC.user.displayName||ACC.user.email,ACC.hat)}<span>Zalogowany: <b>${lgEsc(ACC.nick||ACC.user.displayName||ACC.user.email||'konto')}</b></span><button class="lgbtn" type="button" onclick="accOpen()">Konto</button></div><div class="acc-actions">${ACC.admin?'<button class="mh-adm" type="button" onclick="document.getElementById(\'accbar\').classList.remove(\'mh-open\');adminPanelOpen()">Panel admina</button>':''}</div>`
     :`<span class="lgnote">Gość</span><button class="lgbtn go" onclick="accOpen('login')">Zaloguj się</button><button class="lgbtn" onclick="accOpen('register')">Utwórz konto</button>`;
   const achBtn=document.getElementById('achLaunch');if(achBtn)achBtn.addEventListener('click',achOpen);
   accAchPlace();
@@ -619,7 +632,7 @@ function accOpen(view){
   d.addEventListener('click',e=>{if(e.target===d&&d.classList.contains('frprofile-overlay'))accClose()});
   const onKey=e=>{if(!document.getElementById('acc')){document.removeEventListener('keydown',onKey);return}if(e.key==='Escape'&&document.getElementById('acc').classList.contains('frprofile-overlay')){accClose();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
-  accRefresh();
+  ACC.achN=null;accRefresh();accAchLoad();
 }
 function accClose(){const d=document.getElementById('acc');if(d)d.remove()}
 function accTab(v){ACC.view=v;ACC.msg='';ACC.ok='';accRefresh()}
@@ -924,7 +937,7 @@ setInterval(()=>{if(document.getElementById('frbox'))frRender()},60000);
 function frRow(id,nick,color,actions,seen,avatar){
   const online=!!(PRES.map[id]&&PRES.map[id].state==='online');
   const av=accAvatarHTML(avatar||(FR.names[id]||{}).avatar,color,48,nick,HAT_PUB[id]);
-  return `<div class="frrow frcard${online?' is-online':''}"><div class="frav">${av}<i class="fronline ${online?'on':''}" title="${online?'Online':'Offline'}"></i></div><div class="frinfo"><div class="frname"><span class="frprofilelink" role="button" tabindex="0" onclick="frProfile('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();frProfile('${id}')}" title="Zobacz profil gracza">${lgEsc(nick)}</span><small>${lgEsc(frTag(id))}</small></div>${seen?`<span class="frseen">${lgEsc(frSeen(id))}</span>`:''}</div><span class="frb">${actions}</span></div>`;
+  return `<div class="frrow frcard${online?' is-online':''}"><div class="frav"${/^#[0-9a-f]{6}$/i.test(color)?` style="--player-color:${color}"`:''}>${av}<i class="fronline ${online?'on':''}" title="${online?'Online':'Offline'}"></i></div><div class="frinfo"><div class="frname"><span class="frprofilelink" role="button" tabindex="0" onclick="frProfile('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();frProfile('${id}')}" title="Zobacz profil gracza">${lgEsc(nick)}</span><small>${lgEsc(frTag(id))}</small></div>${seen?`<span class="frseen">${lgEsc(frSeen(id))}</span>`:''}</div><span class="frb">${actions}</span></div>`;
 }
 function frTrophiesOpen(id,nick,total,wins,friends){
   wins=+wins||0;friends=(friends===null||friends===undefined)?null:(+friends||0);
@@ -963,10 +976,12 @@ async function frProfile(id){
   document.addEventListener('keydown',onKey);
   const content=d.querySelector('#frprofilecontent');
   try{
-    const [userSnap,statsSnap,frSnap]=await Promise.all([
+    const meUid=(typeof ACC!=='undefined'&&ACC.user)?ACC.user.uid:null;
+    const [userSnap,statsSnap,frSnap,mySnap]=await Promise.all([
       fbDB.ref('publicUsers/'+id).once('value'),
       fbDB.ref('stats/'+id).once('value').catch(()=>null),
-      fbDB.ref('friends/'+id).once('value').catch(()=>null)
+      fbDB.ref('friends/'+id).once('value').catch(()=>null),
+      meUid&&meUid!==id?fbDB.ref('stats/'+meUid).once('value').catch(()=>null):Promise.resolve(null)
     ]);
     if(!document.getElementById('frprofile'))return;
     const u=userSnap.val()||{},raw=statsSnap&&statsSnap.val()||{};
@@ -987,10 +1002,26 @@ async function frProfile(id){
         +(w?'<i class="win" style="width:'+(w/gameTotal*100)+'%"></i>':'')+(dr?'<i class="draw" style="width:'+(dr/gameTotal*100)+'%"></i>':'')+(l?'<i class="loss" style="width:'+(l/gameTotal*100)+'%"></i>':'')
         +'</div><div class="frprofile-legend frprofile-game-legend"><span><i class="win-dot"></i><b>'+w+'</b> wygrane</span><span><i class="draw-dot"></i><b>'+dr+'</b> remisy</span><span><i class="loss-dot"></i><b>'+l+'</b> przegrane</span></div></div>';
     }).join('');
+    /* bilans bezpośredni: mecze rozegrane razem (ten sam klucz meczu u obu graczy albo mój wpis, w którym był ten gracz) */
+    let h2hHtml='';
+    if(mySnap){
+      const mine=mySnap.val()||{};let hw=0,hl=0,hd=0;
+      Object.keys(mine).forEach(k=>{
+        const m=mine[k];if(!m||typeof m!=='object'||!['w','l','d'].includes(m.r))return;
+        const t=raw[k],together=(t&&typeof t==='object'&&['w','l','d'].includes(t.r))||(m.p&&m.p[id]);
+        if(!together)return;
+        const o=t&&t.r?t.r:(m.r==='w'?'l':m.r==='l'?'w':'d');
+        if(m.r==='w'&&o!=='w')hw++;else if(o==='w'&&m.r!=='w')hl++;else hd++;
+      });
+      const ht=hw+hl+hd;
+      h2hHtml='<div class="frprofile-breakdown frprofile-h2h" aria-label="Bilans między tobą a graczem"><div class="frprofile-breakdown-head"><b>Bilans między Tobą a '+nick+'</b><span>'+ht+' wspólnych meczów</span></div><div class="frprofile-bar" role="img" aria-label="Twoje wygrane '+hw+', remisy '+hd+', wygrane gracza '+hl+'">'
+        +(ht?((hw?'<i class="win" style="width:'+(hw/ht*100)+'%"></i>':'')+(hd?'<i class="draw" style="width:'+(hd/ht*100)+'%"></i>':'')+(hl?'<i class="loss" style="width:'+(hl/ht*100)+'%"></i>':'')):'<i class="empty"></i>')
+        +'</div><div class="frprofile-legend"><span><i class="win-dot"></i><b>'+hw+'</b> Twoje wygrane</span><span><i class="draw-dot"></i><b>'+hd+'</b> remisy / razem</span><span><i class="loss-dot"></i><b>'+hl+'</b> wygrane '+nick+'</span></div></div>';
+    }
     const friendsN=frSnap?achCountFriends(frSnap.val()):((typeof u.friendCount==='number'&&u.friendCount>=0)?Math.floor(u.friendCount):null);
     const heroBest=(lv,n)=>{const e=lv.filter(x=>n>=x.n);return e.length?e[e.length-1]:null};
     const heroSlot=lv=>{const b=heroBest(lv,lv===ACH_FRIENDS?(friendsN||0):lv===ACH_WINS?wins:total);return '<div class="frhero-slot">'+(b?'<button type="button" class="frhero-troph" title="'+b.name+'" aria-label="'+b.name+' – pokaż trofea gracza">'+achStatueSVG(b,lv.indexOf(b))+'</button>':'')+'</div>'};
-    content.innerHTML='<div class="frprofile-hero"><div class="frhero-row'+(friendsN===null?'':' three')+'">'+(friendsN===null?heroSlot(ACH_LEVELS)+'<div class="frprofile-avatar">'+avatar+'</div>'+heroSlot(ACH_WINS):'<div class="frhero-side l">'+heroSlot(ACH_LEVELS)+heroSlot(ACH_WINS)+'</div><div class="frprofile-avatar">'+avatar+'</div><div class="frhero-side r">'+heroSlot(ACH_FRIENDS)+'</div>')+'</div>'
+    content.innerHTML='<div class="frprofile-hero"'+(/^#[0-9a-f]{6}$/i.test(color)?' style="--player-color:'+color+'"':'')+'><div class="frhero-row'+(friendsN===null?'':' three')+'">'+(friendsN===null?heroSlot(ACH_LEVELS)+'<div class="frprofile-avatar">'+avatar+'</div>'+heroSlot(ACH_WINS):'<div class="frhero-side l">'+heroSlot(ACH_LEVELS)+heroSlot(ACH_WINS)+'</div><div class="frprofile-avatar">'+avatar+'</div><div class="frhero-side r">'+heroSlot(ACH_FRIENDS)+'</div>')+'</div>'
       +'<h2 class="frprofile-name" style="--player-color:'+color+'">'+nick+'</h2>'
       +'<p class="frprofile-id">Gracz <b>'+lgEsc(frTag(id))+'</b></p></div>'
       +'<div class="frprofile-section-title"><span>📊</span> Podsumowanie</div>'
@@ -998,6 +1029,7 @@ async function frProfile(id){
       +'<div class="frprofile-breakdown" aria-label="Podział wyników"><div class="frprofile-breakdown-head"><b>Bilans wyników</b><span>'+total+' meczów</span></div><div class="frprofile-bar" role="img" aria-label="Wygrane '+wins+', remisy '+draws+', przegrane '+losses+'">'
       +(total?((wins?'<i class="win" style="width:'+(wins/total*100)+'%"></i>':'')+(draws?'<i class="draw" style="width:'+(draws/total*100)+'%"></i>':'')+(losses?'<i class="loss" style="width:'+(losses/total*100)+'%"></i>':'')):'<i class="empty"></i>')
       +'</div><div class="frprofile-legend"><span><i class="win-dot"></i><b>'+wins+'</b> wygrane</span><span><i class="draw-dot"></i><b>'+draws+'</b> remisy</span><span><i class="loss-dot"></i><b>'+losses+'</b> przegrane</span></div></div>'
+      +h2hHtml
       +'<div class="frprofile-section-title"><span>🎮</span> Statystyki gier</div>'
       +'<div class="frprofile-games">'+(byGame||'<p class="lgnote frprofile-empty">Brak dostępnych statystyk gier.</p>')+'</div>';
     content.addEventListener('click',e=>{
@@ -1494,6 +1526,53 @@ const SERVER_ROOTS=[
 let SERVER_DATA={},SERVER_LISTENERS={},SERVER_WATCH=null,SERVER_SELECTED='',SERVER_VIEW=null;
 const serverEsc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const serverSafeObj=(obj)=>{const out={};if(!obj||typeof obj!=='object')return out;Object.keys(obj).forEach(k=>{if(/secret|password|private|answer|word|code|hand|deck|hidden|token|email/i.test(k))return;const v=obj[k];if(v==null||typeof v==='string'||typeof v==='number'||typeof v==='boolean')out[k]=v;});return out;};
+/* ===== AUTOZAMYKANIE POKOI =====
+   Gry nie zawsze oznaczają pokój jako zakończony (gracze zamykają kartę, wychodzą bez „wyjdź"), więc pokoje wisiały na liście w nieskończoność.
+   Platforma sama uznaje pokój za opuszczony, gdy nic się w nim nie dzieje:
+   • lobby – po 45 min bez aktywności,
+   • gra w trakcie – po 3 h bez aktywności (jeśli obserwujemy zmiany pokoju na żywo) albo po 8 h od utworzenia, gdy nie ma żadnych śladów aktywności,
+   • pokój, w którym jest ktoś z kont będących teraz online, nigdy nie jest zamykany.
+   Taki pokój dostaje znacznik serverClosed (tak samo jak przy normalnym końcu gry) i znika z katalogu. */
+const SERVER_IDLE_LOBBY=45*60*1000,SERVER_IDLE_PLAY=3*3600*1000,SERVER_MAX_PLAY=8*3600*1000;
+const SERVER_SEEN={},SERVER_AUTO=new Set();
+function serverHash(str){let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h}
+function serverActivityTs(room){
+  const now=Date.now();let best=0;
+  const scan=o=>{if(!o||typeof o!=='object')return;Object.keys(o).forEach(k=>{const v=o[k];if(typeof v==='number'&&v>1.5e12&&v<=now+864e5&&/(updated|active|activity|move|seen|changed|^ts$|^t$|time|at$)/i.test(k)&&v>best)best=v})};
+  scan(room);
+  [room.players,room.peers].forEach(m=>{if(m&&typeof m==='object')Object.keys(m).forEach(id=>scan(m[id]))});
+  return best;
+}
+function serverRoomIdleReason(root,code,room,started){
+  if(!room||typeof room!=='object')return '';
+  const now=Date.now(),key=root+'/'+code;
+  /* śledzimy zmiany pokoju na żywo: gdy coś się zmieniło, to znak aktywności */
+  let sig;try{sig=serverHash(JSON.stringify(room))}catch(e){sig=0}
+  const seen=SERVER_SEEN[key];
+  if(!seen)SERVER_SEEN[key]={sig,changed:0,first:now};
+  else if(seen.sig!==sig){seen.sig=sig;seen.changed=now}
+  /* ktoś z graczy jest teraz online na koncie → pokój żyje */
+  try{
+    if(typeof PRES!=='undefined'&&PRES&&PRES.map){
+      const ids=Object.keys(room.players||room.peers||{});
+      const vals=Object.values(room.players||room.peers||{});
+      if(ids.some(id=>PRES.map[id]&&PRES.map[id].state==='online')||vals.some(p=>p&&(p.uid||p.id)&&PRES.map[p.uid||p.id]&&PRES.map[p.uid||p.id].state==='online'))return '';
+    }
+  }catch(e){}
+  const created=Number(room.createdAt||0),act=Math.max(serverActivityTs(room),(SERVER_SEEN[key]||{}).changed||0);
+  const last=Math.max(act,created);
+  if(!last)return '';
+  if(!started)return now-last>SERVER_IDLE_LOBBY?'nieaktywny lobby':'';
+  if(act&&now-act>SERVER_IDLE_PLAY)return 'nieaktywna gra';
+  if(!act&&now-created>SERVER_MAX_PLAY)return 'gra bez aktywności';
+  return '';
+}
+function serverAutoClose(root,code){
+  const key=root+'/'+code;
+  if(SERVER_AUTO.has(key))return;SERVER_AUTO.add(key);
+  try{if(typeof fbDB!=='undefined'&&fbDB)serverMarkRoomFinished(fbDB.ref(root+'/'+code))}catch(e){}
+}
+setInterval(()=>{if(document.getElementById('serverList'))serversRenderList()},60000);
 function serversStart(){
   if(!fbDB){const el=document.getElementById('serverList');if(el)el.innerHTML='<p class="srv-muted">Serwery są dostępne po połączeniu z Firebase.</p>';return;}
   SERVER_ROOTS.forEach(([root])=>{
@@ -1523,6 +1602,7 @@ function serversStaleRooms(){
       if(ended&&(!closedAt||now-closedAt>H))why='zakończony';
       else if(created&&now-created>48*H)why='starszy niż 48 h';
       else if(!players)why='bez graczy';
+      else if(serverRoomIdleReason(root,code,room,!!room.peers||!['lobby','waiting','open',''].includes(status)))why='nieaktywny';
       if(why)out.push({root,code,game,why});
     });
   });
@@ -1576,6 +1656,7 @@ function serversRenderList(){
       }
       const created=Number(room.createdAt||0);
       if(created&&Date.now()-created>48*60*60*1000)return;
+      if(serverRoomIdleReason(root,code,room,started)){serverAutoClose(root,code);return}
       rooms.push({root,game:gameName,tab,code,room,players,started});
     });
   });

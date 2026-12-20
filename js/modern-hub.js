@@ -13,6 +13,10 @@ var CATS=[
  ['Strategiczne',[6,12,3,23]],
  ['3D',[14,29,27,32]],
  ['Słowa i zagadki',[2,4,5,8,13,16,21,28,30,33,34]]];
+/* Liczba graczy dla każdej gry: [min,max]; max=0 oznacza „bez limitu" (2+). Gra bez wpisu (Szept) nie jest filtrowana. */
+var PLAYERS={1:[2,0],2:[2,0],3:[2,0],4:[2,0],5:[2,0],6:[2,4],7:[2,2],8:[2,0],12:[2,6],13:[2,2],14:[1,0],15:[2,2],16:[2,2],17:[2,0],18:[2,0],19:[2,0],20:[2,4],21:[2,0],22:[2,4],23:[2,0],24:[2,0],25:[2,10],26:[2,4],27:[1,0],28:[2,0],30:[2,0],32:[2,0],33:[1,0],34:[2,0]};
+function plLabel(n){var p=PLAYERS[n];if(!p)return '';return p[1]===0?p[0]+'+':p[0]===p[1]?String(p[0]):p[0]+' do '+p[1]}
+var curPlayers=0;
 var KT='dgw-hub-theme',KR='dgw-hub-recent';
 function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
@@ -93,7 +97,15 @@ function chip(label,idx){var c=el('button',null,'');c.type='button';c.textConten
   c.onclick=function(){curCat=(curCat===idx&&idx!==-1)?-1:idx;filter()};chips.appendChild(c)}
 chip('Wszystkie',-1);chip('♥ Ulubione',-2);CATS.forEach(function(c,i){chip(c[0],i)});
 var favChip=chips.children[1];favChip.hidden=true;
-var left=el('div','mh-left');left.appendChild(feat);left.appendChild(chips);
+/* „Ilu was jest?": wpisana liczba osób zawęża listę do gier, w które da się zagrać w tylu graczy */
+var pb=el('button','mh-pl-btn','👥 Ilu was jest?');pb.type='button';pb.setAttribute('aria-expanded','false');
+var pp=el('div','mh-pl-panel','<label for="mhpl">Liczba osób:</label><input type="number" id="mhpl" min="1" max="99" step="1" inputmode="numeric" placeholder="np. 3" aria-label="Ilu was jest"><button type="button" class="mh-pl-clear">Wyczyść</button>');pp.hidden=true;
+var plIn=pp.querySelector('input');
+pb.onclick=function(){pp.hidden=!pp.hidden;pb.setAttribute('aria-expanded',pp.hidden?'false':'true');if(!pp.hidden)setTimeout(function(){try{plIn.focus()}catch(e){}},0)};
+plIn.addEventListener('input',function(){var v=parseInt(plIn.value,10);curPlayers=v>0?Math.min(v,99):0;filter()});
+pp.querySelector('.mh-pl-clear').onclick=function(){plIn.value='';curPlayers=0;filter()};
+chips.appendChild(pb);
+var left=el('div','mh-left');left.appendChild(feat);left.appendChild(chips);left.appendChild(pp);
 hero.appendChild(left);hero.appendChild(side);hero.appendChild(find);hero.appendChild(recent);
 sg.parentNode.insertBefore(hero,sg);
 
@@ -112,6 +124,7 @@ function snap(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;
 function beat(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;h.classList.remove('pop');void h.offsetWidth;h.classList.add('pop');setTimeout(function(){h.classList.remove('pop')},800)}
 function paintFav(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;var on=isFav(n);h.classList.toggle('on',on);h.setAttribute('aria-pressed',on?'true':'false');h.setAttribute('aria-label',(on?'Usuń z ulubionych: ':'Dodaj do ulubionych: ')+nameOf(btn[n]));h.title=on?'Usuń z ulubionych':'Dodaj do ulubionych'}
 all.forEach(function(b){
+  var pl=PLAYERS[b.dataset.n];if(pl){b.dataset.min=pl[0];b.dataset.max=pl[1];b.title=(b.title?b.title+' · ':'')+'Liczba graczy: '+plLabel(b.dataset.n)}
   var h=el('span','mh-heart','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>');
   h.setAttribute('role','button');h.tabIndex=0;b.appendChild(h);paintFav(b.dataset.n);
   h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleFav(b.dataset.n)}});
@@ -123,21 +136,23 @@ window.addEventListener('click',function(e){
 },true);
 
 /* filtr kategorii + wyszukiwarka */
+function inPl(b){var p=PLAYERS[b.dataset.n];return !curPlayers||!p||(curPlayers>=p[0]&&(p[1]===0||curPlayers<=p[1]))}
 function inCat(b){return curCat===-1||(curCat===-2?isFav(b.dataset.n):CATS[curCat][1].indexOf(+b.dataset.n)>=0)}
 function catName(){return curCat===-2?'Ulubione':CATS[curCat][0]}
 function plGames(n){var m=n%10,c=n%100;return n===1?'gra':(m>=2&&m<=4&&(c<12||c>14))?'gry':'gier'}
 function filter(){
   favChip.hidden=!favs.length;if(curCat===-2&&!favs.length)curCat=-1;
   var q=document.getElementById('mhq').value.trim().toLowerCase(),shown=0;
-  all.forEach(function(b){var hide=!inCat(b)||(!!q&&nameOf(b).toLowerCase().indexOf(q)<0);b.classList.toggle('mh-hide',hide);if(!hide)shown++});
+  all.forEach(function(b){var hide=!inCat(b)||!inPl(b)||(!!q&&nameOf(b).toLowerCase().indexOf(q)<0);b.classList.toggle('mh-hide',hide);if(!hide)shown++});
   [].forEach.call(chips.children,function(c){c.setAttribute('aria-pressed',+c.dataset.c===curCat?'true':'false')});
   var h=catSec.querySelector('h2'),p=catSec.querySelector('p');
   h.textContent=curCat===-1?'Wszystkie gry':catName();
-  p.textContent=shown+' '+plGames(shown)+' · od najstarszej do najnowszej';
+  p.textContent=shown+' '+plGames(shown)+(curPlayers?' dla '+curPlayers+' '+(curPlayers===1?'osoby':'osób'):'')+' · od najstarszej do najnowszej';
+  pb.classList.toggle('on',curPlayers>0);pb.textContent=curPlayers>0?'👥 Ilu was jest: '+curPlayers:'👥 Ilu was jest?';
   catSec.classList.toggle('mh-hide',!shown);
   var em=document.getElementById('mhempty');
   if(!shown){if(!em){em=el('p','mh-empty');em.id='mhempty';em.setAttribute('role','status');sg.appendChild(em)}
-    em.textContent=q?'Nie znaleziono gry „'+document.getElementById('mhq').value.trim()+'”'+(curCat===-1?'.':' w kategorii '+catName()+'.'):(curCat===-2?'Nie masz jeszcze ulubionych gier.':'Brak gier w tej kategorii.')}
+    em.textContent=q?'Nie znaleziono gry „'+document.getElementById('mhq').value.trim()+'”'+(curCat===-1?'.':' w kategorii '+catName()+'.'):(curPlayers?'Brak gier dla '+curPlayers+' '+(curPlayers===1?'osoby':'osób')+(curCat===-1?'.':' w tej kategorii.'):curCat===-2?'Nie masz jeszcze ulubionych gier.':'Brak gier w tej kategorii.')}
   else if(em)em.remove();
 }
 document.getElementById('mhq').addEventListener('input',filter);

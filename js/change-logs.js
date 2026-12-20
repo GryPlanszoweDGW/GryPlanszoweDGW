@@ -37,8 +37,8 @@ function logsFmt(text){
 async function logsOpen(){
   msgClose();
   const d=document.createElement('div');d.id='msgpop';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
-  d.onclick=e=>{if(e.target===d)msgClose()};document.body.appendChild(d);
-  Object.assign(LOGS,{msg:'',ok:'',edit:null,busy:false,view:'list',mode:'day',sel:null,animated:false,zoom:1});
+  document.body.appendChild(d);
+  Object.assign(LOGS,{lastView:null,msg:'',ok:'',edit:null,busy:false,view:'list',mode:'day',sel:null,animated:false,zoom:1});
   LOGS.local=!(typeof fbDB!=='undefined'&&fbDB&&typeof onlineEnsureAuth==='function');
   if(LOGS.local){LOGS.data=logsLocalLoad();logsRender();return}
   LOGS.data={};logsRender();
@@ -57,7 +57,7 @@ async function logsOpen(){
 function logsNew(){if(!logsIsAdmin())return;LOGS.edit={id:null,date:logsTodayStr(),title:'',text:''};LOGS.msg='';LOGS.ok='';logsRender();const e=document.getElementById('logtitle');if(e)e.focus()}
 function logsEditId(id){
   if(!logsIsAdmin())return;const p=logsList().find(x=>x.id===id);if(!p)return;
-  LOGS.edit={id,date:p.date,title:p.title,text:p.text};LOGS.msg='';LOGS.ok='';logsRender();
+  LOGS.edit={id,date:p.date,title:p.title,text:p.text};LOGS.msg='';LOGS.ok='';LOGS.editJump=true;logsRender();
 }
 function logsCancel(){LOGS.edit=null;LOGS.msg='';logsRender()}
 function logsColorBar(){
@@ -93,6 +93,8 @@ function logsRender(){
   const d=document.getElementById('msgpop');if(!d)return;
   const adm=logsIsAdmin(),list=logsList(),stats=LOGS.view==='stats';
   const rootOld=document.getElementById('logsroot'),scOld=d.querySelector('.lgs-scroll'),keep=stats&&rootOld&&scOld?{y:rootOld.scrollTop,x:scOld.scrollLeft}:null;
+  /* lista wpisów: zachowaj pozycję przewinięcia (edycja/anulowanie/zapis nie wyrzuca na górę) */
+  const lgOld=d.querySelector('.lglist'),keepY=!stats&&lgOld&&LOGS.lastView==='list'?lgOld.scrollTop:null;LOGS.lastView=LOGS.view;
   const note=LOGS.local?'<p class="lgnote">Tryb lokalny: wpisy zapisują się tylko w tej przeglądarce (brak połączenia z Firebase).</p>':'';
   const posts=list.map(p=>{
     if(LOGS.edit&&LOGS.edit.id===p.id)return logsEditorHtml();
@@ -101,6 +103,8 @@ function logsRender(){
   d.innerHTML=`<div id="logsroot" class="accbox logbox" style="height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);min-height:0;overflow-y:auto;overflow-x:hidden;display:block;box-sizing:border-box;overscroll-behavior:contain"><div class="lghead" style="position:sticky;top:0;z-index:5;flex:0 0 auto"><h2>${stats?'Statystyki logów':'Logi zmian'}</h2><div class="lgrow" style="margin:0">${adm&&!LOGS.edit&&!stats?'<button class="lgbtn go" onclick="logsNew()">+ Nowy wpis</button>':''}${LOGS.edit?'':(stats?'<button class="lgbtn" onclick="logsView(\'list\')">← Wpisy</button>':'<button class="lgbtn" onclick="logsView(\'stats\')">📊 Statystyki logów</button>')}<button class="lgbtn" onclick="msgClose()">Zamknij</button></div></div>${note}
   ${LOGS.msg?`<div class="lgmsg" role="alert">${lgEsc(LOGS.msg)}</div>`:''}${LOGS.ok?`<div class="lgnote">${lgEsc(LOGS.ok)}</div>`:''}
   ${!stats&&LOGS.edit&&!LOGS.edit.id?logsEditorHtml():''}<div class="lglist" style="overflow:visible;max-height:none;height:auto;box-sizing:border-box">${stats?logsStatsHtml():(posts||(LOGS.edit?'':'<div class="lgempty">Brak wpisów.</div>'))}</div></div>`;
+  if(keepY!=null){const r=d.querySelector('.lglist');if(r)r.scrollTop=keepY}
+  if(!stats&&LOGS.editJump){LOGS.editJump=false;const ed=d.querySelector('.lged'),ls=d.querySelector('.lglist');if(ed&&ls){const er=ed.getBoundingClientRect(),lr=ls.getBoundingClientRect();if(er.top<lr.top||er.top>lr.bottom-120)ls.scrollTop+=er.top-lr.top-8}}
   if(stats){
     const sc0=d.querySelector('.lgs-scroll');
     if(sc0){const w=Math.max(200,sc0.clientWidth-10);if(Math.abs(w-(LOGS.availW||0))>2&&!LOGS.remeasure){LOGS.availW=w;LOGS.remeasure=true;try{logsRender()}finally{LOGS.remeasure=false}return}}
@@ -141,7 +145,7 @@ async function logsDel(id){
 
 /* ===== STATYSTYKI LOGÓW: wykres punktów (mała zmiana = 1 pkt, duża = 3 pkt) =====
    Zmiana = linia punktora w treści wpisu: „- ” = mała (1 pkt), „+ ” = duża (3 pkt).
-   Wpis bez żadnych punktorów liczy się jako 1 mała zmiana.
+   Pozycje liczą się tylko pod nagłówkiem „Małe zmiany” / „Duże zmiany” (linia „+ ” zawsze jako duża); wpis bez takich nagłówków daje 0 pkt.
    Dzień: z ręcznie wpisanej daty wpisu (jeśli da się ją odczytać), w przeciwnym razie z czasu zapisu.
    Wykres przelicza się sam przy każdej zmianie danych (Firebase na żywo). */
 const LGS_MONTHS={styczeń:0,stycznia:0,luty:1,lutego:1,marzec:2,marca:2,kwiecień:3,kwietnia:3,maj:4,maja:4,czerwiec:5,czerwca:5,lipiec:6,lipca:6,sierpień:7,sierpnia:7,wrzesień:8,września:8,październik:9,października:9,listopad:10,listopada:10,grudzień:11,grudnia:11};
@@ -161,15 +165,15 @@ function logsParseDate(str,ts){
 function logsCount(text){
   /* Czyta strukturę wpisu: nagłówek „Duże zmiany” / „Małe zmiany” (z „# ”, pogrubieniem, dwukropkiem lub bez)
      ustawia rozmiar dla kolejnych pozycji. Pozycja = linia z numerem („1.”, „2)”, „3 -”…) albo z punktorem
-     („-”, „•”, „+”). „+ ” zawsze oznacza dużą zmianę. Bez nagłówka pozycje liczą się jako małe. */
-  let s=0,b=0,mode='s';
+     („-”, „•”, „+”). „+ ” zawsze oznacza dużą zmianę. Bez nagłówka pozycje się nie liczą (0). */
+  let s=0,b=0,mode=null;
   const strip=t=>t.replace(/<[^>]*>/g,'').replace(/^[#\s>*_~`\-–—•+:]+/,'').replace(/[\s*_~`:.\-–—]+$/,'').trim().toLowerCase();
   String(text||'').split('\n').forEach(l=>{
     const t=l.replace(/\[\/?[a-zA-Z]+(?:=[^\]]*)?\]/g,'').replace(/<[^>]*>/g,'').trim();if(!t)return;
     const num=/^\(?\d+\s*[.)\]:\-–—]?\s+\S/.test(t)||/^\(?\d+[.)\]:]\S/.test(t);
     const bul=/^[-•+*]\s+\S/.test(t);
     if(num||bul){
-      if(/^\+\s/.test(t))b++;else if(mode==='b')b++;else s++;
+      if(/^\+\s/.test(t))b++;else if(mode==='b')b++;else if(mode==='s')s++;
       return;
     }
     const h=strip(t);
@@ -178,7 +182,6 @@ function logsCount(text){
       else if(/^(mał\w*|drobn\w*)(\s+(zmian\w*|aktualizacj\w*|poprawk\w*))?$/.test(h)||/^(zmian\w*|aktualizacj\w*|poprawk\w*)\s+(mał\w*|drobn\w*)$/.test(h))mode='s';
     }
   });
-  if(!s&&!b)s=1;
   return{s,b};
 }
 function logsStatsData(){
@@ -191,7 +194,17 @@ function logsStatsData(){
     const o=map[key]||(map[key]={key,t:day.getTime(),s:0,b:0,items:[]});
     o.s+=c.s;o.b+=c.b;o.items.push({title:p.title||'(bez tytułu)',s:c.s,b:c.b});
   });
-  const days=Object.values(map).sort((a,b)=>a.t-b.t);
+  let days=Object.values(map).sort((a,b)=>a.t-b.t);
+  /* dni bez żadnego wpisu (od pierwszego wpisu do ostatniego dnia z wpisem lub wczoraj) są w statystykach jako 0 */
+  if(days.length){
+    const k=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const now=new Date(),yest=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+    const first=new Date(days[0].t),last=new Date(Math.max(days[days.length-1].t,yest.getTime()));
+    for(let d=new Date(first.getFullYear(),first.getMonth(),first.getDate());d<=last;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){
+      const key=k(d);if(!map[key])map[key]={key,t:d.getTime(),s:0,b:0,items:[]};
+    }
+    days=Object.values(map).sort((a,b)=>a.t-b.t);
+  }
   let cum=0;days.forEach((d,i)=>{d.pts=d.s+d.b*3;cum+=d.pts;d.cum=cum;d.avgc=cum/(i+1)});
   return days;
 }
@@ -227,19 +240,20 @@ function logsStatCss(){
   document.head.appendChild(st);
 }
 function logsTodayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function logsAscDays(days){return days.slice().sort((a,b)=>a.pts-b.pts||a.t-b.t)}
+/* widok „rosnąco” pomija dni z 0 punktów */
+function logsAscDays(days){return days.filter(d=>d.pts>0).sort((a,b)=>a.pts-b.pts||a.t-b.t)}
 function logsTodayNote(days){
   const k=logsTodayKey(),asc=logsAscDays(days),i=asc.findIndex(d=>d.key===k);
   const dt=new Intl.DateTimeFormat('pl-PL',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
-  if(i<0)return '<div class="lgs-todaynote">📍 Dziś ('+lgEsc(dt)+') nie ma jeszcze wpisu, więc nie ma słupka dla dzisiejszego dnia.</div>';
+  if(i<0)return '<div class="lgs-todaynote">📍 Dziś ('+lgEsc(dt)+') nie ma jeszcze punktów, więc nie ma słupka dla dzisiejszego dnia (dni z 0 pkt są pomijane).</div>';
   return '<div class="lgs-todaynote" onclick="logsStatSel(\''+k+'\')" style="cursor:pointer">📍 Dziś ('+lgEsc(dt)+') to <b>słupek nr '+(i+1)+' z '+asc.length+'</b> (licząc od lewej, od najmniejszego) — <b>'+asc[i].pts+' pkt</b></div>';
 }
 function logsChartSvg(days,mode,anim){
   const todayKey=LOGS.today?logsTodayKey():null;
-  if(mode==='asc')days=logsAscDays(days);
+  if(mode==='asc'){days=logsAscDays(days);if(!days.length)return '<div class="lgs-empty">Brak dni z punktami.</div>'}
   const n=days.length,padL=46,padR=26,padT=34,padB=66,H=350;
-  /* wszystkie dni od pierwszego wpisu mieszczą się na szerokość okna (słupki się zwężają); dopiero przy bardzo wielu dniach pojawia się przewijanie */
-  const avail=LOGS.availW||Math.max(200,Math.min(window.innerWidth||1000,1060)-90),colW=(avail-padL-padR)/n*LOGS.zoom,bw=Math.max(1,Math.min(40,Math.round(colW*0.6))),lblEvery=Math.max(1,Math.ceil(15/colW));
+  /* wszystkie dni od pierwszego wpisu mieszczą się na szerokość okna (słupki się zwężają); gdy dni jest tak dużo, że słupek byłby węższy niż 16 px (numerki by znikały), wykres się przewija */
+  const avail=LOGS.availW||Math.max(200,Math.min(window.innerWidth||1000,1060)-90),colW=Math.max(16,(avail-padL-padR)/n*LOGS.zoom),bw=Math.max(1,Math.min(40,Math.round(colW*0.6))),lblEvery=Math.max(1,Math.ceil(15/colW));
   const W=Math.max(avail,padL+padR+n*colW),ih=H-padT-padB;
   const rawMax=Math.max(1,mode==='day'||mode==='asc'?Math.max(...days.map(d=>d.pts)):mode==='avg'?Math.max(...days.map(d=>d.avgc)):days[n-1].cum);
   const step=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(s=>rawMax/s<=5)||Math.ceil(rawMax/5);
@@ -301,15 +315,15 @@ function logsStatsHtml(){
     +'<div class="lgs-tile"><b>'+P+'</b><span>punktów łącznie</span></div>'
     +'<div class="lgs-tile s"><b>'+S+'</b><span>małych zmian · '+S+' pkt</span></div>'
     +'<div class="lgs-tile b"><b>'+B+'</b><span>dużych zmian · '+(B*3)+' pkt</span></div>'
-    +'<div class="lgs-tile"><b>'+days.length+'</b><span>dni z aktualizacjami</span></div>'
+    +'<div class="lgs-tile"><b>'+days.filter(d=>d.items.length).length+'</b><span>dni z aktualizacjami</span></div>'
     +'<div class="lgs-tile"><b>'+best.pts+'</b><span>rekord: '+lgEsc(bestShort)+'</span></div></div>'
     +'<div class="lgs-bar"><div class="lgs-tabs"><button class="'+(LOGS.mode!=='cum'&&LOGS.mode!=='avg'&&LOGS.mode!=='asc'?'on':'')+'" onclick="logsStatMode(\'day\')">Punkty dziennie</button><button class="'+(LOGS.mode==='asc'?'on':'')+'" onclick="logsStatMode(\'asc\')">Punkty dziennie rosnąco</button><button class="'+(LOGS.mode==='cum'?'on':'')+'" onclick="logsStatMode(\'cum\')">Narastająco</button><button class="'+(LOGS.mode==='avg'?'on':'')+'" onclick="logsStatMode(\'avg\')">Średnia</button></div>'
     +'<div class="lgs-tabs"><button type="button" onclick="logsStatZoom(1/1.5)" title="Oddal"'+(LOGS.zoom<=1?' disabled style="opacity:.4;cursor:default"':'')+'>🔍−</button><button type="button" onclick="logsStatZoom(0)" title="Dopasuj do ekranu">'+Math.round(LOGS.zoom*100)+'%</button><button type="button" onclick="logsStatZoom(1.5)" title="Przybliż"'+(LOGS.zoom>=16?' disabled style="opacity:.4;cursor:default"':'')+'>🔍+</button></div>'
     +'<div class="lgs-legend"><span><i style="background:#5ee6c8"></i>mała zmiana = 1 pkt</span><span><i style="background:#ffd23f"></i>duża zmiana = 3 pkt</span>'+(LOGS.mode!=='cum'&&LOGS.mode!=='avg'?'<button type="button" onclick="logsStatAvg()" aria-pressed="'+(LOGS.avg?'true':'false')+'" style="font:inherit;font-size:12px;color:inherit;cursor:pointer;padding:2px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(127,127,127,.14);opacity:'+(LOGS.avg?'1':'.6')+'"><i style="background:repeating-linear-gradient(90deg,#ffd23f 0 4px,transparent 4px 7px);height:3px;width:16px;border-radius:0;vertical-align:3px"></i>średnia: '+(LOGS.avg?'ukryj':'pokaż')+'</button>':'')+'<button type="button" onclick="logsStatToday()" aria-pressed="'+(LOGS.today?'true':'false')+'" style="font:inherit;font-size:12px;color:inherit;cursor:pointer;padding:2px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(127,127,127,.14);opacity:'+(LOGS.today?'1':'.6')+'">📍 dziś: '+(LOGS.today?'ukryj':'pokaż')+'</button></div></div>'
     +(LOGS.mode==='asc'&&LOGS.today?logsTodayNote(days):'')+'<div class="lgs-scroll" onwheel="logsStatWheel(event)">'+logsChartSvg(days,LOGS.mode==='cum'||LOGS.mode==='avg'||LOGS.mode==='asc'?LOGS.mode:'day',anim)+'</div>'
-    +'<div class="lgs-detail"><h4>'+lgEsc(fmt(sel))+'</h4><div class="sum">'+sel.s+' małych (+'+sel.s+' pkt) · '+sel.b+' dużych (+'+(sel.b*3)+' pkt) = <b>'+sel.pts+' pkt</b>'+(LOGS.mode==='asc'?' · słupek nr '+(logsAscDays(days).indexOf(sel)+1)+' z '+days.length+' (od najmniejszego)':'')+(LOGS.mode==='cum'?' · łącznie do tego dnia: <b>'+sel.cum+' pkt</b>':'')+(LOGS.mode==='avg'?' · średnia po tym dniu: <b>'+String(Math.round(sel.avgc*10)/10).replace('.',',')+' pkt</b> ('+sel.cum+' pkt przez '+(days.indexOf(sel)+1)+' dni)':'')+'</div>'
+    +'<div class="lgs-detail"><h4>'+lgEsc(fmt(sel))+'</h4><div class="sum">'+sel.s+' małych (+'+sel.s+' pkt) · '+sel.b+' dużych (+'+(sel.b*3)+' pkt) = <b>'+sel.pts+' pkt</b>'+(LOGS.mode==='asc'?(sel.pts>0?' · słupek nr '+(logsAscDays(days).indexOf(sel)+1)+' z '+logsAscDays(days).length+' (od najmniejszego)':' · dzień z 0 pkt jest pominięty w widoku rosnąco'):'')+(LOGS.mode==='cum'?' · łącznie do tego dnia: <b>'+sel.cum+' pkt</b>':'')+(LOGS.mode==='avg'?' · średnia po tym dniu: <b>'+String(Math.round(sel.avgc*10)/10).replace('.',',')+' pkt</b> ('+sel.cum+' pkt przez '+(days.indexOf(sel)+1)+' dni)':'')+'</div>'
     +'<ul>'+sel.items.map(it=>'<li>'+lgEsc(it.title)+' <span style="opacity:.7">('+it.s+' mał., '+it.b+' duż.)</span></li>').join('')+'</ul></div>'
-    +'<p class="lgnote" style="margin-top:10px">Pozycje (z numerem lub punktorem) pod nagłówkiem „Duże zmiany” liczą się po 3 pkt, pod „Małe zmiany” po 1 pkt. Linia od „+ ” to zawsze duża zmiana. Wpis bez pozycji liczy się jako 1 mała zmiana. W widoku „rosnąco” słupki są ułożone od najmniejszej do największej liczby punktów, a dzisiejszy jest podświetlony na różowo. Kliknij słupek, aby zobaczyć szczegóły dnia. Wykres odświeża się sam, gdy pojawi się nowy wpis.</p></div>';
+    +'<p class="lgnote" style="margin-top:10px">Pozycje (z numerem lub punktorem) pod nagłówkiem „Duże zmiany” liczą się po 3 pkt, pod „Małe zmiany” po 1 pkt. Linia od „+ ” to zawsze duża zmiana. Wpis bez nagłówka „Małe zmiany” / „Duże zmiany” liczy się jako 0 pkt. W widoku „rosnąco” słupki są ułożone od najmniejszej do największej liczby punktów (dni z 0 pkt są pomijane), a dzisiejszy jest podświetlony na różowo. Kliknij słupek, aby zobaczyć szczegóły dnia. Wykres odświeża się sam, gdy pojawi się nowy wpis.</p></div>';
 }
 function logsView(v){LOGS.view=v==='stats'?'stats':'list';LOGS.animated=false;if(LOGS.view==='stats')LOGS.edit=null;logsRender()}
 function logsStatMode(m){LOGS.mode=m==='cum'?'cum':m==='avg'?'avg':m==='asc'?'asc':'day';LOGS.animated=false;logsRender()}
