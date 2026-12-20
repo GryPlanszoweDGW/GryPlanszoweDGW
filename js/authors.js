@@ -67,7 +67,12 @@
       if(!r.ok||j.success==='false'||j.success===false)throw new Error(j.message||'błąd '+r.status);
       try{localStorage.setItem('dgw-contact-last',String(Date.now()))}catch(x){}
       f.reset();say('Dziękujemy! Wiadomość została wysłana.',true);
-    }catch(err){say('Nie udało się wysłać. Spróbuj ponownie później.',false);console.error('Formularz kontaktowy:',err)}
+    }catch(err){
+      const m=String(err&&err.message||'');
+      if(/activat/i.test(m))say('Formularz czeka na aktywację: kliknij link w mailu od FormSubmit (skrzynka '+CONTACT_TO[0]+', sprawdź też spam), potem wyślij ponownie.',false);
+      else say('Nie udało się wysłać ('+(m||'brak połączenia')+'). Spróbuj ponownie później.',false);
+      console.error('Formularz kontaktowy:',err);
+    }
     finally{sending=false;btn.disabled=false}
   });
   function add(){

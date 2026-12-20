@@ -5,12 +5,14 @@
 var hub=document.getElementById('hub'),sg=document.getElementById('hubsubg');
 if(!hub||!sg)return;
 var THEMES=[['noc','Baśniowa noc','#6d4aff'],['las','Leśna polana','#5be3a0'],['zmierzch','Złoty zmierzch','#ffa270'],['zima','Zimowa Baśń','#8fd8ff']];
+/* Kategorie (filtr pod „Grą dnia”) – zgodnie z podziałem ze zdjęcia. Gra może należeć do kilku kategorii.
+   Numery to numery gier z hubTab(n); rosnący numer = kolejność dodawania, więc sortowanie po numerze = chronologia. */
 var CATS=[
- ['Planszowe','Znane z domowego stołu',[1,26,17,23,15,3,5,7,20]],
- ['Karciane','Szybkie rundy do kawy',[24,22,25,18,19]],
- ['Strategiczne','Dla ambitnych',[6,12,3,23]],
- ['3D','Gry w trzech wymiarach',[14,29,27,32]],
- ['Słowa i zagadki','Dla ciekawych świata',[2,4,5,8,13,16,21,28,30,33,34]]];
+ ['Planszowe',[1,26,17,23,15,3,5,7,20]],
+ ['Karciane',[24,22,25,18,19]],
+ ['Strategiczne',[6,12,3,23]],
+ ['3D',[14,29,27,32]],
+ ['Słowa i zagadki',[2,4,5,8,13,16,21,28,30,33,34]]];
 var KT='dgw-hub-theme',KR='dgw-hub-recent';
 function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
@@ -64,31 +66,13 @@ var saved=store(KT);setTheme(THEMES.some(function(t){return t[0]===saved})?saved
 /* nazwa zakładki */
 var rs=document.getElementById('hubsecs');if(rs)rs.textContent='Rankingi';
 
-/* kategorie: przenosimy istniejące przyciski (zachowują onclick i klasy) */
+/* wszystkie gry w jednej liście, chronologicznie (od najstarszej do najnowszej); kategorie działają jako filtr */
 var btn={};[].forEach.call(sg.querySelectorAll('button[data-n]'),function(b){btn[b.dataset.n]=b});
-var used={},sections=[];
-function addCat(name,desc,ids){
-  var sec=el('section','mh-cat','<div class="mh-h"><h2>'+name+'</h2><p>'+desc+'</p></div>'),row=el('div','mh-row');
-  ids.forEach(function(n){if(btn[n]){row.appendChild(btn[n]);used[n]=1}});
-  if(row.children.length){
-    var wrap=el('div','mh-wrap');wrap.appendChild(row);
-    var pv=el('button','mh-arr mh-prev','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'),nx=el('button','mh-arr mh-next','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>');
-    pv.type=nx.type='button';pv.setAttribute('aria-label','Przewiń w lewo: '+name);nx.setAttribute('aria-label','Przewiń w prawo: '+name);
-    function upd(){var m=row.scrollWidth-row.clientWidth;pv.hidden=row.scrollLeft<12;nx.hidden=m<=12||row.scrollLeft>=m-12}
-    function go(d){row.scrollBy({left:d*Math.max(220,row.clientWidth*.8),behavior:'smooth'})}
-    pv.onclick=function(){go(-1)};nx.onclick=function(){go(1)};
-    row.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
-    new MutationObserver(upd).observe(row,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
-    wrap.appendChild(pv);wrap.appendChild(nx);sec.appendChild(wrap);sg.appendChild(sec);sections.push(sec);
-    setTimeout(upd,0);setTimeout(upd,600);if(window.ResizeObserver)new ResizeObserver(upd).observe(row);
-  }
-}
-/* kolejność chronologiczna = rosnące numery gier (od najstarszej); ustaw NEWEST_FIRST=true, żeby odwrócić */
-var NEWEST_FIRST=false;
-var chrono=Object.keys(btn).map(Number).sort(function(a,b){return a-b});
-if(NEWEST_FIRST)chrono.reverse();
-addCat('Wszystkie gry',NEWEST_FIRST?'Od najnowszej do najstarszej':'Od najstarszej do najnowszej',chrono);
-sg.classList.add('mh-searching');   /* płaska lista kafelków, bez podziału na kategorie */
+var ids=Object.keys(btn).map(Number).sort(function(a,b){return a-b});
+var catSec=el('section','mh-cat','<div class="mh-h"><h2></h2><p></p></div>'),catRow=el('div','mh-row mh-grid');
+ids.forEach(function(n){catRow.appendChild(btn[n])});
+catSec.appendChild(catRow);sg.appendChild(catSec);
+var sections=[catSec],curCat=-1;
 var all=Object.keys(btn).map(function(n){return btn[n]});
 if(!all.length)return;
 function nameOf(b){var s=b.querySelectorAll('span');return s.length?s[s.length-1].textContent:b.textContent}
@@ -104,40 +88,60 @@ var side=el('div','mh-side','<h3>Nie wiesz w co zagrać?</h3><p>Niech los wybier
 var rb=document.getElementById('randomGameBtn');if(rb){rb.textContent='Losuj grę';side.appendChild(rb)}
 var find=el('div','mh-find','<h3>Szukaj gry</h3><p>Wpisz nazwę, żeby zawęzić listę.</p><input type="search" id="mhq" placeholder="np. UNO" aria-label="Szukaj gry">');
 var recent=el('div','mh-recent');
-hero.appendChild(feat);hero.appendChild(side);hero.appendChild(find);hero.appendChild(recent);
+var chips=el('div','mh-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Filtr kategorii gier');
+function chip(label,idx){var c=el('button',null,'');c.type='button';c.textContent=label;c.dataset.c=idx;c.setAttribute('aria-pressed',idx===curCat?'true':'false');
+  c.onclick=function(){curCat=(curCat===idx&&idx!==-1)?-1:idx;filter()};chips.appendChild(c)}
+chip('Wszystkie',-1);chip('♥ Ulubione',-2);CATS.forEach(function(c,i){chip(c[0],i)});
+var favChip=chips.children[1];favChip.hidden=true;
+var left=el('div','mh-left');left.appendChild(feat);left.appendChild(chips);
+hero.appendChild(left);hero.appendChild(side);hero.appendChild(find);hero.appendChild(recent);
 sg.parentNode.insertBefore(hero,sg);
 
-/* filtry: wyszukiwarka + kategoria */
-var catSel='';
-function inCat(b,name){var n=+b.dataset.n,any=false;for(var i=0;i<CATS.length;i++)if(CATS[i][2].indexOf(n)>=0){any=true;if(CATS[i][0]===name)return true}return name==='Inne'&&!any}
+/* ulubione: serduszko w lewym górnym rogu kafelka (po najechaniu), zapis w przeglądarce */
+var KF='dgw-hub-fav',favs=[];
+try{favs=JSON.parse(store(KF)||'[]')}catch(e){}
+favs=(Array.isArray(favs)?favs:[]).map(String).filter(function(n){return btn[n]});
+function isFav(n){return favs.indexOf(String(n))>=0}
+function toggleFav(n){n=String(n);favs=isFav(n)?favs.filter(function(x){return x!==n}):favs.concat(n);store(KF,JSON.stringify(favs));paintFav(n);if(isFav(n)){beat(n);filter()}else{snap(n);if(curCat===-2)setTimeout(filter,700);else filter()}}
+/* odklikanie: czerwone serce pęka na dwie połówki, które odpadają na boki */
+function snap(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;
+  var old=h.querySelector('.mh-break');if(old)old.remove();
+  var w=el('span','mh-break','<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><svg class="r" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>');
+  h.classList.remove('pop');h.classList.add('breaking');h.appendChild(w);
+  setTimeout(function(){w.remove();h.classList.remove('breaking')},750)}
+function beat(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;h.classList.remove('pop');void h.offsetWidth;h.classList.add('pop');setTimeout(function(){h.classList.remove('pop')},800)}
+function paintFav(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;var on=isFav(n);h.classList.toggle('on',on);h.setAttribute('aria-pressed',on?'true':'false');h.setAttribute('aria-label',(on?'Usuń z ulubionych: ':'Dodaj do ulubionych: ')+nameOf(btn[n]));h.title=on?'Usuń z ulubionych':'Dodaj do ulubionych'}
+all.forEach(function(b){
+  var h=el('span','mh-heart','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>');
+  h.setAttribute('role','button');h.tabIndex=0;b.appendChild(h);paintFav(b.dataset.n);
+  h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleFav(b.dataset.n)}});
+});
+/* klik w serduszko nie może otwierać gry – przechwytujemy go na oknie, przed pozostałymi nasłuchiwaczami */
+window.addEventListener('click',function(e){
+  var h=e.target.closest&&e.target.closest('.mh-heart');if(!h)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggleFav(h.parentNode.dataset.n);
+},true);
+
+/* filtr kategorii + wyszukiwarka */
+function inCat(b){return curCat===-1||(curCat===-2?isFav(b.dataset.n):CATS[curCat][1].indexOf(+b.dataset.n)>=0)}
+function catName(){return curCat===-2?'Ulubione':CATS[curCat][0]}
+function plGames(n){var m=n%10,c=n%100;return n===1?'gra':(m>=2&&m<=4&&(c<12||c>14))?'gry':'gier'}
 function filter(){
-  var q=document.getElementById('mhq').value.trim().toLowerCase();
-  all.forEach(function(b){
-    var okQ=!q||nameOf(b).toLowerCase().indexOf(q)>=0,okC=!catSel||inCat(b,catSel);
-    b.classList.toggle('mh-hide',!(okQ&&okC));
-  });
-  sections.forEach(function(s){s.classList.toggle('mh-hide',!s.querySelector('button:not(.mh-hide)'))});
-  var any=all.some(function(b){return !b.classList.contains('mh-hide')});
+  favChip.hidden=!favs.length;if(curCat===-2&&!favs.length)curCat=-1;
+  var q=document.getElementById('mhq').value.trim().toLowerCase(),shown=0;
+  all.forEach(function(b){var hide=!inCat(b)||(!!q&&nameOf(b).toLowerCase().indexOf(q)<0);b.classList.toggle('mh-hide',hide);if(!hide)shown++});
+  [].forEach.call(chips.children,function(c){c.setAttribute('aria-pressed',+c.dataset.c===curCat?'true':'false')});
+  var h=catSec.querySelector('h2'),p=catSec.querySelector('p');
+  h.textContent=curCat===-1?'Wszystkie gry':catName();
+  p.textContent=shown+' '+plGames(shown)+' · od najstarszej do najnowszej';
+  catSec.classList.toggle('mh-hide',!shown);
   var em=document.getElementById('mhempty');
-  if(!any){if(!em){em=el('p','mh-empty');em.id='mhempty';em.setAttribute('role','status');sg.appendChild(em)}
-    em.textContent=q?'Nie znaleziono gry „'+document.getElementById('mhq').value.trim()+'”'+(catSel?' w kategorii '+catSel:'')+'.':'Brak gier w tej kategorii.'}
+  if(!shown){if(!em){em=el('p','mh-empty');em.id='mhempty';em.setAttribute('role','status');sg.appendChild(em)}
+    em.textContent=q?'Nie znaleziono gry „'+document.getElementById('mhq').value.trim()+'”'+(curCat===-1?'.':' w kategorii '+catName()+'.'):(curCat===-2?'Nie masz jeszcze ulubionych gier.':'Brak gier w tej kategorii.')}
   else if(em)em.remove();
 }
-/* pasek kategorii pod grą dnia */
-(function(){
-  var st=document.createElement('style');
-  st.textContent='.mh-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.mh-chip{font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:8px 14px;border-radius:999px;border:2px solid var(--mh-acc,#9b8cff);background:transparent;color:var(--mh-ink,#fff)}.mh-chip small{opacity:.7;margin-left:4px;font-weight:600}.mh-chip[aria-pressed=true]{background:var(--mh-acc,#9b8cff);color:var(--mh-on,#0c0820)}';
-  document.head.appendChild(st);
-  var names=CATS.map(function(c){return c[0]});
-  if(all.some(function(b){return inCat(b,'Inne')}))names.push('Inne');
-  var chips=el('div','mh-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Filtruj gry po kategorii');
-  function mk(label,val,count){var c=el('button','mh-chip',label+' <small>'+count+'</small>');c.type='button';c.dataset.cat=val;c.setAttribute('aria-pressed',val===''?'true':'false');
-    c.onclick=function(){catSel=val;[].forEach.call(chips.children,function(x){x.setAttribute('aria-pressed',x.dataset.cat===val)});filter()};chips.appendChild(c)}
-  mk('Wszystkie','',all.length);
-  names.forEach(function(n){mk(n,n,all.filter(function(b){return inCat(b,n)}).length)});
-  hero.parentNode.insertBefore(chips,sg);
-})();
 document.getElementById('mhq').addEventListener('input',filter);
+filter();
 if(rb)rb.addEventListener('click',function(){var i=document.getElementById('mhq');if(i.value){i.value='';filter()}},true);
 
 /* ostatnio grane */

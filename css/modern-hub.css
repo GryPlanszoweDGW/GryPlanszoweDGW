@@ -47,6 +47,13 @@ html body #hub #accbar{font-size:15px;font-family:var(--mh-fb)}
 .mh-side,.mh-find{background:var(--mh-surf);border:1px solid var(--mh-line);border-radius:22px;padding:22px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .mh-side h3,.mh-find h3{margin:0 0 6px;font:700 20px var(--mh-fh)}.mh-side p,.mh-find p{margin:0 0 14px;color:var(--mh-mut);font-size:14px}
 .mh-find input{width:100%;background:#0003;border:1px solid var(--mh-line);border-radius:12px;padding:11px 14px;color:var(--mh-ink);font:500 15px var(--mh-fb);outline:0}
+.mh-left{grid-row:span 2;display:flex;flex-direction:column;gap:14px;min-width:0}
+.mh-left>.mh-feat{flex:1;grid-row:auto}
+.mh-chips{display:flex;flex-wrap:wrap;gap:8px}
+html body #hub .mh-chips button{width:auto;margin:0;border:1px solid var(--mh-line)!important;background:var(--mh-surf)!important;border-radius:99px!important;padding:8px 16px!important;color:var(--mh-ink)!important;font:600 14px var(--mh-fb)!important;box-shadow:none!important;transform:none!important;text-shadow:none;text-transform:none;letter-spacing:0;cursor:pointer;transition:background .15s,border-color .15s}
+html body #hub .mh-chips button:hover{border-color:var(--mh-acc)!important}
+html body #hub .mh-chips button[aria-pressed="true"]{background:var(--mh-acc)!important;border-color:var(--mh-acc)!important;color:var(--mh-on)!important}
+.mh-row.mh-grid{flex-wrap:wrap;overflow:visible;scroll-snap-type:none;gap:22px 16px;padding-bottom:4px}
 .mh-recent{grid-column:1/-1;display:none}.mh-recent.has{display:block}
 .mh-recent h3{margin:6px 0 10px;font:700 20px var(--mh-fh)}
 .mh-mini{display:inline-flex;flex-direction:column;gap:8px;width:150px;margin-right:12px;cursor:pointer;font:600 13px var(--mh-fb)}
@@ -94,7 +101,7 @@ html body #hub .hubsec button{flex-direction:column;gap:3px;width:auto;flex:1;pa
 html body #hub .hubsec button.on{box-shadow:none!important}
 html body #hub .logbtn{width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);padding:6px 12px}
 .mh-themes{position:static;margin-top:8px}
-.mh-hero{grid-template-columns:1fr}.mh-feat{grid-row:auto;padding:22px}
+.mh-hero{grid-template-columns:1fr}.mh-left{grid-row:auto}.mh-feat{grid-row:auto;padding:22px}
 html body #hub #hubsubg .mh-row>button{width:156px}}
 @media(prefers-reduced-motion:reduce){#hub *{transition:none!important}}
 /* --- baner kalendarza adwentowego (wydarzenie zimowe) --- */
@@ -590,3 +597,37 @@ html body #hub button:focus-visible,html body #hub .mh-mini:focus-visible{outlin
 #hubp .authform textarea:focus,#hubp .authform input[type=text]:focus{outline:2px solid var(--mh-acc);outline-offset:1px}
 #hubp .authformrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:4px}
 #hubp .authformst{font-size:14px}#hubp .authformst.ok{color:var(--mh-acc)}#hubp .authformst.err{color:#ff8a8a}
+
+/* --- ulubione: serduszko na kafelku --- */
+html body #hub #hubsubg .mh-row>button{position:relative}
+html body #hub #hubsubg .mh-heart{position:absolute;top:8px;left:8px;z-index:4;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#0003;cursor:pointer;opacity:0;transform:scale(.85);transition:opacity .2s,transform .2s,background .2s}
+html body #hub #hubsubg .mh-heart svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #0008);transition:fill .2s,stroke .2s}
+html body #hub #hubsubg .mh-row>button:hover .mh-heart,html body #hub #hubsubg .mh-heart:focus-visible,html body #hub #hubsubg .mh-heart.on{opacity:1;transform:none}
+html body #hub #hubsubg .mh-heart:hover{background:#0006;transform:scale(1.12)}
+html body #hub #hubsubg .mh-heart.on svg{fill:#ff3b4e;stroke:#ff3b4e}
+@media(hover:none){html body #hub #hubsubg .mh-heart{opacity:.9;transform:none}}
+
+/* animacja polubienia: serce „bije”, a z niego rozchodzi się czerwony pierścień i iskierki */
+html body #hub #hubsubg .mh-heart::before,html body #hub #hubsubg .mh-heart::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0}
+html body #hub #hubsubg .mh-heart.pop{animation:mhHeartPop .6s cubic-bezier(.2,1.4,.4,1)}
+html body #hub #hubsubg .mh-heart.pop::before{border:2px solid #ff3b4e;animation:mhHeartRing .6s ease-out}
+html body #hub #hubsubg .mh-heart.pop::after{inset:-6px;background:
+  radial-gradient(circle,#ff6b7a 0 2px,#0000 3px) 50% 0/100% 100% no-repeat,
+  radial-gradient(circle,#ff6b7a 0 2px,#0000 3px) 100% 50%/100% 100% no-repeat,
+  radial-gradient(circle,#ffb3bb 0 2px,#0000 3px) 50% 100%/100% 100% no-repeat,
+  radial-gradient(circle,#ffb3bb 0 2px,#0000 3px) 0 50%/100% 100% no-repeat;animation:mhHeartSparks .6s ease-out}
+@keyframes mhHeartPop{0%{transform:scale(.6)}40%{transform:scale(1.45)}70%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes mhHeartRing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(2.3);opacity:0}}
+@keyframes mhHeartSparks{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){html body #hub #hubsubg .mh-heart.pop,html body #hub #hubsubg .mh-heart.pop::before,html body #hub #hubsubg .mh-heart.pop::after{animation:none!important}}
+
+/* animacja odklikania: serce pęka na dwie połówki */
+html body #hub #hubsubg .mh-heart.breaking{opacity:1;transform:none}
+html body #hub #hubsubg .mh-heart.breaking>svg{opacity:0}
+html body #hub #hubsubg .mh-break{position:absolute;inset:0;pointer-events:none}
+html body #hub #hubsubg .mh-break svg{position:absolute;left:7px;top:7px;width:20px;height:20px;fill:#ff3b4e;stroke:#ff3b4e;stroke-width:1;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #0008);opacity:1}
+html body #hub #hubsubg .mh-break .l{clip-path:polygon(0 0,50% 0,43% 24%,57% 46%,44% 66%,52% 100%,0 100%);transform-origin:30% 90%;animation:mhHalfL .7s cubic-bezier(.5,0,.8,.6) forwards}
+html body #hub #hubsubg .mh-break .r{clip-path:polygon(50% 0,100% 0,100% 100%,52% 100%,44% 66%,57% 46%,43% 24%);transform-origin:70% 90%;animation:mhHalfR .7s cubic-bezier(.5,0,.8,.6) forwards}
+@keyframes mhHalfL{0%{transform:none}18%{transform:translateX(-1px) rotate(-3deg)}32%{transform:translateX(1px) rotate(2deg)}45%{transform:translate(-2px,0) rotate(-6deg)}100%{transform:translate(-9px,16px) rotate(-38deg);opacity:0}}
+@keyframes mhHalfR{0%{transform:none}18%{transform:translateX(1px) rotate(3deg)}32%{transform:translateX(-1px) rotate(-2deg)}45%{transform:translate(2px,0) rotate(6deg)}100%{transform:translate(9px,16px) rotate(38deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){html body #hub #hubsubg .mh-break .l,html body #hub #hubsubg .mh-break .r{animation:none!important;opacity:0}}

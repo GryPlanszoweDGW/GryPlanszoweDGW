@@ -65,3 +65,12 @@ NOWOCZESNY HUB (css/modern-hub.css + js/modern-hub.js):
 - Rzędy gier mają strzałki ‹ › na krawędziach (tylko na komputerze, pojawiają się gdy jest co przewijać); na telefonie przewija się palcem. Kod: addCat() w js/modern-hub.js, style na końcu css/modern-hub.css.
 - Statystyki (Rankingi → Statystyki): układ kart (filtry, podsumowanie z pierścieniem, siatka „Podział na gry / Z kim grasz / Ostatnie gry”). Znaczniki w stRender() (js/core-platform.js), style w ostatniej sekcji css/modern-hub.css.
 - Czas gry (Rankingi → Czas gry): karty z paskami czasu i zakładki Moje/Znajomi w motywie (js/playtime.js + sekcja CZAS GRY w css/modern-hub.css).
+
+CZAPKI NA AVATAR (js/hats.js + css/hats.css + assets/czapki/):
+- Sklep (lewe menu) sprzedaje „Paczkę czapek” za 75 pączków: 1 karta = 1 fragment jednej czapki (np. 2/5). Komplet fragmentów odblokowuje czapkę, którą można założyć na avatar (widzą ją też znajomi).
+- Rzadkości (szansa na kartę): Zwykła 55%, Rzadka 28%, Epicka 13%, Legendarna 4%. Im rzadsza czapka, tym więcej fragmentów (3 / 4 / 5 / 6). Duplikat fragmentu zwraca 5 / 10 / 20 / 40 pączków.
+- Dane: users/{uid}/hats = {f:{id:maska fragmentów}, eq:id, n:liczba paczek}; założona czapka kopiowana do publicUsers/{uid}/hat. Bez uprawnień do zapisu kolekcja działa lokalnie (localStorage).
+- Nowe czapki, ceny i szanse zmienisz w tablicach HATS, RAR i stałej PRICE na górze js/hats.js (grafikę wrzuć do assets/czapki/; pliki .webp przycięte do kształtu, ok. 720 px szerokości; paczka.webp to grafika paczki w sklepie). Jest 14 czapek: zwykłe 5, rzadkie 4, epickie 3, legendarne 2.
+- Zmiany w starym kodzie: accAvatarHTML() w js/core-platform.js (5. argument = czapka), hubTab(37) renderuje Sklep, index.html (hats.js i hats.css).
+- Jeśli Firebase ma reguły ograniczające zapis, dodaj dla users/{uid}/hats i publicUsers/{uid}/hat takie same uprawnienia jak dla users/{uid}/avatar.
+- Tryb testowy w Sklepie (widoczny tylko dla admina): +100 / +500 / +5000 pączków, odblokowanie wszystkich czapek i wyzerowanie kolekcji. Z konsoli przeglądarki działa też: ECON.addDonuts(1000).

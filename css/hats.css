@@ -1,0 +1,134 @@
+/* ===== Czapki na avatar + Sklep z paczkami (js/hats.js). Ładowany po modern-hub.css ===== */
+.acchatw{isolation:isolate;position:relative;display:inline-block;vertical-align:middle;flex:none;line-height:0;overflow:visible}
+.acchatw>.accav{margin:0!important;position:relative;z-index:1}
+.acchatsh{position:absolute;inset:0;z-index:1;border-radius:50%;overflow:hidden;pointer-events:none}
+.acchatsi{position:absolute;max-width:none;height:auto;pointer-events:none;user-select:none}
+.acchat.bk{z-index:0}
+.acchat{position:absolute;z-index:2;max-width:none;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 .5px 1px #0006)}
+#accbar .acchatw,.frrow .acchatw{margin-right:6px}
+#frbox .frav .acchatw{margin:0}
+.frprofile-avatar:has(.acchatw){overflow:visible!important}
+
+/* ----- Sklep ----- */
+#hatshop{max-width:980px;margin:0 auto;text-align:left;--hs-line:var(--mh-line,#ffffff2e);--hs-surf:var(--mh-surf,#ffffff12);--hs-ink:var(--mh-ink,#fff);--hs-mut:var(--mh-mut,#c4bde0);--hs-acc:var(--mh-acc,#9b8cff)}
+#hatshop h2{text-align:center;margin-bottom:14px}
+#hatshop .hs-top{display:grid;grid-template-columns:1fr 230px;gap:16px;align-items:stretch}
+#hatshop section{border:1px solid var(--hs-line);border-radius:22px;background:var(--hs-surf)}
+#hatshop .hs-pack{display:flex;gap:20px;align-items:center;padding:20px}
+#hatshop .hs-packart{position:relative;flex:none;width:132px;height:176px}
+#hatshop .hs-packart span{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;border:3px solid #ffd966;font:800 54px var(--mh-fh,inherit);color:#fff;text-shadow:0 3px 0 #0006;background:linear-gradient(150deg,#7a4bff,#3a1d9e 60%,#1d0f55);box-shadow:0 8px 20px #0007}
+#hatshop .hs-packart span:nth-child(1){transform:rotate(-9deg) translateX(-14px);opacity:.75}
+#hatshop .hs-packart span:nth-child(2){transform:rotate(8deg) translateX(14px);opacity:.75}
+#hatshop .hs-packart span:nth-child(3){background:linear-gradient(150deg,#ffb347,#ff5e8a 55%,#7a4bff);animation:hsfloat 2.4s ease-in-out infinite alternate}
+@keyframes hsfloat{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-6px) rotate(2deg)}}
+#hatshop .hs-packinfo{min-width:0;flex:1}
+#hatshop .hs-packinfo h3{margin:0 0 6px;font-size:22px}
+#hatshop .hs-packinfo p{margin:0 0 10px;line-height:1.5;font-size:14px;color:var(--hs-mut)}
+#hatshop .hs-odds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#hatshop .hs-odd{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--rc);font-size:12px;font-weight:700}
+#hatshop .hs-odd i{width:8px;height:8px;border-radius:50%;background:var(--rc);box-shadow:0 0 8px var(--rc)}
+#hatshop .hs-buy{display:inline-flex;align-items:center;gap:8px;font-size:17px;padding:10px 20px}
+#hatshop .hs-buy:disabled{opacity:.5;cursor:default}
+#hatshop .hs-low{display:block;margin-top:8px;color:var(--hs-mut);font-size:12px}
+#hatshop .hs-me{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px 14px;text-align:center}
+#hatshop .hs-meav{padding-top:34px;min-height:84px}
+#hatshop .hs-me small{color:var(--hs-mut)}
+#hatshop .hs-h{margin:26px 0 12px;font-size:20px}
+#hatshop .hs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+#hatshop .hs-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 12px 14px;border-radius:18px;border:2px solid color-mix(in srgb,var(--rc) 55%,transparent);background:linear-gradient(170deg,color-mix(in srgb,var(--rc) 14%,transparent),var(--hs-surf));text-align:center}
+#hatshop .hs-card.ok{border-color:var(--rc);box-shadow:0 0 18px color-mix(in srgb,var(--rc) 40%,transparent)}
+#hatshop .hs-card.on{outline:3px solid var(--hs-acc);outline-offset:2px}
+#hatshop .hs-rar{position:absolute;top:8px;left:10px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--rc)}
+#hatshop .hs-card b{font-size:14px;line-height:1.25}
+#hatshop .hs-card small{font-size:12px;color:var(--hs-mut)}
+#hatshop .hs-prog{width:100%;height:6px;border-radius:99px;background:#0004;overflow:hidden}
+#hatshop .hs-prog i{display:block;height:100%;background:var(--rc);border-radius:99px}
+#hatshop .hs-card .lgbtn{margin-top:4px;padding:6px 16px}
+
+/* grafika czapki złożona z fragmentów (kolekcja i karty w paczce) */
+.hs-circ{position:relative;display:grid;place-items:center;width:100%;max-width:150px;aspect-ratio:1;border-radius:50%;border:3px solid color-mix(in srgb,var(--rc,#9b8cff) 70%,transparent);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--rc,#9b8cff) 30%,#2a2150),#120d2e 80%);box-shadow:inset 0 0 22px #000a,0 0 14px color-mix(in srgb,var(--rc,#9b8cff) 30%,transparent)}
+.hs-circ .hs-art{width:80%;max-width:none}
+.hs-circ .hs-base{filter:brightness(0) invert(1) opacity(.14)}
+.hs-circ .hs-part{filter:drop-shadow(0 0 3px #fff9)}
+.hs-circ .hs-part.hi{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px var(--rc,#fff))}
+.hs-art{position:relative;width:100%;max-width:150px}
+.hs-art img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.hs-art .hs-base{filter:brightness(0) opacity(.3)}
+.hs-art .hs-part{position:absolute;left:0;top:0}
+.hs-art .hs-part.hi{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px var(--rc,#fff));animation:hspulse 1s ease-in-out infinite alternate}
+.hs-art.done img{filter:drop-shadow(0 2px 4px #0008)}
+@keyframes hspulse{from{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px var(--rc,#fff))}to{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 18px var(--rc,#fff))}}
+
+/* ----- otwieranie paczki ----- */
+#hatpack{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:14px;background:#06021acc;backdrop-filter:blur(6px);color:#fff;overflow:auto}
+#hatpack .hp-box{width:min(720px,100%);padding:22px 18px;border-radius:24px;border:1px solid var(--mh-line,#ffffff30);background:var(--mh-bg2,#171235);box-shadow:0 24px 70px #000a;text-align:center}
+#hatpack h3{margin:0 0 4px;font-size:24px}
+#hatpack .hp-hint{min-height:20px;margin:0 0 14px;font-size:13px;opacity:.75}
+#hatpack .hp-cards{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+#hatpack .hp-card{width:220px;height:324px;perspective:900px;cursor:pointer}
+#hatpack .hp-in{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+#hatpack .hp-card.flip .hp-in{transform:rotateY(180deg)}
+#hatpack .hp-back,#hatpack .hp-front{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px}
+#hatpack .hp-back{display:grid;place-items:center;border:3px solid #ffd966;background:linear-gradient(150deg,#7a4bff,#3a1d9e 60%,#1d0f55);font:800 64px var(--mh-fh,inherit);text-shadow:0 3px 0 #0006;box-shadow:0 8px 22px #0008}
+#hatpack .hp-card:not(.flip):hover .hp-in{transform:translateY(-6px) rotate(-1.5deg)}
+#hatpack .hp-front{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:26px 12px 14px;border:3px solid var(--rc);background:linear-gradient(170deg,color-mix(in srgb,var(--rc) 28%,#1a1238),#150e30);box-shadow:0 0 26px color-mix(in srgb,var(--rc) 55%,transparent)}
+#hatpack .hp-front.r-l{background:linear-gradient(170deg,#5a4310,#241a05);animation:hsgold 1.6s ease-in-out infinite alternate}
+@keyframes hsgold{from{box-shadow:0 0 16px #ffc83d88}to{box-shadow:0 0 38px #ffc83dcc}}
+#hatpack .hp-rar{position:absolute;top:9px;left:0;right:0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--rc)}
+#hatpack .hp-front .hs-art{max-width:150px}
+#hatpack .hp-front b{font-size:15px;line-height:1.2}
+#hatpack .hp-front small{opacity:.75}
+#hatpack .hp-front em{font-style:normal;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;background:#0005}
+#hatpack .hp-new{color:#7dffb0}#hatpack .hp-dupe{color:#ffd37a}#hatpack .hp-done{color:#fff;background:linear-gradient(90deg,#ff8a3d,#ff4f9a)!important}
+#hatpack .hp-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+#hatpack .hp-btns .lgbtn{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:560px){#hatpack .hp-card{width:150px;height:244px}#hatpack .hp-front .hs-circ{max-width:104px}}
+#hatnote{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.3s;z-index:100002;background:#222;color:#fff;border-radius:14px;padding:12px 18px;max-width:92vw;text-align:center}
+#hatnote.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){#hatshop .hs-top{grid-template-columns:1fr}#hatshop .hs-pack{flex-direction:column;text-align:center}#hatshop .hs-odds{justify-content:center}}
+@media(prefers-reduced-motion:reduce){#hatshop .hs-packart span,#hatpack .hp-in,#hatpack .hp-front.r-l,.hs-art .hs-part.hi{animation:none;transition:none}}
+
+
+#hatshop .hs-empty{padding:18px;text-align:center}
+
+/* dopasowanie do postaci na avatarze (zmienne ustawia js/hats.js po wykryciu postaci) */
+.acchatw.fit .acchat,.acchatw.fit .acchatsi{transform:translate(calc(var(--hx)*var(--S)),calc((var(--hy) + var(--H)*2*var(--C)*.5*var(--hw) - var(--H))*var(--S))) scale(var(--hk))}
+.acchatclone{display:none;position:absolute;left:0;top:0;width:var(--S);height:var(--S);border-radius:50%;object-fit:cover;z-index:1;pointer-events:none;
+  clip-path:ellipse(calc(var(--erx)*100%) calc(var(--ery)*100%) at calc(var(--ecx)*100%) calc(var(--ecy)*100%))}
+.acchatw.fit .acchatclone{display:block}
+.acchatw.fit .acchat.bk{z-index:1}
+
+/* grafika paczki (assets/czapki/paczka.webp) */
+#hatshop .hs-packart{width:150px;height:160px}
+#hatshop .hs-packart img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 14px #0009);animation:hsfloat 2.4s ease-in-out infinite alternate;user-select:none}
+#hatpack .hp-back{background:radial-gradient(circle at 50% 40%,#3a1d9e,#120a38 80%) center/cover;border-color:#ffd966}
+#hatpack .hp-back::after{content:"";position:absolute;inset:14px 8px;background:url("../assets/czapki/paczka.webp?v=3") center/contain no-repeat;filter:drop-shadow(0 6px 10px #000a)}
+
+/* ----- animacja rozrywania paczki ----- */
+#hatpack.tearing .hp-box{visibility:hidden}
+#hatpack.revealed .hp-box{animation:hpbox .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes hpbox{from{opacity:0;transform:scale(.86) translateY(14px)}to{opacity:1;transform:none}}
+#hatpack .hp-tear{position:absolute;inset:0;display:grid;place-items:center;align-content:center;cursor:pointer;overflow:hidden;z-index:3}
+#hatpack .hp-pk{position:relative;width:min(250px,60vw);aspect-ratio:1124/1275;display:grid;place-items:center;animation:hpdrop 1.05s both}
+#hatpack .hp-pkin{position:absolute;inset:0;animation:hpshake 1.05s both}
+#hatpack .hp-pk img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 22px #000b);user-select:none;pointer-events:none}
+#hatpack .hp-glow{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,var(--rc) 0,transparent 62%);opacity:0;animation:hpglow 1.05s both}
+#hatpack .hp-flash{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--rc) 28%,transparent 62%);opacity:0;pointer-events:none}
+#hatpack .hp-spark{position:absolute;left:50%;top:38%;width:var(--sz);height:var(--sz);margin:calc(var(--sz)/-2);border-radius:50%;background:#fff;box-shadow:0 0 10px 3px var(--rc);opacity:0}
+#hatpack .hp-tearhint{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));margin:0;font-size:12px;opacity:.55}
+@keyframes hpdrop{0%{transform:translateY(-110vh) rotate(-12deg) scale(.8)}40%{transform:translateY(8px) rotate(2deg) scale(1)}55%{transform:translateY(0) rotate(0)}100%{transform:scale(1.07)}}
+@keyframes hpshake{0%,50%{transform:none}58%{transform:rotate(-3deg)}66%{transform:rotate(3.5deg)}74%{transform:rotate(-4.5deg) translateX(-3px)}82%{transform:rotate(5deg) translateX(3px)}90%{transform:rotate(-6deg) translateX(-4px)}100%{transform:rotate(6deg) translateX(4px)}}
+@keyframes hpglow{0%,45%{opacity:0;transform:scale(.6)}100%{opacity:.75;transform:scale(1.05)}}
+#hatpack .rip .hp-pk{animation:none;transform:scale(1.07)}
+#hatpack .rip .hp-pkin{animation:none}
+#hatpack .rip .hp-pk-top{animation:hptop .75s cubic-bezier(.3,.6,.4,1) forwards}
+#hatpack .rip .hp-pk-body{animation:hpbody .7s ease-in .1s forwards}
+#hatpack .rip .hp-glow{animation:hpglow2 .8s forwards}
+#hatpack .rip .hp-flash{animation:hpflash .7s ease-out forwards}
+#hatpack .rip .hp-spark{animation:hpspark .8s ease-out var(--dl) forwards}
+@keyframes hptop{0%{transform:none;opacity:1}100%{transform:translate(48%,-150%) rotate(38deg);opacity:0}}
+@keyframes hpbody{0%{transform:none;opacity:1}100%{transform:translateY(8%) scale(1.14);opacity:0}}
+@keyframes hpglow2{0%{opacity:.75}100%{opacity:0;transform:scale(1.5)}}
+@keyframes hpflash{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+@keyframes hpspark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@media(prefers-reduced-motion:reduce){#hatpack .hp-tear{display:none}}
