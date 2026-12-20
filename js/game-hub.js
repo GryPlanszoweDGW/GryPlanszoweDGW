@@ -110,7 +110,7 @@ function init(){
   sg.querySelectorAll('button').forEach(b=>{const m=/hubTab\((\d+)\)/.exec(b.getAttribute('onclick')||'');if(!m)return;const n=+m[1];NAMES[n]=b.textContent;b.dataset.n=n;b.innerHTML=`<span class="tp">${svg(n)}</span><span>${b.textContent}</span>`});
 }
 let pendingOpen=false,lastBtn=null,orig=window.hubTab;
-function order(){return [...document.querySelectorAll('#hubsubg button[data-n]')].map(b=>+b.dataset.n)}
+function order(){return [...document.querySelectorAll('#hubsubg button[data-n]')].filter(b=>!b.classList.contains('mh-hide')||b.classList.contains('on')).map(b=>+b.dataset.n)}
 function closePop(){const hp=document.getElementById('hubp'),bd=document.getElementById('hubbd');if(bd)bd.remove();if(hp){hp.classList.remove('pop','swap');hp.classList.add('gm-off')}}
 function nav(d){const o=order(),cur=document.querySelector('#hubsubg button.on'),i=o.indexOf(+(cur&&cur.dataset.n));if(i<0)return;pendingOpen='swap';window.hubTab(o[(i+d+o.length)%o.length])}
 window.hubTab=function(n){

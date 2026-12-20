@@ -6,11 +6,11 @@ var hub=document.getElementById('hub'),sg=document.getElementById('hubsubg');
 if(!hub||!sg)return;
 var THEMES=[['noc','Baśniowa noc','#6d4aff'],['las','Leśna polana','#5be3a0'],['zmierzch','Złoty zmierzch','#ffa270'],['zima','Zimowa Baśń','#8fd8ff']];
 var CATS=[
- ['Klasyki planszowe','Znane z domowego stołu',[1,26,17,7,15,23,16]],
- ['Karty','Szybkie rundy do kawy',[24,22,19,25]],
- ['Słowa i zagadki','Dla ciekawych świata',[2,5,21,33,34,4,13,30,8]],
- ['Na imprezę','Im więcej osób, tym lepiej',[18,28,29,14,20,3]],
- ['Strategia i akcja','Dla ambitnych',[6,12,27,32]]];
+ ['Planszowe','Znane z domowego stołu',[1,26,17,23,15,3,5,7,20]],
+ ['Karciane','Szybkie rundy do kawy',[24,22,25,18,19]],
+ ['Strategiczne','Dla ambitnych',[6,12,3,23]],
+ ['3D','Gry w trzech wymiarach',[14,29,27,32]],
+ ['Słowa i zagadki','Dla ciekawych świata',[2,4,5,8,13,16,21,28,30,33,34]]];
 var KT='dgw-hub-theme',KR='dgw-hub-recent';
 function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
@@ -83,9 +83,12 @@ function addCat(name,desc,ids){
     setTimeout(upd,0);setTimeout(upd,600);if(window.ResizeObserver)new ResizeObserver(upd).observe(row);
   }
 }
-CATS.forEach(function(c){addCat(c[0],c[1],c[2])});
-var rest=Object.keys(btn).filter(function(n){return!used[n]});
-if(rest.length)addCat('Inne','Pozostałe gry',rest);
+/* kolejność chronologiczna = rosnące numery gier (od najstarszej); ustaw NEWEST_FIRST=true, żeby odwrócić */
+var NEWEST_FIRST=false;
+var chrono=Object.keys(btn).map(Number).sort(function(a,b){return a-b});
+if(NEWEST_FIRST)chrono.reverse();
+addCat('Wszystkie gry',NEWEST_FIRST?'Od najnowszej do najstarszej':'Od najstarszej do najnowszej',chrono);
+sg.classList.add('mh-searching');   /* płaska lista kafelków, bez podziału na kategorie */
 var all=Object.keys(btn).map(function(n){return btn[n]});
 if(!all.length)return;
 function nameOf(b){var s=b.querySelectorAll('span');return s.length?s[s.length-1].textContent:b.textContent}
@@ -104,18 +107,36 @@ var recent=el('div','mh-recent');
 hero.appendChild(feat);hero.appendChild(side);hero.appendChild(find);hero.appendChild(recent);
 sg.parentNode.insertBefore(hero,sg);
 
-/* wyszukiwarka */
+/* filtry: wyszukiwarka + kategoria */
+var catSel='';
+function inCat(b,name){var n=+b.dataset.n,any=false;for(var i=0;i<CATS.length;i++)if(CATS[i][2].indexOf(n)>=0){any=true;if(CATS[i][0]===name)return true}return name==='Inne'&&!any}
 function filter(){
   var q=document.getElementById('mhq').value.trim().toLowerCase();
-  all.forEach(function(b){b.classList.toggle('mh-hide',!!q&&nameOf(b).toLowerCase().indexOf(q)<0)});
+  all.forEach(function(b){
+    var okQ=!q||nameOf(b).toLowerCase().indexOf(q)>=0,okC=!catSel||inCat(b,catSel);
+    b.classList.toggle('mh-hide',!(okQ&&okC));
+  });
   sections.forEach(function(s){s.classList.toggle('mh-hide',!s.querySelector('button:not(.mh-hide)'))});
-  /* przy wyszukiwaniu: sama lista pasujących gier, bez podziału na kategorie */
-  sg.classList.toggle('mh-searching',!!q);
   var any=all.some(function(b){return !b.classList.contains('mh-hide')});
   var em=document.getElementById('mhempty');
-  if(q&&!any){if(!em){em=el('p','mh-empty');em.id='mhempty';em.setAttribute('role','status');sg.appendChild(em)}em.textContent='Nie znaleziono gry „'+document.getElementById('mhq').value.trim()+'”.'}
+  if(!any){if(!em){em=el('p','mh-empty');em.id='mhempty';em.setAttribute('role','status');sg.appendChild(em)}
+    em.textContent=q?'Nie znaleziono gry „'+document.getElementById('mhq').value.trim()+'”'+(catSel?' w kategorii '+catSel:'')+'.':'Brak gier w tej kategorii.'}
   else if(em)em.remove();
 }
+/* pasek kategorii pod grą dnia */
+(function(){
+  var st=document.createElement('style');
+  st.textContent='.mh-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.mh-chip{font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:8px 14px;border-radius:999px;border:2px solid var(--mh-acc,#9b8cff);background:transparent;color:var(--mh-ink,#fff)}.mh-chip small{opacity:.7;margin-left:4px;font-weight:600}.mh-chip[aria-pressed=true]{background:var(--mh-acc,#9b8cff);color:var(--mh-on,#0c0820)}';
+  document.head.appendChild(st);
+  var names=CATS.map(function(c){return c[0]});
+  if(all.some(function(b){return inCat(b,'Inne')}))names.push('Inne');
+  var chips=el('div','mh-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Filtruj gry po kategorii');
+  function mk(label,val,count){var c=el('button','mh-chip',label+' <small>'+count+'</small>');c.type='button';c.dataset.cat=val;c.setAttribute('aria-pressed',val===''?'true':'false');
+    c.onclick=function(){catSel=val;[].forEach.call(chips.children,function(x){x.setAttribute('aria-pressed',x.dataset.cat===val)});filter()};chips.appendChild(c)}
+  mk('Wszystkie','',all.length);
+  names.forEach(function(n){mk(n,n,all.filter(function(b){return inCat(b,n)}).length)});
+  hero.parentNode.insertBefore(chips,sg);
+})();
 document.getElementById('mhq').addEventListener('input',filter);
 if(rb)rb.addEventListener('click',function(){var i=document.getElementById('mhq');if(i.value){i.value='';filter()}},true);
 
