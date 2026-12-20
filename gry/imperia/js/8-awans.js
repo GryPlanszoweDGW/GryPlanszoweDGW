@@ -365,22 +365,37 @@ function snapCities(){
   return S.cities.map(function(c){ return [c.q, c.r, c.o, c.lv || 1]; });
 }
 
+/* Maska odkrycia jest zapisywana osobno dla każdego gracza i każdej rundy.
+   Stare zapisy nie mają masek: korzystamy z aktualnie odkrytych pól,
+   a brak maski gracza nigdy nie oznacza odsłonięcia całej mapy. */
+function snapSeen(){
+  return S.pl.map(function(p){ return rleEnc(p.seen || ''); });
+}
+function fullMapVisible(){
+  return !!((typeof spec !== 'undefined' && spec) || S.reveal || S.over >= 0);
+}
+function seenFor(fr, mi){
+  if (fullMapVisible()) return null;
+  if (fr && Array.isArray(fr.v) && typeof fr.v[mi] === 'string') return rleDec(fr.v[mi]);
+  return S.pl[mi] && S.pl[mi].seen || '';
+}
+function known(seen, ti){ return seen === null || seen.charAt(ti) === '1'; }
+
 function capture(updateCurrent){
   try {
     if (typeof S === 'undefined' || !S || !S.own || !S.t || !S.pl || !S.w || !S.h) return;
     if (!Array.isArray(S.tl)) S.tl = [];
     var rd = S.round || 1;
     var enc = rleEnc(S.own);
-    var cit = snapCities();
+    var cit = snapCities(), vis = snapSeen();
     var last = S.tl.length ? S.tl[S.tl.length - 1] : null;
     if (!last || rd > last.r){
-      S.tl.push({r: rd, o: enc, c: cit});
+      S.tl.push({r: rd, o: enc, c: cit, v: vis});
       if (S.tl.length > 600) S.tl.splice(1, S.tl.length - 600);
     } else if (updateCurrent && rd === last.r){
-      if (last.o !== enc || last.c.length !== cit.length){
-        last.o = enc;
-        last.c = cit;
-      }
+      last.o = enc;
+      last.c = cit;
+      last.v = vis;
     }
   } catch (e) {}
 }
@@ -389,7 +404,7 @@ function capture(updateCurrent){
 var _doEnd = window.doEnd;
 if (typeof _doEnd === 'function'){
   window.doEnd = function(){
-    capture(false);
+    capture(true);
     var res = _doEnd.apply(this, arguments);
     capture(false);
     return res;
@@ -398,16 +413,9 @@ if (typeof _doEnd === 'function'){
 var _render = window.render;
 if (typeof _render === 'function'){
   window.render = function(){
-    try {
-      if (typeof S !== 'undefined' && S && S.own && S.pl){
-        if (!Array.isArray(S.tl) || !S.tl.length || (S.round || 1) > S.tl[S.tl.length - 1].r){
-          capture(false);
-        } else if (S.over >= 0){
-          capture(true);
-        }
-      }
-    } catch (e) {}
-    return _render.apply(this, arguments);
+    var res = _render.apply(this, arguments);
+    capture(true); /* render najpierw aktualizuje pola odkryte przez gracza */
+    return res;
   };
 }
 
@@ -633,8 +641,8 @@ function edgeNb(q, r, k){
 }
 
 /* dopasowanie rozmiaru canvasu i cache podkładu terenu */
-function buildBg(){
-  var w = S.w, h = S.h;
+function buildBg(fr){
+  var w = S.w, h = S.h, seen = seenFor(fr, myPlayerIdx());
   var dpr = Math.min(2, window.devicePixelRatio || 1);
   var cssW = Math.min(860, Math.max(300, (cvEl.parentElement && cvEl.parentElement.clientWidth) || 720));
   var sq3 = Math.sqrt(3);
@@ -646,7 +654,7 @@ function buildBg(){
   var r = Math.max(3, rFit);
   var mapW = unitsW * r, mapH = unitsH * r;
   var cssH = Math.round(mapH + pad * 2);
-  var key = w + 'x' + h + '|' + cssW + 'x' + cssH + '|' + dpr + '|' + (S.t ? S.t.slice(0, 24) : '');
+  var key = w + 'x' + h + '|' + cssW + 'x' + cssH + '|' + dpr + '|' + (S.t || '') + '|' + (seen === null ? '*' : seen);
 
   geom = {
     r: r,
@@ -678,6 +686,7 @@ function buildBg(){
   landCount = 0;
   for (var y = 0; y < h; y++){
     for (var x = 0; x < w; x++){
+      if (!known(seen, y * w + x)) continue;
       var ty = +S.t.charAt(y * w + x) || 0;
       if (ty >= 2) landCount++;
       var cx_ = geom.ox + (x + (y & 1) * 0.5) * geom.hw;
@@ -697,12 +706,12 @@ function buildBg(){
 
 function drawFrame(){
   if (!frames.length || !S) return;
-  buildBg();
   var fr = frames[idx] || frames[0];
+  buildBg(fr);
   var own = fr.dec || (fr.dec = rleDec(fr.o, S.w * S.h));
   var w = S.w, h = S.h, mi = myPlayerIdx();
-  var fullVis = (mi < 0) || !!S.reveal || (S.over >= 0);
-  var seen = (!fullVis && S.pl[mi] && S.pl[mi].seen) ? S.pl[mi].seen : null;
+  var fullVis = fullMapVisible();
+  var seen = seenFor(fr, mi);
 
   var g = cvEl.getContext('2d');
   g.setTransform(geom.dpr, 0, 0, geom.dpr, 0, 0);
@@ -717,7 +726,7 @@ function drawFrame(){
       var ti = y * w + x;
       var o = (+own.charAt(ti) || 0) - 1;
       if (o < 0) continue;
-      if (seen && o !== mi && seen.charAt(ti) !== '1') continue;
+      if (!known(seen, ti)) continue;
       counts[o]++;
       var isMine = (o === mi);
       if (mode === 'mine' && mi >= 0 && !isMine){
@@ -749,7 +758,7 @@ function drawFrame(){
       var o2 = (+own.charAt(ti2) || 0) - 1;
       if (o2 < 0) continue;
       if (mode === 'mine' && mi >= 0 && o2 !== mi) continue;
-      if (seen && o2 !== mi && seen.charAt(ti2) !== '1') continue;
+      if (!known(seen, ti2)) continue;
       var bx = geom.ox + (x2 + (y2 & 1) * 0.5) * geom.hw;
       var by = geom.oy + y2 * 1.5 * geom.r;
       g.strokeStyle = (mode === 'mine' && o2 === mi) ? '#fff4cf' : 'rgba(255,255,255,.72)';
@@ -758,7 +767,7 @@ function drawFrame(){
       for (var k = 0; k < 6; k++){
         var nb = edgeNb(x2, y2, k);
         var nq = nb[0], nr = nb[1];
-        var no = (nq >= 0 && nr >= 0 && nq < w && nr < h) ? ((+own.charAt(nr * w + nq) || 0) - 1) : -1;
+        var no = (nq >= 0 && nr >= 0 && nq < w && nr < h) ? (known(seen, nr * w + nq) ? ((+own.charAt(nr * w + nq) || 0) - 1) : -1) : -1;
         if (no !== o2){
           var v1 = hexVert(bx, by, geom.r, k);
           var v2 = hexVert(bx, by, geom.r, k + 1);
@@ -774,7 +783,7 @@ function drawFrame(){
   (fr.c || []).forEach(function(c){
     var cq = c[0], cr = c[1], co = c[2], clv = c[3] || 1;
     var ti = cr * w + cq;
-    if (seen && co !== mi && seen.charAt(ti) !== '1') return;
+    if (!known(seen, ti)) return;
     if (co >= 0 && co < cityCounts.length) cityCounts[co]++;
     if (mode === 'mine' && mi >= 0 && co !== mi) return;
     var mx = geom.ox + (cq + (cr & 1) * 0.5) * geom.hw;
@@ -809,7 +818,8 @@ function drawFrame(){
     var prevCnt = 0;
     if (prevOwn){
       var targetCh = String(mi + 1);
-      for (var p = 0; p < prevOwn.length; p++) if (prevOwn.charAt(p) === targetCh) prevCnt++;
+      var prevSeen = seenFor(frames[idx - 1], mi);
+      for (var p = 0; p < prevOwn.length; p++) if (known(prevSeen, p) && prevOwn.charAt(p) === targetCh) prevCnt++;
     }
     var curCnt = counts[mi] || 0;
     var diff = idx > 0 ? (curCnt - prevCnt) : 0;
@@ -848,8 +858,9 @@ function frameCounts(i){
   if (f.cnt) return f.cnt;
   var own = f.dec || (f.dec = rleDec(f.o, S.w * S.h)), n = S.pl.length;
   var cnt = new Array(n).fill(0), cit = new Array(n).fill(0);
-  for (var p = 0; p < own.length; p++){ var o = own.charCodeAt(p) - 49; if (o >= 0 && o < n) cnt[o]++; }
-  (f.c || []).forEach(function(c){ if (c[2] >= 0 && c[2] < n) cit[c[2]] += 1; });
+  var seen = seenFor(f, myPlayerIdx());
+  for (var p = 0; p < own.length; p++){ var o = own.charCodeAt(p) - 49; if (known(seen, p) && o >= 0 && o < n) cnt[o]++; }
+  (f.c || []).forEach(function(c){ if (known(seen, c[1] * S.w + c[0]) && c[2] >= 0 && c[2] < n) cit[c[2]] += 1; });
   f.cnt = cnt; f.cit = cit;
   return cnt;
 }
@@ -870,7 +881,7 @@ function epochOf(pi){
     if (d < fall){ fall = d; fs = i; }
   }
   var r0 = frames[gs].r, r1 = frames[gs + W - 1].r, won = 0, lost = 0;
-  (S.btl || []).forEach(function(b){ if (b.r >= r0 && b.r <= r1){ if (b.w === pi) won++; else if (b.l === pi) lost++; } });
+  (S.btl || []).forEach(function(b){ if (b.r >= r0 && b.r <= r1 && battleKnown(b, myPlayerIdx(), frames[gs + W - 1])){ if (b.w === pi) won++; else if (b.l === pi) lost++; } });
   return {land: land, city: city, best: best, gs: gs, ge: gs + W - 1, won: won, lost: lost, rise: rise, rs: rs, re: rs + W - 1, fall: fall, fs: fs, fe: fs + W - 1, W: W};
 }
 function verdict(E, pi){
@@ -950,7 +961,14 @@ function frameRange(i){
   var lo = i > 0 ? frames[i - 1].r : -1e9;
   return [lo, fr ? fr.r : 0];
 }
-function involved(b, mi){ return mode !== 'mine' || mi < 0 || b.w === mi || b.l === mi; }
+function battleKnown(b, mi, fr){
+  if (fullMapVisible() || b.w === mi || b.l === mi) return true;
+  if (b.q == null || b.y == null) return false;
+  return known(seenFor(fr, mi), b.y * S.w + b.q);
+}
+function involved(b, mi){
+  return (mode !== 'mine' || mi < 0 || b.w === mi || b.l === mi) && battleKnown(b, mi, frames[idx]);
+}
 function battlesIn(lo, hi, mi){
   return (S.btl || []).filter(function(b){ return b.r > lo && b.r <= hi && involved(b, mi); });
 }
@@ -958,12 +976,11 @@ function drawBattles(g, mi){
   if (!S.btl || !S.btl.length) return;
   var hiR = frames[idx].r;
   var w = S.w;
-  var mi_ = mi;
-  var seen = (mi_ >= 0 && !(S.reveal || S.over >= 0) && S.pl[mi_] && S.pl[mi_].seen) ? S.pl[mi_].seen : null;
+  var seen = seenFor(frames[idx], mi);
   var lo0 = frameRange(Math.max(0, idx - 3))[0];
   battlesIn(lo0, hiR, mi).forEach(function(b){
     if (b.q == null || b.y == null) return;
-    if (seen && b.w !== mi_ && b.l !== mi_ && seen.charAt(b.y * w + b.q) !== '1') return;
+    if (!known(seen, b.y * w + b.q)) return;
     var age = 0;
     for (var k = idx; k >= 0; k--){ var rg = frameRange(k); if (b.r > rg[0] && b.r <= rg[1]) break; age++; }
     var alpha = age === 0 ? 1 : Math.max(0.18, 0.6 - age * 0.18);
@@ -1120,13 +1137,14 @@ function syncTabs(){
 
 function openModal(){
   if (typeof S === 'undefined' || !S || !S.own || !S.t) return;
-  capture(false);
-  frames = (S.tl || []).map(function(f){ return {r: f.r, o: f.o, c: f.c}; });
+  capture(true);
+  frames = (S.tl || []).map(function(f){ return {r: f.r, o: f.o, c: f.c, v: f.v}; });
   /* jeśli bieżący stan różni się od ostatniej nagranej rundy, dopisz klatkę „teraz” */
   var curEnc = rleEnc(S.own);
   var last = frames.length ? frames[frames.length - 1] : null;
-  if (!last || last.o !== curEnc){
-    frames.push({r: S.round || 1, o: curEnc, c: snapCities(), live: true});
+  var curCities = snapCities(), curSeen = snapSeen();
+  if (!last || last.o !== curEnc || JSON.stringify(last.c) !== JSON.stringify(curCities) || JSON.stringify(last.v) !== JSON.stringify(curSeen)){
+    frames.push({r: S.round || 1, o: curEnc, c: curCities, v: curSeen, live: true});
   }
   rangeEl.max = String(Math.max(0, frames.length - 1));
   idx = 0; epochKey = ''; epSel = -1;

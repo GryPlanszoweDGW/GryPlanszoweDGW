@@ -7,21 +7,26 @@ var SK_COST = 40, SK_STEP = 96;
 
 /* --- efekty (te same 4 gałęzie dla każdej nacji; nazwy i klimat są unikalne) --- */
 var SK_EFF = {
-  w: [{atk:1},{fort:1},{atk:1},{disc:1},{disc:1},{atk:1},{fort:1},{dmg:1},{crit:1},{hp:1},{dmg:1},{loot:1},{crit:1},{inc:1},{inc:1},{inc:1},{dmg:1}],
-  e: [{inc:1},{inc:1},{disc:1},{inc:1},{inc:1},{vis:1},{inc:2},{inc:1},{inc:1},{inc:1},{inc:1},{inc:1},{inc:2},{loot:1},{inc:1},{inc:1},{inc:1}],
-  z: [{vis:1},{inc:1},{mov:1},{vis:1},{inc:1},{inc:1},{inc:1},{amb:1},{bmov:1},{rng:1},{inc:1},{bmov:1},{inc:2},{amb:1},{inc:1},{inc:1},{inc:1}],
-  d: [{def:1},{fort:1},{def:1},{inc:1},{def:1},{disc:1},{inc:1},{hp:1},{wall:1},{hp:1},{wall:1},{inc:1},{hp:1},{inc:1},{inc:1},{inc:1},{inc:1}]
+  /* WOJNA: atak, obrażenia, krytyki, łupy, zasadzki */
+  w: [{atk:1},{hp:1},{atk:1},{dmg:1},{crit:1},{amb:1},{atk:1},{bmov:1},{loot:1},{dmg:1},{hp:1},{crit:1},{dmg:1},{loot:1},{amb:1},{bmov:1},{hp:1}],
+  /* GOSPODARKA: złoto na turę, dochód z miast, niższe koszty utrzymania i werbunku */
+  e: [{inc:1},{cinc:1},{disc:1},{inc:1},{upk:1},{cinc:1},{inc:1},{disc:1},{inc:1},{inc:1},{upk:1},{cinc:1},{inc:2},{inc:1},{disc:1},{upk:1},{inc:1}],
+  /* ZWIAD: wzrok, ruch, zasięg łuczników, zasadzki, krytyki i łupy */
+  z: [{vis:1},{inc:1},{mov:1},{vis:1},{rng:1},{bmov:1},{vis:1},{amb:1},{inc:1},{crit:1},{loot:1},{inc:1},{inc:2},{mov:1},{bmov:1},{vis:1},{rng:1}],
+  /* OBRONA: obrona, mury, twarde jednostki, tańsze utrzymanie wojska */
+  d: [{def:1},{fort:1},{def:1},{wall:1},{def:1},{disc:1},{hp:1},{fort:1},{wall:1},{hp:1},{upk:1},{hp:1},{fort:1},{inc:1},{cinc:1},{hp:1},{upk:1}]
 };
 /* nazwy dodatkowych umiejętności (wspólne dla nacji): indeksy 7-16 */
 var SK_XN = {
-  w:'Szlifowane Ostrza|Cios w Słaby Punkt|Weterani Bitew|Ciężkie Uderzenie|Zwycięski Rabunek|Mistrz Pola Bitwy|Kontrybucja Wojenna|Trofea Wojenne|Okup za Jeńców|Dobijanie Rannych'.split('|'),
-  e:'Kopalnie|Rzemiosło|Spichlerze|Sieć Handlowa|Banki|Złoty Wiek|Konfiskata Łupów|Cło Graniczne|Targi Miejskie|Złote Żyły'.split('|'),
-  z:'Zasadzka|Szybkie Nogi|Dalekosiężne Łuki|Mapy Wywiadu|Marsz Forsowny|Szpiedzy w Obozie|Atak z Zaskoczenia|Handel Informacją|Przemytnicy|Sieć Szpiegów'.split('|'),
-  d:'Hartowane Zbroje|Wzmocnione Mury|Twarde Chłopy|Kamienne Bastiony|Spichlerz Oblężniczy|Niezłomna Obrona|Podatek Warowny|Warty Straży|Zapasy Twierdzy|Dziedzictwo Obrońców'.split('|')
+  w:'Marsz Bojowy|Zwycięski Rabunek|Ciężkie Uderzenie|Weterani Bitew|Cios w Słaby Punkt|Mistrz Pola Bitwy|Trofea Wojenne|Atak z Zaskoczenia|Szybki Manewr|Hartowani Wojownicy'.split('|'),
+  e:'Rzemiosło|Kopalnie|Sieć Handlowa|Zaopatrzenie Polowe|Targi Miejskie|Złoty Wiek|Banki|Zbrojownie Cechowe|Racjonalny Żołd|Złote Żyły'.split('|'),
+  z:'Zasadzka|Handel Informacją|Cios w Plecy|Rabunek Tyłów|Przemytnicy|Sieć Szpiegów|Szybkie Nogi|Marsz Forsowny|Mapy Wywiadu|Dalekosiężne Łuki'.split('|'),
+  d:'Niezłomna Obrona|Wzmocnione Mury|Hartowane Zbroje|Warty Straży|Twarde Chłopy|Kamienne Bastiony|Podatek Warowny|Zapasy Twierdzy|Dziedzictwo Obrońców|Spichlerz Oblężniczy'.split('|')
 };
-var SK_ICON = {atk:'⚔️',def:'🛡️',fort:'🏰',disc:'🏷️',inc:'💰',vis:'👁️',mov:'🐎',hp:'❤️',rng:'🏹',crit:'🎯',dmg:'🗡️',bmov:'👟',loot:'💎',amb:'🌑',wall:'🧱'};
-var SK_CAP = {atk:3,def:3,fort:3,disc:4,vis:3,mov:1,inc:99,hp:4,rng:1,crit:2,dmg:3,bmov:2,loot:2,amb:2,wall:2};
+var SK_ICON = {atk:'⚔️',def:'🛡️',fort:'🏰',disc:'🏷️',inc:'💰',vis:'👁️',mov:'🐎',hp:'❤️',rng:'🏹',crit:'🎯',dmg:'🗡️',bmov:'👟',loot:'💎',amb:'🌑',wall:'🧱',cinc:'🏙️',upk:'📉'};
+var SK_CAP = {atk:3,def:3,fort:3,disc:4,vis:4,mov:2,inc:99,hp:8,rng:2,crit:3,dmg:3,bmov:3,loot:3,amb:3,wall:2,cinc:4,upk:5};
 var SK_LBL = {w:['WOJNA','⚔️'],e:['GOSPODARKA','💰'],z:['ZWIAD','🧭'],d:['OBRONA','🛡️']};
+var SK_COL = {w:'#e5604f',e:'#e8b93c',z:'#4cc38a',d:'#5aa0e8'};
 /* gałęzie: góra = wojna, prawo = gospodarka, dół = zwiad, lewo = obrona */
 var SK_ARMS = [{k:'w',dx:0,dy:-1},{k:'e',dx:1,dy:0},{k:'z',dx:0,dy:1},{k:'d',dx:-1,dy:0}];
 /* a = odległość wzdłuż ramienia, l = odchylenie, p = rodzice (indeksy) – wystarczy jeden */
@@ -99,7 +104,7 @@ function skDesc(n){
   if(e.def) return '+' + e.def + ' do obrony Twoich jednostek w bitwie';
   if(e.fort) return '+' + e.fort + ' do obrony, gdy to Ty się bronisz';
   if(e.disc) return 'Wszystkie jednostki tańsze o ' + e.disc + ' złota (min. cena 5)';
-  if(e.inc) return '+' + e.inc + ' złota na turę';
+  if(e.inc) return '+' + e.inc + ' złota na turę ze skarbca';
   if(e.vis) return '+' + e.vis + ' do zasięgu widzenia';
   if(e.mov) return '+' + e.mov + ' do ruchu jednostek';
   if(e.hp) return '+' + (e.hp * HP_PT) + ' HP każdej jednostki w bitwie';
@@ -109,6 +114,8 @@ function skDesc(n){
   if(e.bmov) return '+' + e.bmov + ' do ruchu jednostek w bitwie';
   if(e.loot) return '+' + e.loot + ' złota za każdą zabitą jednostkę wroga';
   if(e.amb) return '+' + e.amb + ' do ataku w pierwszej turze bitwy (gdy atakujesz)';
+  if(e.cinc) return '+' + e.cinc + ' złota na turę za każde Twoje miasto';
+  if(e.upk) return 'Utrzymanie wojska i robotników tańsze o ' + e.upk + ' złota na turę';
   if(e.wall) return 'Mury Twoich miast dają +' + e.wall + ' osłony więcej';
   return '';
 }
@@ -121,56 +128,99 @@ function skDesc(n){
   '#skBtn.dot::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;background:#f0a030;border-radius:50%;box-shadow:0 0 8px #f0a030}',
   '#skBtn.on{background:#d9d6cb;color:#15191f}',
   '#sk{display:none;flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;',
-  ' background:radial-gradient(ellipse at 50% 45%,#1a1d22 0,#0d0f13 55%,#07080a 100%)}',
-  '#sk::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;',
-  ' background:repeating-radial-gradient(ellipse at 30% 30%,transparent 0 38px,rgba(255,255,255,.025) 39px 40px),repeating-radial-gradient(ellipse at 75% 70%,transparent 0 52px,rgba(255,255,255,.02) 53px 54px)}',
+  ' background:radial-gradient(ellipse at 50% 45%,#1b1f27 0,#0d0f14 58%,#06070a 100%)}',
+  '#sk::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;',
+  ' background-image:radial-gradient(1.2px 1.2px at 20px 30px,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 90px 120px,rgba(255,255,255,.4),transparent),radial-gradient(1.5px 1.5px at 160px 60px,rgba(240,204,131,.5),transparent),radial-gradient(1px 1px at 230px 180px,rgba(255,255,255,.35),transparent);',
+  ' background-size:260px 220px,310px 270px,370px 330px,430px 390px}',
+  '#sk::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}',
   '#sk.drag{cursor:grabbing}',
   '#game.sk-on #main,#game.sk-on #act,#game.sk-on #toast{display:none!important}',
   '#game.sk-on #sk{display:block}',
-  '#skw{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}',
+  '#skw{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;z-index:1}',
+  '#skw.anim{transition:transform .45s cubic-bezier(.2,.8,.2,1)}',
   '#skw svg{position:absolute;left:-1400px;top:-1400px;width:2800px;height:2800px;pointer-events:none;overflow:visible}',
-  '#skw line{stroke:#4a4d54;stroke-width:3;stroke-linecap:round}',
-  '#skw line.av{stroke:#8c8f96}',
-  '#skw line.ow{stroke:var(--nc);stroke-width:4;filter:drop-shadow(0 0 5px var(--nc))}',
-  '.skn{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:11px;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;',
-  ' background:linear-gradient(145deg,#2a2d33,#17191d);border:2px solid #3c3f46;cursor:pointer;transition:transform .15s,box-shadow .2s,filter .2s}',
-  '.skn i{font-style:normal;font-size:27px;line-height:1;transform:rotate(-45deg);filter:grayscale(1) brightness(.7)}',
-  '.skn:hover{transform:rotate(45deg) scale(1.1)}',
-  '.skn.lk{opacity:.55}',
-  '.skn.av{background:linear-gradient(145deg,#3b3e45,#22252a);border-color:#b9bcc4;box-shadow:0 0 0 0 rgba(240,204,131,.5);animation:skpulse 2s infinite}',
-  '.skn.av i{filter:grayscale(.3) brightness(1)}',
-  '.skn.ow{background:linear-gradient(145deg,#e6e3d8,#c9c6ba);border-color:var(--nc);box-shadow:0 0 16px -2px var(--nc)}',
-  '.skn.ow i{filter:none}',
-  '.skn.sel{outline:3px solid #f0cc83;outline-offset:5px}',
-  '@keyframes skpulse{0%{box-shadow:0 0 0 0 rgba(240,204,131,.45)}70%{box-shadow:0 0 0 14px rgba(240,204,131,0)}100%{box-shadow:0 0 0 0 rgba(240,204,131,0)}}',
-  '.skhub{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:14px;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;',
-  ' background:linear-gradient(145deg,#32353c,#16181c);border:3px solid #e6e3d8;box-shadow:0 0 28px -4px var(--nc),inset 0 0 22px rgba(0,0,0,.5)}',
-  '.skhub i{font-style:normal;font-size:44px;transform:rotate(-45deg)}',
-  '.sklb{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;pointer-events:none;font-family:Fredoka,Inter,sans-serif;font-weight:700;letter-spacing:.08em;color:#cfd3da;font-size:15px;text-shadow:0 2px 6px #000}',
-  '.sklb small{display:block;font-weight:500;letter-spacing:.04em;color:var(--nc);font-size:12px;filter:brightness(1.4)}',
-  '.skbox{position:absolute;top:14px;z-index:4;display:flex;align-items:center;gap:12px;padding:10px 18px;background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);',
+  '#skbg{position:absolute;left:-1300px;top:-1300px;width:2600px;height:2600px;border-radius:50%;pointer-events:none;',
+  ' background:conic-gradient(from -45deg,#e5604f1c 0 25%,#e8b93c1c 25% 50%,#4cc38a1c 50% 75%,#5aa0e81c 75% 100%);',
+  ' -webkit-mask-image:radial-gradient(circle,#000 0,#000 30%,transparent 68%);mask-image:radial-gradient(circle,#000 0,#000 30%,transparent 68%)}',
+  '#skw .ring{fill:none;stroke:rgba(255,255,255,.06);stroke-width:2;stroke-dasharray:4 14}',
+  '#skw path{fill:none;stroke-linecap:round}',
+  '#skw .lnb{stroke:#0b0c0f;stroke-width:10}',
+  '#skw .ln{stroke:#3a3d45;stroke-width:4}',
+  '#skw .ln.av{stroke:var(--bc);stroke-width:4;stroke-dasharray:3 11;animation:skflow 1.2s linear infinite}',
+  '#skw .ln.ow{stroke:var(--bc);stroke-width:6;filter:drop-shadow(0 0 6px var(--bc))}',
+  '#skw .ln.hl{stroke:#f0cc83;stroke-width:6;filter:drop-shadow(0 0 6px #f0cc83)}',
+  '@keyframes skflow{to{stroke-dashoffset:-28}}',
+  '.skn{position:absolute;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;',
+  ' background:radial-gradient(circle at 35% 28%,#3b3f48,#16181d 75%);border:3px solid #3a3d45;box-shadow:inset 0 0 0 3px #0e1013,0 6px 14px rgba(0,0,0,.55);transition:transform .15s,box-shadow .25s}',
+  '.skn i{font-style:normal;font-size:30px;line-height:1;filter:grayscale(1) brightness(.6);transition:filter .2s}',
+  '.skn:hover{transform:scale(1.12);z-index:30}',
+  '.skn.sm{width:58px;height:58px;margin:-29px 0 0 -29px}.skn.sm i{font-size:25px}',
+  '.skn.mid{width:78px;height:78px;margin:-39px 0 0 -39px}.skn.mid i{font-size:34px}',
+  '.skn.mid::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:1.5px solid rgba(255,255,255,.18)}',
+  '.skn.cap{width:96px;height:96px;margin:-48px 0 0 -48px;border-width:4px}.skn.cap i{font-size:44px}',
+  '.skn.cap::before{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px dotted color-mix(in srgb,var(--bc) 80%,#fff);opacity:.85}',
+  '.skn.cap::after{content:"★";position:absolute;top:-34px;left:50%;transform:translateX(-50%);font-size:26px;line-height:1;color:#6b6f78;text-shadow:0 2px 4px #000}',
+  '.skn.cap.av::after,.skn.cap.ow::after{color:#f6d77a;text-shadow:0 0 12px #f6d77a}',
+  '.skn.sp::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px dotted #7ec8ff}',
+  '.skn.lk{opacity:.6}',
+  '.skn.av{border-color:var(--bc);animation:skpulse 2.2s infinite}',
+  '.skn.av i{filter:grayscale(.15) brightness(1.05)}',
+  '.skn.ow{background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--bc) 45%,#fff),color-mix(in srgb,var(--bc) 75%,#222) 80%);border-color:#fff3d6;',
+  ' box-shadow:inset 0 0 0 3px rgba(0,0,0,.25),0 0 22px 2px color-mix(in srgb,var(--bc) 70%,transparent)}',
+  '.skn.ow i{filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}',
+  '.skn.sel{outline:4px solid #f0cc83;outline-offset:6px;transform:scale(1.12);z-index:31}',
+  '.skn s{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);text-decoration:none;font:700 17px Fredoka,Inter,sans-serif;padding:1px 10px;border-radius:99px;background:#0e1013;border:1.5px solid #5c5f68;color:#9aa0ab;white-space:nowrap;pointer-events:none}',
+  '.skn.av s{color:#f0cc83;border-color:#f0cc83}',
+  '.skn.av.poor s{color:#ff9d8f;border-color:#c0544a}',
+  '.skn u{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:#fff3d6;color:#1a1408;font-size:15px;font-weight:900;text-decoration:none;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}',
+  '.skn em{position:absolute;top:calc(100% + 24px);left:50%;transform:translateX(-50%);white-space:nowrap;font:600 22px Fredoka,Inter,sans-serif;font-style:normal;color:#f0d9ad;background:rgba(10,12,15,.94);border:1px solid rgba(255,255,255,.18);padding:3px 12px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .15s}',
+  '.skn:hover em,.skn.sel em{opacity:1}',
+  '@keyframes skpulse{0%{box-shadow:inset 0 0 0 3px #0e1013,0 0 0 0 color-mix(in srgb,var(--bc) 55%,transparent)}70%{box-shadow:inset 0 0 0 3px #0e1013,0 0 0 16px transparent}100%{box-shadow:inset 0 0 0 3px #0e1013,0 0 0 0 transparent}}',
+  '.skhub{position:absolute;width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;',
+  ' background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--nc) 35%,#3a3e46),#14161a 78%);border:4px solid #f0e6c8;box-shadow:0 0 40px 6px color-mix(in srgb,var(--nc) 55%,transparent),inset 0 0 26px rgba(0,0,0,.6)}',
+  '.skhub::before{content:"";position:absolute;inset:-18px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--nc) 70%,#fff);opacity:.7;animation:skspin 40s linear infinite}',
+  '.skhub::after{content:"";position:absolute;inset:-34px;border-radius:50%;border:1px solid rgba(255,255,255,.12)}',
+  '.skhub i{font-style:normal;font-size:54px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}',
+  '.skhub.sel{outline:4px solid #f0cc83;outline-offset:8px}',
+  '@keyframes skspin{to{transform:rotate(360deg)}}',
+  '.sklb{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;pointer-events:none;font-family:Fredoka,Inter,sans-serif;font-weight:700;letter-spacing:.1em;color:#fff;font-size:34px;padding:12px 30px 14px;border-radius:18px;',
+  ' background:linear-gradient(160deg,color-mix(in srgb,var(--bc) 38%,#14161a),#0f1115);border:2px solid var(--bc);box-shadow:0 0 30px -6px var(--bc),0 8px 20px rgba(0,0,0,.5);text-shadow:0 2px 6px #000}',
+  '.sklb small{display:block;font-weight:500;letter-spacing:.04em;color:color-mix(in srgb,var(--bc) 55%,#fff);font-size:22px}',
+  '.sklb .pg{display:block;margin:8px auto 0;width:200px;height:9px;border-radius:9px;background:rgba(0,0,0,.55);overflow:hidden;border:1px solid rgba(255,255,255,.15)}',
+  '.sklb .pg b{display:block;height:100%;background:var(--bc);box-shadow:0 0 10px var(--bc)}',
+  '.sklb .pn{display:block;font-size:20px;letter-spacing:.06em;color:#e8edf5;margin-top:4px;font-weight:600}',
+  '.skbox{position:absolute;top:14px;z-index:4;display:flex;align-items:center;gap:12px;padding:10px 18px;background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:14px;',
   ' font-family:Fredoka,Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#e8edf5;pointer-events:none;cursor:default}',
   '.skbox b{font-size:34px;line-height:1;font-weight:600}',
   '.skbox span{font-size:15px;font-weight:600;color:#cfd3da}',
   '#skg{left:14px}',
   '#skc{right:14px;flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,color-mix(in srgb,var(--nc) 30%,transparent),rgba(255,255,255,.02));border-color:color-mix(in srgb,var(--nc) 50%,transparent)}',
   '#skc span{color:var(--nc);filter:brightness(1.4)}',
+  '#skleg{position:absolute;left:50%;top:22px;transform:translateX(-50%);z-index:4;display:flex;gap:14px;padding:7px 14px;border-radius:99px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);font-size:12px;color:#c5ccd8;pointer-events:none;white-space:nowrap}',
+  '#skleg span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid #3a3d45;background:#1b1d22}',
+  '#skleg .o::before{background:#e8c36a;border-color:#fff3d6}#skleg .a::before{border-color:#e8c36a}',
   '#skbon{position:absolute;right:14px;top:84px;z-index:4;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:300px;pointer-events:none}',
   '#skbon em{font-style:normal;font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);color:#e8d5aa}',
-  '#skd{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;width:min(560px,calc(100% - 24px));display:flex;gap:14px;align-items:center;padding:14px 16px;',
-  ' background:linear-gradient(150deg,rgba(30,34,41,.97),rgba(14,16,20,.97));border:1px solid rgba(255,255,255,.12);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.5);cursor:default}',
-  '#skd .ic{flex:none;width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;background:#d9d6cb;border:2px solid var(--nc)}',
+  '#skd{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;width:min(580px,calc(100% - 24px));display:flex;gap:14px;align-items:center;padding:14px 16px;',
+  ' background:linear-gradient(150deg,rgba(30,34,41,.97),rgba(14,16,20,.97));border:1px solid rgba(255,255,255,.12);border-left:5px solid var(--bc,#666);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.5);cursor:default}',
+  '#skd .ic{flex:none;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;',
+  ' background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--bc,#888) 45%,#fff),color-mix(in srgb,var(--bc,#888) 75%,#222));border:3px solid #fff3d6;box-shadow:0 0 16px -2px var(--bc,#888)}',
   '#skd .tx{flex:1;min-width:0}',
   '#skd h4{margin:0;font-family:Fredoka,Inter,sans-serif;font-size:18px;color:#f0d9ad;letter-spacing:.02em}',
   '#skd p{margin:2px 0 0;font-size:13px;color:#b7c0cd;line-height:1.4}',
-  '#skd .br{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--nc);filter:brightness(1.4)}',
+  '#skd .br{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--bc);filter:brightness(1.4)}',
+  '#skd .ef{display:inline-block;margin-top:6px;font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#e8d5aa}',
+  '#skd .rq{margin-top:5px;font-size:12px;color:#ffb98f}',
   '#skd button{flex:none;min-width:130px;padding:11px 14px;font-weight:700;border-radius:12px;background:linear-gradient(#e9c982,#c9a054);color:#1a1408;border:0}',
   '#skd button:disabled{background:#2a2e36;color:#8c95a3;opacity:1}',
   '#skd button.done{background:#d9d6cb;color:#15191f}',
-  '#skd.empty{justify-content:center;color:#9aa6b6;font-size:14px}',
+  '#skd.empty{justify-content:center;color:#9aa6b6;font-size:14px;border-left-color:rgba(255,255,255,.12)}',
   '#skz{position:absolute;left:14px;top:84px;z-index:4;display:flex;flex-direction:column;gap:6px}',
-  '#skz button{width:38px;height:38px;padding:0;font-size:18px;border-radius:10px;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}',
+  '#skz button{width:38px;height:38px;padding:0;font-size:18px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}',
+  '#skz button[data-f]{border:2px solid;font-size:16px}',
+  '#skz hr{width:100%;border:0;border-top:1px solid rgba(255,255,255,.12);margin:2px 0}',
   '#sktoast{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);z-index:6;padding:8px 14px;border-radius:12px;background:rgba(40,16,16,.95);border:1px solid #a24;color:#ffb3b3;font-size:13px;display:none;pointer-events:none}',
+  '@media(max-width:1000px){#skleg{display:none}}',
   '@media(max-width:700px){.skbox b{font-size:24px}.skbox span{font-size:11px}.skbox{padding:7px 11px;top:8px}#skbon{top:62px;max-width:170px}#skz{top:62px}#skd{flex-wrap:wrap}#skd button{width:100%}}'
   ].join('\n');
   document.head.appendChild(st);
@@ -180,8 +230,10 @@ function skDesc(n){
 var skTab = 'map', skSel = null, skView = {z:1, x:0, y:0, nation:-1}, skSig = '', skMsgT = 0;
 var game = document.getElementById('game'), hdEl = document.getElementById('hd');
 var skEl = document.createElement('div'); skEl.id = 'sk';
-skEl.innerHTML = '<div id="skg" class="skbox"><b id="skgv">0</b><span>Złota</span></div><div id="skc" class="skbox"><b id="skcv">0</b><span>Umiejętności</span></div><div id="skbon"></div>'
-  + '<div id="skz"><button type="button" data-z="1" title="Przybliż">＋</button><button type="button" data-z="-1" title="Oddal">－</button><button type="button" data-z="0" title="Wyśrodkuj">⌖</button></div>'
+skEl.innerHTML = '<div id="skg" class="skbox"><b id="skgv">0</b><span>Złota</span></div><div id="skc" class="skbox"><b id="skcv">0</b><span>Umiejętności</span></div>'
+  + '<div id="skleg"><span class="o">Odblokowana</span><span class="a">Dostępna</span><span>Zablokowana</span></div><div id="skbon"></div>'
+  + '<div id="skz"><button type="button" data-z="1" title="Przybliż">＋</button><button type="button" data-z="-1" title="Oddal">－</button><button type="button" data-z="0" title="Wyśrodkuj">⌖</button><hr>'
+  + SK_ARMS.map(function(a){ return '<button type="button" data-f="' + a.k + '" title="' + SK_LBL[a.k][0] + '" style="border-color:' + SK_COL[a.k] + '">' + SK_LBL[a.k][1] + '</button>' }).join('') + '</div>'
   + '<div id="skw"></div><div id="sktoast"></div><div id="skd" class="empty"></div>';
 game.insertBefore(skEl, document.getElementById('main').nextSibling);
 
@@ -227,21 +279,34 @@ function skRefresh(force){
   skEl.style.setProperty('--nc', col);
   if(skView.nation !== ni){ skView.nation = ni; skFit(); skSel = null }
   var pos = {hub: {x: 0, y: 0}}; nodes.forEach(function(n){ pos[n.id] = n });
-  var lines = '', html = '';
+  var gold = p.g || 0, cntBr = {w: 0, e: 0, z: 0, d: 0}, totBr = {w: 0, e: 0, z: 0, d: 0};
+  nodes.forEach(function(n){ totBr[n.br]++; if(st[n.id] === 'ow') cntBr[n.br]++ });
+  var rings = '', under = '', over = '', html = '';
+  [3, 5, 7, 9, 11].forEach(function(a){ rings += '<circle class="ring" r="' + (a * SK_STEP) + '"/>' });
   nodes.forEach(function(n){
     n.par.forEach(function(q){
-      var a = pos[q], cls = (q === 'hub' || st[q] === 'ow') ? (st[n.id] === 'ow' ? 'ow' : (st[n.id] === 'av' ? 'av' : '')) : '';
-      lines += '<line class="' + cls + '" x1="' + a.x + '" y1="' + a.y + '" x2="' + n.x + '" y2="' + n.y + '"/>';
+      var a = pos[q], dx = n.x - a.x, dy = n.y - a.y, len = Math.hypot(dx, dy) || 1;
+      var mx = (a.x + n.x) / 2, my = (a.y + n.y) / 2, px = -dy / len, py = dx / len, dot = px * mx + py * my;
+      var bend = (dot > 1 ? 1 : dot < -1 ? -1 : 0) * len * .12;
+      var d = 'M' + a.x + ' ' + a.y + ' Q' + (mx + px * bend) + ' ' + (my + py * bend) + ' ' + n.x + ' ' + n.y;
+      var on = (q === 'hub' || st[q] === 'ow'), cls = on ? (st[n.id] === 'ow' ? 'ow' : (st[n.id] === 'av' ? 'av' : '')) : '';
+      if(skSel === n.id || skSel === q) cls += ' hl';
+      under += '<path class="lnb" d="' + d + '"/>';
+      over += '<path class="ln ' + cls + '" style="--bc:' + SK_COL[n.br] + '" d="' + d + '"/>';
     });
   });
-  html += '<svg viewBox="-1400 -1400 2800 2800">' + lines + '</svg>';
+  html += '<div id="skbg"></div><svg viewBox="-1400 -1400 2800 2800">' + rings + under + over + '</svg>';
   SK_ARMS.forEach(function(arm){
-    var d = 11.5 * SK_STEP, lb = SK_LBL[arm.k];
-    html += '<div class="sklb" style="left:' + (arm.dx * d) + 'px;top:' + (arm.dy * d) + 'px">' + lb[1] + ' ' + lb[0] + '<small>' + D.br[arm.k] + '</small></div>';
+    var d = 11.5 * SK_STEP, lb = SK_LBL[arm.k], pc = Math.round(100 * cntBr[arm.k] / totBr[arm.k]);
+    html += '<div class="sklb" style="--bc:' + SK_COL[arm.k] + ';left:' + (arm.dx * d) + 'px;top:' + (arm.dy * d) + 'px">' + lb[1] + ' ' + lb[0] + '<small>' + D.br[arm.k] + '</small><span class="pg"><b style="width:' + pc + '%"></b></span><span class="pn">' + cntBr[arm.k] + '/' + totBr[arm.k] + '</span></div>';
   });
   html += '<div class="skhub' + (skSel === 'hub' ? ' sel' : '') + '" data-id="hub"><i>' + D.ic + '</i></div>';
   nodes.forEach(function(n){
-    html += '<div class="skn ' + st[n.id] + (skSel === n.id ? ' sel' : '') + '" data-id="' + n.id + '" style="left:' + n.x + 'px;top:' + n.y + 'px"><i>' + n.ic + '</i></div>';
+    var s = st[n.id], cls = 'skn ' + s + (skSel === n.id ? ' sel' : '');
+    if(n.idx === 12) cls += ' cap'; else if(n.idx === 3 || n.idx === 6 || n.idx === 9) cls += ' mid'; else if(n.idx > 12 && n.idx < 99) cls += ' sm';
+    if(n.idx === 99) cls += ' sp';
+    if(s === 'av' && gold < n.cost) cls += ' poor';
+    html += '<div class="' + cls + '" data-id="' + n.id + '" style="left:' + n.x + 'px;top:' + n.y + 'px;--bc:' + SK_COL[n.br] + '"><i>' + n.ic + '</i>' + (s === 'ow' ? '<u>✔</u>' : '<s>' + n.cost + '</s>') + '<em>' + n.name + '</em></div>';
   });
   document.getElementById('skw').innerHTML = html;
   skApply();
@@ -250,9 +315,9 @@ function skRefresh(force){
   document.getElementById('skgv').textContent = p.g || 0;
   document.getElementById('skcv').textContent = cnt + '/' + nodes.length;
   var chips = '';
-  ['atk','def','fort','disc','inc','vis','mov','hp','rng','crit','dmg','bmov','loot','amb','wall'].forEach(function(k){
+  ['atk','def','fort','disc','inc','cinc','upk','vis','mov','hp','rng','crit','dmg','bmov','loot','amb','wall'].forEach(function(k){
     var v = skB(pi, k); if(!v) return;
-    var t = {atk:'atak',def:'obrona',fort:'obrona w defensywie',disc:'tańsze jednostki',inc:'złota/turę',vis:'wzrok',mov:'ruch',hp:'HP jednostek',rng:'zasięg łuczników',crit:'szansa na krytyk',dmg:'obrażenia',bmov:'ruch w bitwie',loot:'złota za zabitego',amb:'atak w 1. turze',wall:'osłona murów'}[k];
+    var t = {atk:'atak',def:'obrona',fort:'obrona w defensywie',disc:'tańsze jednostki',inc:'złota/turę',vis:'wzrok',mov:'ruch',hp:'HP jednostek',rng:'zasięg łuczników',crit:'szansa na krytyk',dmg:'obrażenia',bmov:'ruch w bitwie',loot:'złota za zabitego',amb:'atak w 1. turze',wall:'osłona murów',cinc:'złota za miasto/turę',upk:'taniej utrzymanie'}[k];
     chips += '<em>' + SK_ICON[k] + ' +' + v + ' ' + t + '</em>';
   });
   document.getElementById('skbon').innerHTML = chips;
@@ -262,22 +327,27 @@ function skRefresh(force){
 
 function skDetail(pi, info){
   var el = document.getElementById('skd'), p = S.pl[pi], ni = p.ni, D = SK_DATA[ni] || SK_DATA[0];
-  if(!skSel){ el.className = 'empty'; el.innerHTML = 'Wybierz umiejętność, aby zobaczyć szczegóły · Koszt rośnie z poziomem (40–80 ✦)'; return }
+  if(!skSel){ el.className = 'empty'; el.style.removeProperty('--bc'); el.innerHTML = 'Wybierz umiejętność, aby zobaczyć szczegóły · Cztery ścieżki, każda ze specjalizacją · koszt rośnie z poziomem (25–80 ✦)'; return }
   el.className = '';
   if(skSel === 'hub'){
-    var nn = N[ni];
+    var nn = N[ni]; el.style.setProperty('--bc', nn.c || '#d6aa5b');
     el.innerHTML = '<div class="ic">' + D.ic + '</div><div class="tx"><div class="br">Twoja nacja</div><h4>' + nn.n + '</h4><p>Bonus: ' + nn.b + ' · Wada: ' + nn.d + '<br>Rozwijaj cztery ścieżki: wojnę, gospodarkę, zwiad i obronę.</p></div>';
     return;
   }
   var n = info.nodes.filter(function(x){ return x.id === skSel })[0]; if(!n){ skSel = null; return skDetail(pi, info) }
-  var s = info.st[n.id], gold = p.g || 0, my = mineTurn();
-  var btn;
+  var s = info.st[n.id], gold = p.g || 0, my = mineTurn(), btn, req = '';
+  el.style.setProperty('--bc', SK_COL[n.br]);
+  if(s === 'lk'){
+    var nm = n.par.map(function(q){ var x = info.nodes.filter(function(y){ return y.id === q })[0]; return x ? x.name : '' }).filter(Boolean);
+    req = '<div class="rq">🔒 Wymaga: ' + nm.join(' lub ') + '</div>';
+  }
   if(s === 'ow') btn = '<button class="done" disabled>✔ Odblokowana</button>';
-  else if(s === 'lk') btn = '<button disabled>🔒 Najpierw sąsiednia</button>';
+  else if(s === 'lk') btn = '<button disabled>🔒 Zablokowana</button>';
   else if(!my) btn = '<button disabled>Czekaj na swoją turę</button>';
   else if(gold < n.cost) btn = '<button disabled>Brak złota (' + n.cost + ' ✦)</button>';
   else btn = '<button data-buy="' + n.id + '">Odblokuj · ' + n.cost + ' ✦</button>';
-  el.innerHTML = '<div class="ic">' + n.ic + '</div><div class="tx"><div class="br">' + SK_LBL[n.br][1] + ' ' + SK_LBL[n.br][0] + ' · ' + D.br[n.br] + '</div><h4>' + n.name + '</h4><p>' + skDesc(n) + '</p></div>' + btn;
+  el.innerHTML = '<div class="ic">' + n.ic + '</div><div class="tx"><div class="br">' + SK_LBL[n.br][1] + ' ' + SK_LBL[n.br][0] + ' · ' + D.br[n.br] + '</div><h4>' + n.name + '</h4><p>' + skDesc(n) + '</p>'
+    + '<span class="ef">' + (s === 'ow' ? '✔ Odblokowana' : 'Koszt: ' + n.cost + ' ✦') + '</span>' + req + '</div>' + btn;
 }
 
 function skToast(t){
@@ -315,6 +385,7 @@ skEl.addEventListener('pointerup', skUp); skEl.addEventListener('pointercancel',
 skEl.addEventListener('click', function(e){
   if(skMoved){ skMoved = false; return }
   var b = e.target.closest('button[data-buy]'); if(b){ skBuy(b.dataset.buy); return }
+  var fb = e.target.closest('button[data-f]'); if(fb){ skFocus(fb.dataset.f); return }
   var z = e.target.closest('button[data-z]');
   if(z){ var v = +z.dataset.z; if(!v) skFit(); else skZoom(v > 0 ? 1.2 : 1 / 1.2, skEl.clientWidth / 2, skEl.clientHeight / 2); skApply(); return }
   var n = e.target.closest('.skn,.skhub');
@@ -326,6 +397,14 @@ skEl.addEventListener('dblclick', function(e){
 function skZoom(f, cx, cy){
   var nz = Math.max(.3, Math.min(1.8, skView.z * f)); f = nz / skView.z;
   skView.x = cx - (cx - skView.x) * f; skView.y = cy - (cy - skView.y) * f; skView.z = nz;
+}
+function skFocus(k){
+  var arm = SK_ARMS.filter(function(a){ return a.k === k })[0]; if(!arm) return;
+  var w = skEl.clientWidth || 800, h = skEl.clientHeight || 600;
+  var z = Math.max(.35, Math.min(1, Math.min(w, h - 160) / 1500));
+  skView.z = z; skView.x = w / 2 - arm.dx * 5.5 * SK_STEP * z; skView.y = (h - 100) / 2 - arm.dy * 5.5 * SK_STEP * z;
+  var wd = document.getElementById('skw'); wd.classList.add('anim'); skApply();
+  setTimeout(function(){ wd.classList.remove('anim') }, 500);
 }
 skEl.addEventListener('wheel', function(e){
   e.preventDefault(); var r = skEl.getBoundingClientRect();

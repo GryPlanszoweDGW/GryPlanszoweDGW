@@ -682,7 +682,7 @@ function stats(){const mi=meIdx(),met=spec?S.pl.map((_,i)=>i):[mi,...(S.pl[mi].m
  $('stc').innerHTML=`<h3 style="margin-top:0">Statystyki</h3>${t}</table>${battleStats(met)}<p><b>Złoto</b></p>${chart(mk(1))}<p><b>Zarobione łącznie</b></p>${chart(mk(3))}<p><b>Przychód na turę</b></p>${chart(mk(2))}<p><small>Pełna historia do tury ${lim}. Kółko myszy / szczypanie = przybliżenie wykresu, przeciągnięcie = przesuwanie, dwuklik = reset. Widzisz tu siebie i państwa, z którymi kiedykolwiek graniczyłeś. Kolor linii = kolor państwa.</small></p><p><button class="p" onclick="$('st').style.display='none'">Zamknij</button></p>`;$('st').style.display='block';initCharts()}
 function claim(o,q,r,rad,mode,s=S){if(!s.own)return;const a=s.own.split(''),v=String(o+1);for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){if(HD(q,r,x,y)>rad||+s.t[y*s.w+x]<2||hmAt(x,y,s))continue;const i=y*s.w+x,c=a[i];if(c=='0'||mode==2||(mode==1&&x==q&&y==r&&!s.cities.some(k=>k.o!=o&&HD(k.q,k.r,q,r)<=1)))a[i]=v}s.own=a.join('')}
 const terr=i=>S.own?S.own.split('').filter(c=>c==i+1).length:0;
-const income=i=>(S.pl[i].ni==2?1:0)+2*S.cities.filter(c=>c.o==i).length+Math.floor(terr(i)/10)+2*(S.hs||[]).filter(k=>S.own[k]==i+1).length+5*(S.hup||[]).filter(k=>S.own[k]==i+1).length+skB(i,'inc')-upkeep(i)+wxInc(i);
+const income=i=>(S.pl[i].ni==2?1:0)+2*S.cities.filter(c=>c.o==i).length+Math.floor(terr(i)/10)+2*(S.hs||[]).filter(k=>S.own[k]==i+1).length+5*(S.hup||[]).filter(k=>S.own[k]==i+1).length+skB(i,'inc')+skB(i,'cinc')*S.cities.filter(c=>c.o==i).length-Math.max(0,upkeep(i)-skB(i,'upk'))+wxInc(i);
 function buildTower(){if(!mineTurn()||!sel||sel.k!='t')return;const i=sel.r*S.w+sel.q,p=S.pl[S.turn];if(S.own[i]!=S.turn+1||(S.hs||[]).includes(i)||(S.tw||[]).includes(i))return;if((p.g||0)<25){msg='Za mało złota (25).';return render()}p.g-=25;(S.tw=S.tw||[]).push(i);sfx('build');sel=null;msg='Wieża zbudowana (widok + obrona).';save();render()}
 function houseCost(p){return 15+2*(S.hs||[]).filter(i=>+S.own[i]===p+1).length}
 function buildHouse(){if(!mineTurn()||!sel||sel.k!='t')return;const i=sel.r*S.w+sel.q,p=S.pl[S.turn];if(!vision(S.turn)[i]){msg='Nie można budować w mgle wojny – najpierw odkryj to pole.';return render()}if(S.own[i]!=S.turn+1||(S.hs||[]).includes(i)||(S.tw||[]).includes(i))return;const hc=houseCost(S.turn);if((p.g||0)<hc){msg='Za mało złota ('+hc+').';return render()}p.g-=hc;(S.hs=S.hs||[]).push(i);sfx('build');sel=null;msg='Domek zbudowany (+2 złota/turę).';save();render()}
@@ -814,7 +814,7 @@ function runAI(){const p=S.turn,own=()=>S.own||'';let stop=false,atk=false;quiet
    const R=AIL.plan;let ARM=[],EXP=[];
    if(R&&FT&&FH){S.units.forEach(x=>{if(x.o!=p||!MIL(x.k)||x.emb||gar.has(x.id))return;const i=x.r*S.w+x.q;if(FH[i]>=0)ARM.push(x);else if(FT[i]>=0)EXP.push(x)});
     const rd=ARM.filter(x=>FH[x.r*S.w+x.q]<=1).length;
-    if(!AIL.go&&rd>=R.ne){AIL.go=1;AIL.gw=0}else if(AIL.go&&ARM.length<Math.ceil(R.need*.5))AIL.go=0;
+    if(!AIL.go&&(rd>=R.ne||((AIL.gs||0)>=4&&rd>=3))){AIL.go=1;AIL.gw=0}else if(AIL.go&&ARM.length<Math.min(3,Math.ceil(R.need*.5)))AIL.go=0;
     AIL.gs=AIL.go?0:(AIL.gs||0)+1}
    else{AIL.go=0;AIL.gs=0;if(AIL.inv&&AIL.hub)FP=aiField(AIL.hub[0],AIL.hub[1])}
    S.units.filter(u=>u.o==p&&u.k!='F'&&!u.emb&&!gar.has(u.id)).forEach(u=>{
@@ -841,7 +841,7 @@ function runAI(){const p=S.turn,own=()=>S.own||'';let stop=false,atk=false;quiet
        const toT=nb[0],fu=S.units.filter(x=>x.q==toT[0]&&x.r==toT[1]&&x.o!=p);
        if(fu.length){
         const grp=pool.filter(x=>x.mp>0&&S.units.includes(x)&&adj(x,toT[0],toT[1])),ct=S.cities.find(x=>x.q==toT[0]&&x.r==toT[1]&&x.o!=p),
-         dfn=fu.filter(x=>MIL(x.k)).length+(ct?(ct.lv||1):0),minG=inE?Math.max(3,Math.ceil(dfn*1.3)):Math.min(Math.max(3,Math.ceil(R.ne*.8)),pool.length),kf=(AIL.gw||0)>=8?1:1.25;
+         dfn=fu.filter(x=>MIL(x.k)).length+(ct?(ct.lv||1):0),minG=inE?Math.max(3,Math.ceil(dfn*1.3)):Math.min(Math.max(3,Math.ceil(R.ne*.8)),pool.length),kf=(AIL.gw||0)>=3?1:1.25;
         if(grp.length>=minG&&grp.length*AIL.ag>=dfn*kf){
          atk=true;
          if(!S.pl[fu[0].o].ai){startAIBattle(grp.slice(0,BMAX),fu,toT[0],toT[1]);stop=true;break}
@@ -850,7 +850,7 @@ function runAI(){const p=S.turn,own=()=>S.own||'';let stop=false,atk=false;quiet
         break;
        }
        const ds=pool.map(x=>FT[x.r*W+x.q]).filter(d=>d>=0).sort((a,b)=>a-b),med=ds[Math.floor(ds.length/2)];
-       if(FT[toT[1]*W+toT[0]]<med-1)break;
+       if((AIL.gw||0)<3&&FT[toT[1]*W+toT[0]]<med-1)break;
        best=toT;
       }
      }else if(FP){
@@ -859,9 +859,11 @@ function runAI(){const p=S.turn,own=()=>S.own||'';let stop=false,atk=false;quiet
       const dn=free.filter(([q,r])=>FP[r*W+q]>=0&&FP[r*W+q]<FP[ui]).sort((a,b)=>FP[a[1]*W+a[0]]-FP[b[1]*W+b[0]]);
       if(!dn.length)break;best=dn[0];
      }else{
-      const dc=x=>Math.min(99,...S.cities.filter(y=>y.o==p).map(y=>HD(y.q,y.r,x[0],x[1]))),near=free.filter(x=>dc(x)<=7);
-      if(!near.length||(foes.length&&dc([u.q,u.r])<=2))break;
-      best=near.map(x=>[x,(own()[x[1]*W+x[0]]!=String(p+1)?2:0)+Math.random()*2]).sort((a,b)=>b[1]-a[1])[0][0];
+      /* brak planu: zamiast krążyć losowo – marsz na najbliższego znanego wroga (miasto albo oddział) */
+      const fd=x=>foes.length?Math.min(...foes.map(f=>HD(f[0],f[1],x[0],x[1]))):99,here=fd([u.q,u.r]);
+      if(foes.length&&here<99){const cl=free.filter(x=>fd(x)<here).sort((a,b)=>fd(a)-fd(b));if(!cl.length)break;best=cl[0]}
+      else{const dc=x=>Math.min(99,...S.cities.filter(y=>y.o==p).map(y=>HD(y.q,y.r,x[0],x[1]))),near=free.filter(x=>dc(x)<=7&&own()[x[1]*W+x[0]]!=String(p+1));
+      if(!near.length)break;best=near[rnd(near.length)]}
      }
     }else{
      const free=c.filter(([q,r])=>!S.units.some(x=>x.o!=p&&x.q==q&&x.r==r));if(!free.length)break;

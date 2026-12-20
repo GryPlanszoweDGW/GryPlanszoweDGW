@@ -2,7 +2,7 @@
 /* ==========================================================
    Imperia – DOWÓDCY (bohaterowie)
    Każda nacja ma 3 własnych, historycznych dowódców (np. Wikingowie: Ragnar Lodbrok, Iwar Bez Kości,
-   Bjorn Żelaznoboki). Dowódcę zatrudniasz za złoto i przydzielasz do wojownika lub łucznika, który stoi
+   Bjorn Żelaznoboki). Dowódcę zatrudniasz za złoto i przydzielasz do wojownika, łucznika lub kawalerzysty, który stoi
    w Twoim mieście (przycisk „⚜ Dowódcy” w nagłówku). Każdy dowódca daje:
    • BONUSY OSOBISTE – jednostce, którą dowodzi (atak, obrona, HP, obrażenia, ruch, zasięg),
    • AURĘ – sojusznikom w promieniu 2 pól w bitwie (+atak / +obrona),
@@ -99,12 +99,12 @@ function aliveUnit(pi, id){ var l = units(pi); for (var i = 0; i < l.length; i++
 function costOf(pl, d){ return Math.round(d.cost * (1 + .5 * ((pl.cm && pl.cm[d.id]) || 0))); }
 function cityAt(u){ return S.cities.find(function(c){ return c.q === u.q && c.r === u.r; }); }
 function eligible(pi){
-  return S.units.filter(function(u){ var c = cityAt(u); return u.o === pi && (u.k === 'W' || u.k === 'A') && !u.cm && c && c.o === pi; });
+  return S.units.filter(function(u){ var c = cityAt(u); return u.o === pi && (u.k === 'W' || u.k === 'A' || u.k === 'K') && !u.cm && c && c.o === pi; });
 }
 function hire(pi, id, uid, byAI){
   var d = BY[id], pl = S.pl[pi]; if (!d || !pl || d.ni !== pl.ni) return false;
   var u = S.units.find(function(x){ return x.id === uid; });
-  if (!u || u.o !== pi || u.cm || (u.k !== 'W' && u.k !== 'A')) return false;
+  if (!u || u.o !== pi || u.cm || (u.k !== 'W' && u.k !== 'A' && u.k !== 'K')) return false;
   if (aliveUnit(pi, id)) return false;
   var cost = costOf(pl, d); if ((pl.g || 0) < cost) return false;
   pl.g -= cost; u.cm = id; pl.cm = pl.cm || {}; pl.cm[id] = (pl.cm[id] || 0) + 1; cmVer++;
@@ -390,7 +390,7 @@ function cmShow(){
 function panelHtml(){
   var mi = myIdx(), pl = S.pl[mi], ni = pl.ni, list = CM[ni] || [], mine = mineTurn(), el = eligible(mi);
   var h = '<div class="cmtop"><h2>⚜ Dowódcy – ' + esc(N[ni].n) + '</h2><div class="cmtr"><span class="cmgold">💰 ' + (pl.g || 0) + '</span><button type="button" data-cm="close">✕ Zamknij</button></div></div>';
-  h += '<div class="cmsub">Zatrudnij dowódcę i przydziel go do wojownika lub łucznika stojącego w Twoim mieście. Jego twarz pojawi się przy jednostce na mapie i w bitwie. Dowódca wzmacnia swoją jednostkę, daje aurę sojusznikom (promień 2 pól) oraz bonus całemu królestwu, dopóki żyje. Gdy jednostka zginie, dowódca też – ponowne zatrudnienie kosztuje o 50% więcej za każdy poprzedni raz. Zatrudniać możesz tylko w swojej turze.</div>';
+  h += '<div class="cmsub">Zatrudnij dowódcę i przydziel go do wojownika, łucznika lub kawalerzysty stojącego w Twoim mieście. Jego twarz pojawi się przy jednostce na mapie i w bitwie. Dowódca wzmacnia swoją jednostkę, daje aurę sojusznikom (promień 2 pól) oraz bonus całemu królestwu, dopóki żyje. Gdy jednostka zginie, dowódca też – ponowne zatrudnienie kosztuje o 50% więcej za każdy poprzedni raz. Zatrudniać możesz tylko w swojej turze.</div>';
   h += '<div class="cmgrid">';
   function chips(o, L, cls){ return Object.keys(o).map(function(k){ return '<span class="chip ' + cls + '">+' + o[k] + ' ' + esc(L[k]) + '</span>'; }).join(''); }
   list.forEach(function(d){
@@ -410,7 +410,7 @@ function panelHtml(){
       var opts = el.map(function(u){ var c = cityAt(u); return '<option value="' + u.id + '"' + (String(selMap[d.id]) === String(u.id) ? ' selected' : '') + '>' + esc(UN[u.k]) + ' · ' + esc(c && c.nm || 'miasto') + ' (' + u.q + ',' + u.r + ')</option>'; }).join('');
       h += '<div class="cmact">' + (el.length ? '<select data-cmsel="' + d.id + '">' + opts + '</select>' : '') +
         '<button type="button" class="p" data-cmhire="' + d.id + '" ' + (can ? '' : 'disabled') + '>Zatrudnij – ' + cost + ' 💰</button></div>';
-      var why = !mine ? 'Poczekaj na swoją turę.' : !el.length ? 'Potrzebujesz wojownika lub łucznika bez dowódcy, stojącego w Twoim mieście.' : (pl.g || 0) < cost ? 'Za mało złota.' : '';
+      var why = !mine ? 'Poczekaj na swoją turę.' : !el.length ? 'Potrzebujesz wojownika, łucznika lub kawalerzysty bez dowódcy, stojącego w Twoim mieście.' : (pl.g || 0) < cost ? 'Za mało złota.' : '';
       if (why) h += '<div class="cmhint">' + why + '</div>';
     }
     h += '</div></div>';
@@ -1321,7 +1321,7 @@ function aiSkills(p){
   var P = S.pl[p]; if (typeof skStates !== 'function') return;
   var mine = S.cities.filter(function(c){ return c.o === p; }).length, reserve = 14 + 4 * mine, guard = 3;
   if (income(p) < 1 && (P.g || 0) < 120) return;
-  var BASE = {inc: 10, disc: 6, atk: 6, def: 5, fort: 4, hp: 5, vis: 4, mov: 5, dmg: 5, crit: 4, rng: 3, bmov: 3, loot: 3, amb: 2, wall: 3, port: 9};
+  var BASE = {inc: 10, disc: 6, atk: 6, def: 5, fort: 4, hp: 5, vis: 4, mov: 5, dmg: 5, crit: 4, rng: 3, bmov: 3, loot: 3, amb: 2, wall: 3, cinc: 8, upk: 6, port: 9};
   while (guard-- > 0){
     var info = skStates(p), byId = {}, anc = {};
     info.nodes.forEach(function(n){ byId[n.id] = n; });
