@@ -134,7 +134,7 @@
 <script>
 let randomGameRunning=false;
 function randomGame(){
-  const buttons=[...document.querySelectorAll('#hubsubg button[onclick^="hubTab("]')];
+  const buttons=[...document.querySelectorAll('#hubsubg button[onclick^="hubTab("]')].filter(b=>!b.classList.contains('mh-hide'));
   const trigger=document.getElementById('randomGameBtn');
   if(!buttons.length||randomGameRunning)return;
   randomGameRunning=true;
