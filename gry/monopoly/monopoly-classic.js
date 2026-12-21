@@ -287,13 +287,14 @@ function cellPos(i){let r,c;if(i<=10){r=10;c=10-i}else if(i<20){c=0;r=20-i}else 
 function sideOf(i){return i<10?'b':i<20?'l':i<30?'t':'r'}
 const house=c=>`<svg class="hs" viewBox="0 0 24 22" aria-hidden="true"><path d="M17 3h3v7h-3z" fill="#7a4a32"/><path d="M4 10h16v11H4z" fill="#fff6dd" stroke="#1a1033" stroke-width="1.4"/><path d="M1 11 12 1.5 23 11z" fill="${esc(c)}" stroke="#1a1033" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 14h4v7h-4z" fill="#7a4a32"/><path d="M5.8 13h2.8v3H5.8zm9.6 0h2.8v3h-2.8z" fill="#7aa2ff"/></svg>`;
 const hotel=c=>`<svg class="hs hot" viewBox="0 0 34 24" aria-hidden="true"><path d="M3 6h28v17H3z" fill="#fff6dd" stroke="#1a1033" stroke-width="1.4"/><path d="M1 7 6 1h22l5 6z" fill="${esc(c)}" stroke="#1a1033" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 10h4v4H6zm9 0h4v4h-4zm9 0h4v4h-4zM6 17h4v4H6zm18 0h4v4h-4z" fill="#7aa2ff"/><path d="M14.5 16h5v7h-5z" fill="#7a4a32"/></svg>`;
-const homes=i=>{const o=G.o[i];if(o<0)return '';const h=G.h[i],col=G.P[o].c;return '<div class="homes">'+(h===5?hotel(col):house(col).repeat(h||1))+'</div>'};
+const homes=i=>{const o=G.o[i],h=G.h[i];if(o<0||!h)return '';const col=G.P[o].c;return '<div class="homes">'+(h===5?hotel(col):house(col).repeat(h))+'</div>'};
 function priceTag(i){
   if(G.o[i]<0)return price(i)+' €';
   if(G.mg[i])return 'zastaw';
   if(T[i][0]==='ut')return 'czynsz '+(UT.filter(k=>G.o[k]===G.o[i]).length===2?35:15)+'×';
   return 'czynsz '+rent(i)+' €';
 }
+const pawnSize=n=>{const w=((root&&root.querySelector('#cmb').clientWidth)||700)/12;return Math.round(w*(n<2?.62:n<5?.44:.32))};
 function cellHTML(i){
   const f=T[i],[r,c]=cellPos(i),o=G.o[i],corner=i%10===0;
   let inner='',band='',cls='cmc '+(corner?'corner ':'')+'t-'+f[0]+' ';
@@ -301,8 +302,8 @@ function cellHTML(i){
   if(f[0]==='st'){
     band=`<div class="bar" style="background:${GC[f[2]]}"></div>`;
     inner=`<div class="nm">${f[1]}</div>${homes(i)}${pr}`;
-  }else if(f[0]==='rr')inner=`${o>=0?homes(i):'<div class="ic">🚆</div>'}<div class="nm">${f[1]}</div>${pr}`;
-  else if(f[0]==='ut')inner=`${o>=0?homes(i):`<div class="ic">${i===12?'💡':'🚰'}</div>`}<div class="nm">${f[1]}</div>${pr}`;
+  }else if(f[0]==='rr')inner=`<div class="ic">🚆</div><div class="nm">${f[1]}</div>${pr}`;
+  else if(f[0]==='ut')inner=`<div class="ic">${i===12?'💡':'🚰'}</div><div class="nm">${f[1]}</div>${pr}`;
   else if(f[0]==='tx')inner=`<div class="ic">💸</div><div class="nm">${f[1]}</div><div class="pr">${f[2]} €</div>`;
   else if(f[0]==='sz')inner=`<div class="nm">SZANSA</div><div class="deck"><i></i><i></i><i><b>?</b></i></div>`;
   else if(f[0]==='ch')inner=`<div class="nm">KASA<br>SPOŁECZNA</div><div class="deck"><i></i><i></i><i><b>€</b></i></div>`;
@@ -311,11 +312,11 @@ function cellHTML(i){
   else if(f[0]==='fp')inner=`<div class="ic big">🅿️</div><div class="nm">PARKING</div>`;
   else inner=`<div class="ic big">👮</div><div class="nm">IDŹ DO WIĘZIENIA</div>`;
   if(o>=0){cls+='own ';if(G.mg[i])cls+='mg '}
-  const tks=G.P.map((p,k)=>(!p.out&&vis[k]===i)?`<span class="cmtk${k===G.cur?' me':''}" title="${esc(p.n)}">${pav(p.uid,p.c,Math.round(tkSize(vis.filter((v,q)=>v===i&&!G.P[q].out).length)*.6),p.n)}</span>`:'').join('');
+  const tks=G.P.map((p,k)=>(!p.out&&vis[k]===i)?`<span class="cmtk${k===G.cur?' me':''}" title="${esc(p.n)}">${pav(p.uid,p.c,pawnSize(vis.filter((v,q)=>v===i&&!G.P[q].out).length),p.n)}</span>`:'').join('');
   const own=o>=0?`style="grid-area:${r+1}/${c+1};--oc:${esc(G.P[o].c)}"`:`style="grid-area:${r+1}/${c+1}"`;
   return `<div class="${cls}" ${own} onclick="CM.info(${i})"><span class="no">${i}</span>${band}<div class="in">${inner}</div>${G.mg[i]&&o>=0?'<div class="mgl">ZASTAW</div>':''}<div class="tks">${tks}</div></div>`;
 }
-const rentInfo=i=>T[i][0]==='st'?`Czynsz ${T[i][4][0]} €, z hotelem ${T[i][4][5]} €`:T[i][0]==='rr'?`Czynsz od ${RRR[0]} do ${RRR[3]} €`:'Czynsz 15× lub 35× oczka';
+const rentInfo=i=>T[i][0]==='st'?`Czynsz ${T[i][4][0]} €`:T[i][0]==='rr'?`Czynsz od ${RRR[0]} do ${RRR[3]} €`:'Czynsz 15× lub 35× oczka';
 function centerHTML(){
   const p=cp(),d=G.d,ph=G.ph;
   const my=!anim&&mine()&&ph!=='over';
