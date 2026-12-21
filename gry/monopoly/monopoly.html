@@ -748,7 +748,7 @@ function onlineListenRoom(){
     onlineHostId=room.host;window.onlineTest=!!room.test;onlineMode=room.mode==='classic'?'classic':'football';
     onlineLobbyPlayers=Object.values(room.players||{}).sort((a,b)=>(a.order||0)-(b.order||0));
     const list=gate.querySelector('#onlinePlayers');
-    if(list)list.innerHTML=onlineLobbyPlayers.map((p,i)=>`<div style="padding:6px 0;border-bottom:1px solid #254433"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#888'};margin-right:8px"></span>${i+1}. ${String(p.name||'Gracz').replace(/[<>&]/g,'')}${p.id===room.host?' <b style="color:#f2c230">(host)</b>':''}${p.id===onlinePlayerId?' <b>(Ty)</b>':''}</div>`).join('');
+    if(list)list.innerHTML=onlineLobbyPlayers.map((p,i)=>`<div style="padding:6px 0;border-bottom:1px solid #254433">${monoAv({uid:p.id,n:String(p.name||'Gracz'),c:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#888888'},[{uid:p.id}],'lobby')}${i+1}. ${String(p.name||'Gracz').replace(/[<>&]/g,'')}${p.id===room.host?' <b style="color:#f2c230">(host)</b>':''}${p.id===onlinePlayerId?' <b>(Ty)</b>':''}</div>`).join('');
     const mb=gate.querySelector('#onlineMoney');
     if(mb){const sm=Number(room.startMoney)||1500;
       if(room.host===onlinePlayerId&&room.status==='waiting'){if(!mb.querySelector('input')){mb.innerHTML='Pieniądze na start (€): <input id="startMoneyIn" type="number" min="100" max="100000" step="100" value="'+sm+'" class="og-money">';mb.querySelector('input').onchange=e=>{const v=Math.max(100,Math.min(100000,Math.round(+e.target.value)||1500));e.target.value=v;onlineRoom.child('startMoney').set(v)}}}
