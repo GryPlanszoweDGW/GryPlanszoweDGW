@@ -53,7 +53,7 @@
   window.obChip=function(label,on,onclick,disabled){return `<button class="ob-chip${on?' on':''}" ${disabled?'disabled':''} onclick="${onclick}">${label}</button>`};
   /* poczekalnia pokoju: o:{code,copy,players:[{name,color,host,me}],max,extra,test,note,start:{label,onclick,disabled}|null,leave:{label,onclick}} */
   window.obRoom=function(o){
-    const pl=(o.players||[]).map((p,i)=>`<div class="ob-pl${p.me?' me':''}">${lgAv(p,38)}<span>${i+1}. ${esc(p.name)}</span>${p.host?'<small>HOST</small>':(p.me?'<small>(Ty)</small>':'')}</div>`).join('');
+    const pl=(o.players||[]).map((p,i)=>`<div class="ob-pl${p.me?' me':''}"><i style="background:${/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#888'}"></i><span>${i+1}. ${esc(p.name)}</span>${p.host?'<small>HOST</small>':(p.me?'<small>(Ty)</small>':'')}</div>`).join('');
     return `<div class="ob-pane ob-center"><label>Kod pokoju – podaj go znajomym</label><div class="ob-code">${esc(o.code)}</div>
         ${obBtn('Kopiuj kod','📋',`navigator.clipboard&amp;&amp;navigator.clipboard.writeText(${o.copy})`,'white',false,'ob-sm')}</div>
       <div class="ob-pane"><label>Gracze${o.max?` (${(o.players||[]).length}/${o.max})`:''}</label><div style="margin-top:8px">${pl}</div></div>
@@ -170,31 +170,7 @@ function lgView(){
   const me=LG.mode==='online'?LG.players.findIndex(p=>p.id===(typeof onlinePlayerId!=='undefined'?onlinePlayerId:null)):null;
   return {players:LG.players,words:LG.words,game:LG.game,me};
 }
-/* ===== avatary i czapki ze strony (rysuje je accAvatarHTML z index.html) ===== */
-const AVC={};let avT=null;
-function avData(uid){
-  if(!uid)return {};
-  const A=typeof ACC!=='undefined'?ACC:null;
-  if(A&&A.user&&A.user.uid===uid)return {a:A.avatar,h:A.hat};
-  if(!AVC[uid]&&typeof fbDB!=='undefined'&&fbDB){
-    AVC[uid]={};
-    fbDB.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(!v)return;AVC[uid]={a:v.avatar,h:v.hat};clearTimeout(avT);avT=setTimeout(()=>lgRefresh(true),60)}).catch(e=>console.warn('Avatar:',e));
-  }
-  return AVC[uid]||{};
-}
-/* p: {id,name,color}; w grze lokalnej gracze nie mają kont, więc jest litera w kolorze */
-function lgAv(p,size){
-  const s=size||30,c=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#888888',d=LG.mode==='online'?avData(p.id):{};
-  let inner='';
-  try{const P=window.parent;if(P!==window&&P.accAvatarHTML)inner=P.accAvatarHTML(d.a,c,s,p.name,d.h).replace(/(src=")(assets\/)/g,(m,q,u)=>q+new URL(u,P.document.baseURI).href)}catch(e){}
-  if(!inner)inner=`<i class="accav accavph" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.45)}px;background:${c}">${lgEsc(String(p.name||'').trim().charAt(0).toUpperCase())}</i>`;
-  return `<span class="pav" style="--pc:${c};width:${s}px;height:${s}px">${inner}</span>`;
-}
-/* dowolna liczba graczy: kolory dla kolejnych i zamiana powtórzonych */
-function lgColor(i){if(LG_COLS[i])return LG_COLS[i];const h=(i*137.508)%360,l=[.5,.34,.68][i%3],a=.75*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')}
-function lgUnique(list){const used=new Set();let k=0;return list.map(p=>{let c=String(p.color||'#2a9df4').toLowerCase();while(used.has(c))c=lgColor(k++);used.add(c);return {...p,color:c}})}
-function lgSetN(v){LG.n=Math.max(2,Math.floor(+v)||2);lgRefresh()}
-const lgCount=()=>`<input type="number" min="2" step="1" value="${LG.n}" onchange="lgSetN(this.value)" aria-label="Liczba graczy" style="width:110px">`;
+function lgDot(c){return `<i class="lgd" style="background:${/^#[0-9a-f]{6}$/i.test(c)?c:'#888'}"></i>`}
 function lgScreen(){
   const m=LG.msg?`<div class="lgmsg" role="alert">${lgEsc(LG.msg)}</div>`:'';
   switch(LG.screen){
@@ -217,13 +193,13 @@ function lgStartHTML(){
 }
 function lgSetupHTML(){
   const n=LG.n;
-  const rows=[...Array(n)].map((_,i)=>`<div class="lgrow"><i class="lgd" style="background:${lgColor(i)}"></i><input id="lgname${i}" maxlength="14" value="${lgEsc(LG.names[i]||'Gracz '+(i+1))}" oninput="LG.names[${i}]=this.value" aria-label="Nick gracza ${i+1}"></div>`).join('');
-  return `<h2>Gra lokalna</h2><div class="lgrow">Liczba graczy: ${[2,3,4,5,6].map(k=>`<button class="lgbtn ${k===n?'on':''}" onclick="LG.n=${k};lgRefresh()">${k}</button>`).join('')} ${lgCount()}</div>
+  const rows=[...Array(n)].map((_,i)=>`<div class="lgrow"><i class="lgd" style="background:${LG_COLS[i]}"></i><input id="lgname${i}" maxlength="14" value="${lgEsc(LG.names[i]||'Gracz '+(i+1))}" oninput="LG.names[${i}]=this.value" aria-label="Nick gracza ${i+1}"></div>`).join('');
+  return `<h2>Gra lokalna</h2><div class="lgrow">Liczba graczy: ${[2,3,4,5,6].map(k=>`<button class="lgbtn ${k===n?'on':''}" onclick="LG.n=${k};lgRefresh()">${k}</button>`).join('')}</div>
   ${rows}<div class="lgrow"><button class="lgbtn" onclick="lgBackToStart()">Wstecz</button><button class="lgbtn go" onclick="lgLocalStart()">Dalej — wpisywanie haseł</button></div>`;
 }
 function lgLocalStart(){
   const n=LG.n;
-  LG.players=[...Array(n)].map((_,i)=>({id:'p'+i,name:(String(LG.names[i]||'').replace(/[<>&]/g,'').trim().slice(0,14))||('Gracz '+(i+1)),color:lgColor(i)}));
+  LG.players=[...Array(n)].map((_,i)=>({id:'p'+i,name:(String(LG.names[i]||'').replace(/[<>&]/g,'').trim().slice(0,14))||('Gracz '+(i+1)),color:LG_COLS[i]}));
   LG.words={};LG.wi=0;LG.game=null;lgGo('words');
 }
 const lgCatBanner=()=>(LG.mode==='online'&&LG.cmode==='cat'&&LG.category)?`<div class="lgnote lgcat">Kategoria: <b>${lgEsc(LG.category)}</b></div>`:'';
@@ -254,7 +230,7 @@ function lgWordsHTML(m){
   if(LG.mode==='local'){
     const p=LG.players[LG.wi];
     return obShell(Object.assign({key:'lg-words-'+LG.wi,compact:true,words,tiles,sub:`Gracz ${LG.wi+1} z ${LG.players.length}`,msg:m,
-      body:`<div class="ob-pane"><label for="lgin">${lgAv(p)} ${lgEsc(p.name)}, wpisz swoje hasło</label>${input}
+      body:`<div class="ob-pane"><label for="lgin">${lgDot(p.color)}${lgEsc(p.name)}, wpisz swoje hasło</label>${input}
         <p class="ob-note">Pozostali gracze nie powinni patrzeć na ekran. ${rule}</p>${dirNote}
         ${obBtn('Zatwierdź','✅','lgSubmitWord()','gold')}</div>`},lgShellOpt));
   }
@@ -291,7 +267,7 @@ function lgPlayHTML(){
     const w=g.winners.map(i=>lgEsc(pl[i].name));
     h+=`<div class="lgwin">${w.length>1?'Remis! Zgadli w tej samej rundzie: <b>'+w.join(', ')+'</b>':'Wygrywa <b>'+w[0]+'</b>!'}<small>Liczba prób: ${g.round}</small></div>`;
   }else{
-    h+=`<div class="lgturn">${lgAv(pl[act])} <b>${lgEsc(pl[act].name)}</b> zgaduje hasło gracza <b>${lgEsc(pl[tgt].name)}</b></div>`;
+    h+=`<div class="lgturn">${lgDot(pl[act].color)}<b>${lgEsc(pl[act].name)}</b> zgaduje hasło gracza <b>${lgEsc(pl[tgt].name)}</b></div>`;
     if(my===act)h+=`<div class="lgrow"><input id="lgin"  autocomplete="off" value="${lgEsc(LG.draft)}" placeholder="Twoja propozycja" oninput="LG.draft=this.value" onkeydown="if(event.key==='Enter')lgSubmitGuess()" aria-label="Propozycja hasła"><button class="lgbtn go" onclick="lgSubmitGuess()">Zgaduj</button></div>`;
     else h+=`<div class="lgnote">Czekaj na ruch gracza ${lgEsc(pl[act].name)}…</div>`;
     const own=LG.mode==='local'?act:v.me;
@@ -311,14 +287,14 @@ function lgPlayHTML(){
     else if(k.lo||k.hi)hint=`Litera ${k.k+1}${g.rev?' od końca':''}: ${k.lo?'po '+k.lo.toUpperCase():''}${k.lo&&k.hi?' i ':''}${k.hi?'przed '+k.hi.toUpperCase():''}`;
     else if(k.more)hint='Hasło jest dłuższe';
     const reveal=g.done?`<div class="lgrev">Hasło: <b>${lgEsc((v.words[t.id]||'').toUpperCase())}</b></div>`:'';
-    return `<div class="lgcard ${act===i?'act':''}">${lgAv(p,34)} <b>${lgEsc(p.name)}</b> → hasło: ${lgEsc(t.name)}<div class="lgbx">${boxes}</div><div class="lghint">${hint}</div>${reveal}</div>`;
+    return `<div class="lgcard ${act===i?'act':''}">${lgDot(p.color)}<b>${lgEsc(p.name)}</b> → hasło: ${lgEsc(t.name)}<div class="lgbx">${boxes}</div><div class="lghint">${hint}</div>${reveal}</div>`;
   }).join('')+'</div>';
   const myHistory=!!LG.showHistory;
   // Online: filtruj po indeksie zalogowanego gracza. Lokalnie: pokazuj próby gracza, którego jest aktualna tura.
   const historyOwner=LG.mode==='online'?v.me:(g.done?null:act);
   const historyItems=g.guesses.slice().reverse().filter(x=>!myHistory||historyOwner==null||x.p===historyOwner);
   const hist=historyItems.map(x=>{const p=pl[x.p],t=pl[(x.p+1)%n];
-    return `<div class="lghist">${lgAv(p,24)} <b>${lgEsc(p.name)}</b> → ${lgEsc(t.name)}: <span class="lgw">${lgEsc(x.g.toUpperCase())}</span> — ${lgEsc(lgMsg(x.fb,g.rev))}</div>`}).join('');
+    return `<div class="lghist">${lgDot(p.color)}<b>${lgEsc(p.name)}</b> → ${lgEsc(t.name)}: <span class="lgw">${lgEsc(x.g.toUpperCase())}</span> — ${lgEsc(lgMsg(x.fb,g.rev))}</div>`}).join('');
   h+=`<div class="lgrow" style="margin-top:16px"><h3 style="margin:0">${myHistory?'Moja historia':'Historia'}</h3><button class="lgbtn" onclick="lgToggleHistory()">${myHistory?'Pokaż całą historię':'Moja historia'}</button></div>${hist||(myHistory?'<div class="lgnote">Nie masz jeszcze żadnych prób.</div>':'<div class="lgnote">Jeszcze nie było prób.</div>')}`;
   if(g.done){
     const canAgain=LG.mode==='local'||LG.host===(typeof onlinePlayerId!=='undefined'?onlinePlayerId:null);
@@ -396,10 +372,10 @@ function lgLobbyHTML(){
     <div class="lgrow"><input id="lgjoin" maxlength="5" placeholder="Kod pokoju" value="${lgEsc(LG.joinCode||'')}" oninput="LG.joinCode=this.value" style="text-transform:uppercase"><button class="lgbtn" onclick="lgJoin()">Dołącz</button></div>
     <div class="lgrow"><button class="lgbtn" onclick="lgBackToStart()">Wstecz</button></div>`;
   }
-  const list=LG.players.map((p,i)=>`<div class="lghist">${lgAv(p)} ${i+1}. ${lgEsc(p.name)}${p.id===LG.host?' <b>(host)</b>':''}${p.id===onlinePlayerId?' (Ty)':''}</div>`).join('');
+  const list=LG.players.map((p,i)=>`<div class="lghist">${lgDot(p.color)}${i+1}. ${lgEsc(p.name)}${p.id===LG.host?' <b>(host)</b>':''}${p.id===onlinePlayerId?' (Ty)':''}</div>`).join('');
   const isHost=LG.host===onlinePlayerId;
   return `<h2>Pokój: <span class="lgcode">${lgEsc(LG.code)}</span></h2><p class="lgnote">Tryb: <b>${LG.cmode==='cat'?'wybierz kategorię':'wszystkie słowa'}</b></p>${list}${tgBox('LG.ref',LG.test)}
-  <p class="lgnote">${isHost?(LG.players.length>=2?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy co najmniej jeden gracz.'):'Czekaj, aż host rozpocznie grę.'} (Gracze: ${LG.players.length})</p>
+  <p class="lgnote">${isHost?(LG.players.length>=2?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy co najmniej jeden gracz.'):'Czekaj, aż host rozpocznie grę.'} (Gracze: ${LG.players.length}/6)</p>
   <div class="lgrow">${isHost?`<button class="lgbtn go" ${LG.players.length>=2?'':'disabled'} onclick="lgHostStart()">Rozpocznij grę</button>`:''}<button class="lgbtn" onclick="navigator.clipboard&&navigator.clipboard.writeText(LG.code)">Kopiuj kod</button></div>`;
 }
 async function lgCreate(dir){
@@ -420,6 +396,7 @@ async function lgJoin(){
     if(room.status!=='lobby'&&!(room.players&&room.players[uid]))throw new Error('Ta rozgrywka już się rozpoczęła.');
     const players=Object.values(room.players||{});
     if(!(room.players&&room.players[uid])){
+      if(players.length>=6)throw new Error('Pokój jest pełny (maksymalnie 6 osób).');
       const nick=(LG.nick||'Gracz').replace(/[<>&]/g,'').trim().slice(0,14)||'Gracz';
       await ref.child('players/'+uid).set({id:uid,name:nick,color:LG.col||'#2a9df4',order:Math.max(-1,...players.map(p=>Number(p.order)||0))+1});
     }
@@ -435,7 +412,6 @@ function lgOnRoom(room){
   if(!room){LG.msg='Pokój został usunięty.';lgRefresh();return}
   LG.host=room.host;LG.status=room.status;LG.test=!!room.test;LG.cmode=room.cmode==='cat'?'cat':'all';LG.dir=room.dir==='rev'?'rev':'fwd';LG.category=String(room.category||'');
   LG.players=Object.values(room.players||{}).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({id:p.id,name:String(p.name||'Gracz'),color:p.color}));
-  LG.players=lgUnique(LG.players);
   LG.words=room.words||{};
   try{LG.game=room.game?JSON.parse(room.game):null}catch(e){LG.game=null}
   if(room.status==='lobby')LG.screen='olobby';
@@ -482,16 +458,16 @@ function lgHostStart(){
   };
   window.lgSetupHTML=function(m){
     const n=LG.n;
-    const rows=[...Array(n)].map((_,i)=>`<div class="ob-prow"><i style="background:${lgColor(i)}"></i><input id="lgname${i}" maxlength="14" value="${lgEsc(LG.names[i]||'Gracz '+(i+1))}" oninput="LG.names[${i}]=this.value" aria-label="Nick gracza ${i+1}"></div>`).join('');
+    const rows=[...Array(n)].map((_,i)=>`<div class="ob-prow"><i style="background:${LG_COLS[i]}"></i><input id="lgname${i}" maxlength="14" value="${lgEsc(LG.names[i]||'Gracz '+(i+1))}" oninput="LG.names[${i}]=this.value" aria-label="Nick gracza ${i+1}"></div>`).join('');
     return obShell(Object.assign({key:'lg-setup',compact:true,sub:'Gra lokalna · tryb: '+(LG.dir==='rev'?'od tyłu':'klasyczny'),back:{onclick:'lgBackToStart()'},msg:m,
-    body:`<div class="ob-pane"><label>Liczba graczy</label><div class="ob-chips">${[2,3,4,5,6].map(k=>obChip(k,k===n,'LG.n='+k+';lgRefresh()')).join('')}${lgCount()}</div><div style="height:10px"></div>${rows}<div style="height:6px"></div>${obBtn('Dalej — wpisywanie haseł','➡️','lgLocalStart()','gold')}</div>`},L));
+    body:`<div class="ob-pane"><label>Liczba graczy</label><div class="ob-chips">${[2,3,4,5,6].map(k=>obChip(k,k===n,'LG.n='+k+';lgRefresh()')).join('')}</div><div style="height:10px"></div>${rows}<div style="height:6px"></div>${obBtn('Dalej — wpisywanie haseł','➡️','lgLocalStart()','gold')}</div>`},L));
   };
   function lgAccSync(){try{const a=String((typeof ACC!=='undefined'&&ACC.nick)||'').trim().slice(0,14),c=(typeof ACC!=='undefined'&&/^#[0-9a-f]{6}$/i.test(ACC.col||''))?ACC.col:'';if(a&&!LG.nickT)LG.nick=a;if(c&&!LG.colT)LG.col=c}catch(e){}}
 window.lgLobbyHTML=function(m){lgAccSync();
     if(!LG.ref)return lgStartHTML(m);
     const isHost=LG.host===onlinePlayerId,n=LG.players.length;
     return obShell(Object.assign({key:'lg-lobby',compact:true,msg:m,
-    body:obRoom({code:LG.code,copy:'LG.code',players:LG.players.map(p=>({id:p.id,name:p.name,color:p.color,host:p.id===LG.host,me:p.id===onlinePlayerId})),
+    body:obRoom({code:LG.code,copy:'LG.code',max:6,players:LG.players.map(p=>({name:p.name,color:p.color,host:p.id===LG.host,me:p.id===onlinePlayerId})),
       extra:`<div class="ob-pane ob-center"><label>Tryb gry</label><p class="ob-note" style="margin:6px 0 0"><b>${LG.dir==='rev'?'od tyłu':'klasyczny'}</b> · <b>${LG.cmode==='cat'?'wybierz kategorię':'wszystkie słowa'}</b></p></div>`,
       test:tgBox('LG.ref',LG.test),
       note:isHost?(n>=2?'Wszyscy gotowi? Możesz rozpocząć grę.':'Udostępnij kod znajomym i poczekaj na gracza.'):'Czekaj, aż host rozpocznie grę.',
