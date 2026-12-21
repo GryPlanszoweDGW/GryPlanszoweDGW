@@ -311,10 +311,12 @@ function cellHTML(i){
   else if(f[0]==='jl')inner=`<div class="ic big">⛓️</div><div class="nm">WIĘZIENIE</div><div class="pr">odwiedziny</div>`;
   else if(f[0]==='fp')inner=`<div class="ic big">🅿️</div><div class="nm">PARKING</div>`;
   else inner=`<div class="ic big">👮</div><div class="nm">IDŹ DO WIĘZIENIA</div>`;
+  if(G.P.some((p,k)=>!p.out&&vis[k]===i))cls+='has-tk ';
+  if(r===0)cls+='toprow ';
   if(o>=0){cls+='own ';if(G.mg[i])cls+='mg '}
   const tks=G.P.map((p,k)=>(!p.out&&vis[k]===i)?`<span class="cmtk${k===G.cur?' me':''}" title="${esc(p.n)}">${pav(p.uid,p.c,pawnSize(vis.filter((v,q)=>v===i&&!G.P[q].out).length),p.n)}</span>`:'').join('');
   const own=o>=0?`style="grid-area:${r+1}/${c+1};--oc:${esc(G.P[o].c)}"`:`style="grid-area:${r+1}/${c+1}"`;
-  return `<div class="${cls}" ${own} onclick="CM.info(${i})"><span class="no">${i}</span>${band}<div class="in">${inner}</div>${G.mg[i]&&o>=0?'<div class="mgl">ZASTAW</div>':''}<div class="tks">${tks}</div></div>`;
+  return `<div class="${cls}" ${own} onclick="CM.info(${i})"><span class="no">${i}</span>${band}<div class="in">${inner}</div>${G.mg[i]&&o>=0?'<div class="mgl">ZASTAW</div>':''}<div class="tks" style="--ps:${pawnSize(G.P.filter((q,k)=>!q.out&&vis[k]===i).length)}px">${tks}</div></div>`;
 }
 const rentInfo=i=>T[i][0]==='st'?`Czynsz ${T[i][4][0]} €`:T[i][0]==='rr'?`Czynsz od ${RRR[0]} do ${RRR[3]} €`:'Czynsz 15× lub 35× oczka';
 function centerHTML(){
@@ -332,7 +334,8 @@ function centerHTML(){
   }else if(ph==='debt'&&G.pend&&my){
     info=`<div class="cmq bad">Dług: <b>${G.pend.amt} €</b><br><small>Sprzedaj domy lub zastaw posesje (przycisk Posesje)</small></div><button class="cmb go" ${p.m<G.pend.amt?'disabled':''} onclick="CM.payDebt()">Zapłać ${G.pend.amt} €</button><button class="cmb red" onclick="if(confirm('Na pewno ogłosić bankructwo?'))CM.bankrupt()">Bankructwo</button>`;
   }else{
-    if(anim||!mine()){}
+    if(anim){}
+    else if(!mine())info=`<div class="cmwait">Teraz gra <b style="color:${esc(p.c)}">${esc(p.n)}</b></div>`;
     else if(ph==='roll'&&p.j)info=`<div class="cmq">⛓️ Jesteś w więzieniu (próba ${p.jt+1}/3) — szóstka wypuszcza</div>`;
     else if(ph==='buy'&&G.pend)info=`<div class="cmq">Kupić <b>${T[G.pend.i][1]}</b> za <b>${price(G.pend.i)} €</b>?<br><small>${rentInfo(G.pend.i)}</small></div>`;
     else if(again)info='<div class="cmq">Szóstka! Rzuć ponownie</div>';
@@ -340,7 +343,7 @@ function centerHTML(){
     row=`<div class="cmrow"><button class="cmb${canRoll?' pulse':''}" ${canRoll?'':'disabled'} onclick="CM.roll()">🎲 Rzuć kostką</button><button class="cmb${canBuy?' pulse':''}" ${canBuy?'':'disabled'} onclick="CM.buy()">💸 Kup</button><button class="cmb${canEnd&&ph==='after'?' pulse':''}" ${canEnd?'':'disabled'} onclick="CM.${noBuy?'skip':'endTurn'}()">${endTxt}</button></div>`;
   }
   const man=my?'<button class="cmb ghost" onclick="CM.manage()">🏠 Posesje</button>':'';
-  return `<div class="cmlogo">MONOPOLY</div><div id="cmd">${die(d[0])}</div><div class="cmctl">${info}${row}${extra}${man}</div><div class="cmlast">${esc((lv||G.lg)[(lv||G.lg).length-1]||'')}</div>`;
+  return `<div class="cmlogo">MONOPOLY</div><div class="cmturn" style="--tc:${esc(p.c)}">Tura: <b>${esc(p.n)}</b></div><div id="cmd">${die(d[0])}</div><div class="cmctl">${info}${row}${extra}${man}</div><div class="cmlast">${esc((lv||G.lg)[(lv||G.lg).length-1]||'')}</div>`;
 }
 function sideHTML(){
   let h='';

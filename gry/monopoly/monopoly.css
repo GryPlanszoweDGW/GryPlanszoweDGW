@@ -555,3 +555,13 @@ body:not(.fb) :is(#board,#side,#cards,#mb){display:none!important}
 #cm .cmc .homes{gap:0}
 #cm .cmc .homes .hs:only-child{width:2.5em;height:2.3em}
 #cm .cmc .homes .hs.hot:only-child{width:3.5em;height:2.47em}
+/* czapki na pionkach nie mogą być przycinane przez pole ani ramkę */
+#cm #cmb{overflow:visible}
+#cm #cmb .cmc{overflow:visible}
+#cm #cmb .cmc.has-tk{z-index:4}
+#cm #cmb .cmc.toprow .tks{top:calc(var(--ps) * .4)}
+#cm #cmb .cmc[style*="1/1"]{border-top-left-radius:18px}
+#cm #cmb .cmc[style*="1/11"]{border-top-right-radius:18px}
+#cm #cmb .cmc[style*="11/1;"],#cm #cmb .cmc[style$="11/1"]{border-bottom-left-radius:18px}
+#cm #cmb .cmc[style*="11/11"]{border-bottom-right-radius:18px}
+#cm #cmside{padding-top:12px}
