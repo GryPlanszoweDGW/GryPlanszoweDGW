@@ -53,7 +53,7 @@
   window.obChip=function(label,on,onclick,disabled){return `<button class="ob-chip${on?' on':''}" ${disabled?'disabled':''} onclick="${onclick}">${label}</button>`};
   /* poczekalnia pokoju: o:{code,copy,players:[{name,color,host,me}],max,extra,test,note,start:{label,onclick,disabled}|null,leave:{label,onclick}} */
   window.obRoom=function(o){
-    const pl=(o.players||[]).map((p,i)=>`<div class="ob-pl${p.me?' me':''}"><i style="background:${/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#888'}"></i><span>${i+1}. ${esc(p.name)}</span>${p.host?'<small>HOST</small>':(p.me?'<small>(Ty)</small>':'')}</div>`).join('');
+    const pl=(o.players||[]).map((p,i)=>`<div class="ob-pl${p.me?' me':''}">${pmAv(p,38)}<span>${i+1}. ${esc(p.name)}</span>${p.host?'<small>HOST</small>':(p.me?'<small>(Ty)</small>':'')}</div>`).join('');
     return `<div class="ob-pane ob-center"><label>Kod pokoju – podaj go znajomym</label><div class="ob-code">${esc(o.code)}</div>
         ${obBtn('Kopiuj kod','📋',`navigator.clipboard&amp;&amp;navigator.clipboard.writeText(${o.copy})`,'white',false,'ob-sm')}</div>
       <div class="ob-pane"><label>Gracze${o.max?` (${(o.players||[]).length}/${o.max})`:''}</label><div style="margin-top:8px">${pl}</div></div>
@@ -109,14 +109,37 @@
   };
 })();
 const lgEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function lgDot(c){return '<i class="lgd" style="background:'+(/^#[0-9a-f]{6}$/i.test(c)?c:'#888')+'"></i>'}
+const PM_COLS=['#e63946','#2a9df4','#f2c230','#3a9b62','#b04fe0','#ff8c42'];
+/* ===== avatary i czapki ze strony (rysuje je accAvatarHTML z index.html) ===== */
+const AVC={};let avT=null;
+function avData(uid){
+  if(!uid)return {};
+  const A=typeof ACC!=='undefined'?ACC:null;
+  if(A&&A.user&&A.user.uid===uid)return {a:A.avatar,h:A.hat};
+  if(!AVC[uid]&&typeof fbDB!=='undefined'&&fbDB){
+    AVC[uid]={};
+    fbDB.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(!v)return;AVC[uid]={a:v.avatar,h:v.hat};clearTimeout(avT);avT=setTimeout(()=>pmRender(true),60)}).catch(e=>console.warn('Avatar:',e));
+  }
+  return AVC[uid]||{};
+}
+/* p: {id,name,color}; w grze lokalnej gracze nie mają kont, więc jest litera w kolorze */
+function pmAv(p,size){
+  const s=size||30,c=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#888888',d=avData(p.id);
+  let inner='';
+  try{const P=window.parent;if(P!==window&&P.accAvatarHTML)inner=P.accAvatarHTML(d.a,c,s,p.name,d.h).replace(/(src=")(assets\/)/g,(m,q,u)=>q+new URL(u,P.document.baseURI).href)}catch(e){}
+  if(!inner)inner=`<i class="accav accavph" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.45)}px;background:${c}">${lgEsc(String(p.name||'').trim().charAt(0).toUpperCase())}</i>`;
+  return `<span class="pav" style="--pc:${c};width:${s}px;height:${s}px">${inner}</span>`;
+}
+/* dowolna liczba graczy: kolory dla kolejnych i zamiana powtórzonych */
+function lgColor(i){if(PM_COLS[i])return PM_COLS[i];const h=(i*137.508)%360,l=[.5,.34,.68][i%3],a=.75*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')}
+function lgUnique(list){const used=new Set();let k=0;return list.map(p=>{let c=String(p.color||'#2a9df4').toLowerCase();while(used.has(c))c=lgColor(k++);used.add(c);return {...p,color:c}})}
 </script>
 <script>
 /* ===== PAŃSTWA MIASTA ===== */
 const PM_CATS=[['panstwa','Państwa'],['miasta','Miasta'],['imie_m','Imię męskie'],['imie_z','Imię żeńskie'],['zwierze','Zwierzę'],['rzecz','Rzecz'],['roslina','Roślina'],['piosenka','Tytuł piosenki'],['osoba','Znana osoba'],['kolor','Kolor'],['zawod','Zawód'],['film','Film'],['jedzenie','Jedzenie'],['aplikacja','Aplikacja'],['spoznienie','Powód spóźnienia'],['cialo','Część ciała'],['emocja','Emocja'],['ubranie','Ubranie'],['gra','Gra'],['napoj','Napój'],['stolica','Stolica'],['lody','Smak lodów'],['muzyk','Muzyk'],['klub','Klub piłkarski'],['pilkarz','Piłkarz'],['rzeka','Rzeka'],['jezioro','Jezioro'],['slodycze','Słodycze'],['owoc','Owoc'],['warzywo','Warzywo'],['marka_auta','Marka samochodu'],['sklep','Sklep']];
 const PM_NAME=Object.fromEntries(PM_CATS);
 const PM_LETTERS='ABCDEFGHIJKLMNOPRSTUWZ'.split('');
-const PM_SEC=30,PM_COUNT=4000,PM_GRACE=6000,PM_MAXP=8;
+const PM_SEC=30,PM_COUNT=4000,PM_GRACE=6000;
 let PM={screen:'start',ref:null,listener:null,code:'',host:null,players:[],status:null,cats:[],rounds:3,cur:0,rd:{},gid:'',msg:'',nick:'',col:'#2a9df4',joinCode:'',pane:'',off:0,offRef:null,offL:null,my:[],phase:'',tick:null,saveT:null,sel:['panstwa','miasta','imie_m','imie_z','zwierze','rzecz'],selRounds:3,key:'',finR:-1,advancing:false};
 const pmNet=()=>typeof fbDB!=='undefined'&&!!fbDB&&typeof onlineEnsureAuth==='function';
 const pmNow=()=>Date.now()+PM.off;
@@ -249,7 +272,6 @@ async function pmJoin(){
     const players=Object.values(room.players||{});
     if(!(room.players&&room.players[uid])){
       if(room.status!=='lobby')throw new Error('Ta rozgrywka już się rozpoczęła.');
-      if(players.length>=PM_MAXP)throw new Error('Pokój jest pełny (maksymalnie '+PM_MAXP+' osób).');
       await ref.child('players/'+uid).set({id:uid,name:pmClean(PM.nick)||'Gracz',color:PM.col||'#2a9df4',order:Math.max(-1,...players.map(p=>Number(p.order)||0))+1});
     }
     pmAttach(ref,code);
@@ -265,6 +287,7 @@ function pmOnRoom(room){
   if(!room){PM.msg='Pokój został usunięty.';pmDetach();PM.screen='start';pmRender();return}
   PM.host=room.host;PM.status=room.status;PM.test=!!room.test;
   PM.players=Object.values(room.players||{}).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({id:p.id,name:String(p.name||'Gracz'),color:p.color}));
+  PM.players=lgUnique(PM.players);
   PM.cats=pmCatList(room.cats);PM.rounds=Math.max(1,Number(room.rounds)||1);PM.cur=Number(room.cur)||0;PM.rd=room.rd||{};PM.gid=room.gid||'';
   const st=room.status;
   PM.screen=st==='lobby'?'lobby':st==='play'?'play':st==='review'?'review':st==='end'?'end':PM.screen;
@@ -281,7 +304,7 @@ function pmOnRoom(room){
 function pmLobbyHTML(m){
   const isHost=PM.host===pmMe(),n=PM.cats.length,pn=PM.players.length;
   return obShell({key:'pm-lobby',host:'#pm',theme:'pm',words:['PAŃSTWA','MIASTA'],compact:true,msg:m,
-  body:obRoom({code:PM.code,copy:'PM.code',max:PM_MAXP,players:PM.players.map(p=>({name:p.name,color:p.color,host:p.id===PM.host,me:p.id===pmMe()})),
+  body:obRoom({code:PM.code,copy:'PM.code',players:PM.players.map(p=>({id:p.id,name:p.name,color:p.color,host:p.id===PM.host,me:p.id===pmMe()})),
     extra:`<div class="ob-pane"><label>Kategorie${isHost?' (kliknij, aby zmienić)':''}</label>${pmChips(PM.cats,isHost,'pmToggleRoom')}
       <label style="margin-top:12px!important">Liczba rund</label><div class="ob-chips">${[1,2,3,4,5].map(k=>obChip(k,k===PM.rounds,'pmSetRounds('+k+')',!isHost)).join('')}</div></div>`,
     test:tgBox('PM.ref',PM.test),
@@ -375,7 +398,7 @@ function pmPlayHTML(){
 }
 function pmRankHTML(tot,roundTot){
   const sorted=PM.players.map((p,i)=>({p,i,t:tot[p.id]||0})).sort((a,b)=>b.t-a.t||a.i-b.i);
-  return sorted.map((x,k)=>`<div class="lghist">${k+1}. ${lgDot(x.p.color)}<b>${lgEsc(x.p.name)}</b>${x.p.id===pmMe()?' (Ty)':''} — razem <b>${x.t}</b> pkt${roundTot?` <span class="lgnote">(w tej rundzie +${roundTot[x.p.id]||0})</span>`:''}</div>`).join('');
+  return sorted.map((x,k)=>`<div class="lghist">${k+1}. ${pmAv(x.p)} <b>${lgEsc(x.p.name)}</b>${x.p.id===pmMe()?' (Ty)':''} — razem <b>${x.t}</b> pkt${roundTot?` <span class="lgnote">(w tej rundzie +${roundTot[x.p.id]||0})</span>`:''}</div>`).join('');
 }
 function pmReviewHTML(){
   const r=pmRound(PM.cur)||{},sc=pmScoreRound(PM.cur),T=pmTotals(),isHost=PM.host===pmMe(),np=PM.players.length,last=PM.cur+1>=PM.rounds;
@@ -384,7 +407,7 @@ function pmReviewHTML(){
     const rows=sc.cells[ci].map(x=>{
       const p=PM.players.find(q=>q.id===x.id),mine=x.id===pmMe(),can=!mine&&x.w&&(x.st==='uniq'||x.st==='dup'||x.st==='rej'),iflag=x.flags.includes(pmMe()),votes=(r.pt&&r.pt[x.id+'_'+ci])||{},myVote=votes[pmMe()]||0;
       const voteCount=v=>Object.entries(votes).filter(([uid,val])=>uid!==x.id&&val===v).length;
-      return `<div class="pma">${lgDot(p.color)}<span>${lgEsc(p.name)}:</span> <b>${x.w?lgEsc(x.w):'—'}</b> <span class="pmst ${x.pts===0&&x.w?'bad':x.pts===10?'good':''}">${x.w?x.pts+' pkt · '+(x.st==='rej'&&x.pts>0?'zmienione głosowaniem':lab[x.st]):'—'}</span>${x.flags.length?`<span class="lgnote">(${x.flags.length} z ${np-1} głosów za 0)</span>`:''}${can?`<span class="pmvotes"><button class="pmflag ${iflag?'on':''}" onclick="pmVote(${ci},'${x.id}',0)">0 pkt${iflag?' ✓':''}</button><button class="pmflag ${myVote===5?'on':''}" onclick="pmVote(${ci},'${x.id}',5)">5 pkt${myVote===5?' ✓':''}</button><button class="pmflag ${myVote===10?'on':''}" onclick="pmVote(${ci},'${x.id}',10)">10 pkt${myVote===10?' ✓':''}</button></span><span class="lgnote">Głosy: 0=${x.flags.length}, 5=${voteCount(5)}, 10=${voteCount(10)} (wymagana większość)</span>`:''}</div>`;
+      return `<div class="pma">${pmAv(p)} <span>${lgEsc(p.name)}:</span> <b>${x.w?lgEsc(x.w):'—'}</b> <span class="pmst ${x.pts===0&&x.w?'bad':x.pts===10?'good':''}">${x.w?x.pts+' pkt · '+(x.st==='rej'&&x.pts>0?'zmienione głosowaniem':lab[x.st]):'—'}</span>${x.flags.length?`<span class="lgnote">(${x.flags.length} z ${np-1} głosów za 0)</span>`:''}${can?`<span class="pmvotes"><button class="pmflag ${iflag?'on':''}" onclick="pmVote(${ci},'${x.id}',0)">0 pkt${iflag?' ✓':''}</button><button class="pmflag ${myVote===5?'on':''}" onclick="pmVote(${ci},'${x.id}',5)">5 pkt${myVote===5?' ✓':''}</button><button class="pmflag ${myVote===10?'on':''}" onclick="pmVote(${ci},'${x.id}',10)">10 pkt${myVote===10?' ✓':''}</button></span><span class="lgnote">Głosy: 0=${x.flags.length}, 5=${voteCount(5)}, 10=${voteCount(10)} (wymagana większość)</span>`:''}</div>`;
     }).join('');
     return `<div class="lgcard"><b>${lgEsc(PM_NAME[id])}</b>${rows}</div>`;
   }).join('');
@@ -407,7 +430,7 @@ function pmFlag(ci,owner){pmVote(ci,owner,0)}
 function pmEndHTML(){
   const T=pmTotals(),isHost=PM.host===pmMe();
   const max=Math.max(0,...PM.players.map(p=>T.tot[p.id]||0)),top=PM.players.filter(p=>(T.tot[p.id]||0)===max);
-  const perRound=PM.players.map(p=>`<div class="lghist">${lgDot(p.color)}<b>${lgEsc(p.name)}</b>: ${T.per.map((t,i)=>`R${i+1} ${t[p.id]||0}`).join(' · ')}</div>`).join('');
+  const perRound=PM.players.map(p=>`<div class="lghist">${pmAv(p)} <b>${lgEsc(p.name)}</b>: ${T.per.map((t,i)=>`R${i+1} ${t[p.id]||0}`).join(' · ')}</div>`).join('');
   return `<h2>Koniec gry</h2><div class="lgwin">🏆 ${top.length>1?'Remis: ':'Zwycięzca: '}${top.map(p=>lgEsc(p.name)).join(', ')}<small>${max} pkt</small></div>
   <h3>Ranking</h3>${pmRankHTML(T.tot)}
   <h3>Punkty w rundach</h3>${perRound}

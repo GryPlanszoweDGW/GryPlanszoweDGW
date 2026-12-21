@@ -109,3 +109,15 @@ button:disabled{opacity:.5}
 /* ===== brak widocznych pasków przewijania (przewijanie nadal działa) ===== */
 html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+/* ===== avatary i czapki na liście graczy ===== */
+.pav{display:inline-block;position:relative;flex:none;width:34px;height:34px;line-height:0;border-radius:50%;box-shadow:0 0 0 3px var(--pc);margin:8px 4px 2px 3px}
+.tk-plist .pav .accav{display:inline-block;width:34px;height:34px;border-radius:50%;object-fit:cover}
+.tk-plist li .pav i.accavph{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;background-clip:border-box;color:#fff;font-style:normal;font-weight:800;line-height:1;text-shadow:0 1px 2px #0006}
+.pav .acchatw{isolation:isolate;position:relative;display:inline-block;line-height:0;overflow:visible}
+.pav .acchatw>.accav{position:relative;z-index:1}
+.tk-plist li .pav i.acchatsh{position:absolute;inset:0;width:auto;height:auto;background:none;z-index:1;border-radius:50%;overflow:hidden;pointer-events:none}
+.pav .acchat,.pav .acchatsi{position:absolute;max-width:none;height:auto;pointer-events:none;user-select:none}
+.pav .acchat{z-index:2}
+.pav .acchat.bk{z-index:0}
+.pav .acchatclone{display:none}

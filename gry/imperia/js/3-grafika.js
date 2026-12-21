@@ -2881,3 +2881,217 @@ window.IFOG = {cell: cell};
 /* przerysuj od razu, jeśli gra już trwa */
 try { if (typeof S !== 'undefined' && S && S.pl && typeof draw === 'function') draw(vision(meIdx())); } catch (e) {}
 })();
+
+
+/* ===== motywy w powiększonym polu (dwuklik + bitwa): kolory i grafika podpól wg stylu Nowy/Prosty/Atlas/Malowany; wyłączenie: IFX.opt.zoomTheme = false ===== */
+(function(){
+'use strict';
+var _bb = window.buildBg, _sa = window.subArt;
+if (typeof _bb !== 'function') return;
+
+/* ---------- pomocnicze ---------- */
+function styleName(){
+  try {
+    if (flatOn()) return 'flat';
+    if (atlasOn()) return 'atlas';
+    if (paintOn()) return 'paint';
+    if (novaOn()) return 'nova';
+  } catch (e) {}
+  return 'classic';
+}
+function enabled(){ return !(window.IFX && window.IFX.opt && window.IFX.opt.zoomTheme === false) && styleName() !== 'classic'; }
+function season(){ try { return typeof wxSeasonIdx === 'function' ? wxSeasonIdx(S.round) : 1; } catch (e) { return 1; } }
+function rgb(c){
+  var m = /^#([0-9a-f]{6})$/i.exec(c);
+  if (m){ var n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c);
+  return m ? [+m[1], +m[2], +m[3]] : [128, 128, 128];
+}
+function mix(a, b, t){
+  var x = rgb(a), y = rgb(b);
+  return 'rgb(' + Math.round(x[0] + (y[0] - x[0]) * t) + ',' + Math.round(x[1] + (y[1] - x[1]) * t) + ',' + Math.round(x[2] + (y[2] - x[2]) * t) + ')';
+}
+function pick(ty, i, amt, se){ var c = gPal(ty, se)[i]; return amt ? gShade(c, amt) : c; }
+
+/* ---------- kolory podpól wg motywu: art -> [teren palety, 0/1 (góra/dół), jasność, (opcjonalnie) sezon] ---------- */
+var MAP = {
+  grass: [5, 0, 0], tall: [5, 1, -.06], flowers: [5, 0, .1], bush: [3, 0, -.04], hill: [5, 0, .16], rocks: [4, 0, .02],
+  stream: [1, 0, 0], forest: [3, 1, -.1], sparse: [3, 0, 0], clearing: [5, 0, .06], undergrowth: [3, 1, 0], log: [3, 1, .02],
+  sand: [2, 0, .04], dune: [2, 1, 0], gravel: [2, 0, -.06], drybush: [2, 1, -.1], wadi: [2, 1, -.14],
+  crag: [4, 0, -.04], peak: [4, 0, .14], scree: [4, 1, -.08], chasm: [4, 1, -.55], snow: [5, 0, 0, 3],
+  deep: [0, 1, 0], shallow: [1, 0, 0]
+};
+function themed(t, ty, se){
+  if (t.st) return null;                                   /* budynki i mury zostają jak były */
+  var art = t.art, k = t.k, m;
+  if (t === SUB_SHORE_W) return pick(1, 0, .04, se);
+  if (t === SUB_SHORE_WET) return mix(gPal(2, se)[0], gPal(1, se)[0], .22);
+  if (t === SUB_BEACH) return pick(6, 0, .03, se);
+  if (ty === 7){                                           /* bagno */
+    if (k === 'blotnisko') return pick(7, 1, -.04, se);
+    if (k === 'rozlewisko') return mix(gPal(7, se)[1], gPal(1, se)[1], .55);
+    if (art === 'reeds') return pick(7, 0, -.02, se);
+    if (art === 'grass') return pick(7, 0, .1, se);
+    if (art === 'log') return pick(7, 1, -.12, se);
+  }
+  if (ty === 6){                                           /* wybrzeże */
+    if (art === 'gravel') return pick(6, 0, 0, se);
+    if (art === 'drybush') return pick(6, 1, -.06, se);
+    if (art === 'rocks') return pick(4, 0, .04, se);
+    if (art === 'shallow') return pick(1, 0, .02, se);
+  }
+  if (art === 'deep') return pick(ty === 1 ? 1 : 0, 1, 0, se);
+  if (art === 'reeds') return mix(gPal(7, se)[0], gPal(1, se)[0], .4);
+  m = MAP[art]; if (!m) return null;
+  var c = gPal(m[0], m[3] != null ? m[3] : se)[m[1]];
+  return m[2] ? gShade(c, m[2]) : c;
+}
+
+/* na czas budowy tła podmieniamy kolory podpól tego jednego pola (potem wracają do oryginału) */
+function withTheme(fn){
+  var subs = [], saved = [], se = season(), ty = FZ.ty;
+  (FZ.cells || []).forEach(function(c){ if (c.sub && subs.indexOf(c.sub) < 0) subs.push(c.sub); });
+  subs.forEach(function(t){
+    saved.push(t.col);
+    try { var nc = themed(t, ty, se); if (nc) t.col = nc; } catch (e) {}
+  });
+  try { fn(); } finally { subs.forEach(function(t, i){ t.col = saved[i]; }); }
+}
+
+/* ---------- dekoracje środkowego pola (po zbudowaniu tła) ---------- */
+function decorate(st, se){
+  var g = FZ.bg.getContext('2d'), dpr = FZ.dpr || 1, ccx = FZ.ccx, ccy = FZ.ccy, Rb = FZ.Rb, s = FZ.s, k = FZ.k;
+  var rn = gRng(FZ.q * 131 + FZ.r * 17 + se * 7 + 5), i, x, y, xy = C(FZ.q, FZ.r), x0 = xy[0], y0 = xy[1];
+  g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hexPath(g, ccx, ccy, Rb - 1); g.clip();
+  if (st === 'atlas'){
+    var ink = aInk(se), win = se === 3;
+    g.fillStyle = win ? 'rgba(130,150,170,.10)' : 'rgba(150,110,55,.11)'; g.fillRect(ccx - Rb, ccy - Rb, 2 * Rb, 2 * Rb);   /* pergamin */
+    for (i = 0; i < 16; i++){                                                                                                 /* plamy pigmentu */
+      x = ccx + (rn() - .5) * 2 * Rb; y = ccy + (rn() - .5) * 2 * Rb;
+      gBlot(g, x, y, Rb * (.18 + rn() * .22), win ? '110,130,150' : '120,88,44', .07 + rn() * .08);
+    }
+    g.fillStyle = gRgba(ink, .13);                                                                                             /* ziarno */
+    for (i = 0; i < 320; i++){ x = ccx + (rn() - .5) * 2 * Rb; y = ccy + (rn() - .5) * 2 * Rb; g.beginPath(); g.arc(x, y, Math.max(.5, s * (.05 + rn() * .07)), 0, 7); g.fill(); }
+    g.strokeStyle = gRgba(ink, .16); g.lineWidth = Math.max(.5, s * .035);                                                     /* atramentowe obrysy podpól */
+    (FZ.cells || []).forEach(function(c){ hexPath(g, ccx + c.ux * s, ccy + c.uy * s, s - .6); g.stroke(); });
+  } else if (st === 'paint'){
+    var P = gPal(FZ.ty, se), c1 = rgb(P[0]), c2 = rgb(P[1]);
+    for (i = 0; i < 14; i++){                                                                                                 /* akwarelowe plamy */
+      x = ccx + (rn() - .5) * 2 * Rb; y = ccy + (rn() - .5) * 2 * Rb;
+      var cc = rn() < .5 ? c1 : c2;
+      gBlot(g, x, y, Rb * (.16 + rn() * .24), (cc[0] | 0) + ',' + (cc[1] | 0) + ',' + (cc[2] | 0), .12 + rn() * .1);
+    }
+  }
+  g.restore();
+  if (st === 'atlas'){                                                                                                        /* atramentowa ramka pola */
+    g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.strokeStyle = aInk(se); g.lineWidth = 3.4; g.lineJoin = 'round'; hexPath(g, ccx, ccy, Rb - 1); g.stroke();
+    g.strokeStyle = gRgba(aInk(se), .5); g.lineWidth = 1; hexPath(g, ccx, ccy, Rb - 7); g.stroke();
+    try {
+      var d2 = rvData(), fi = FZ.r * S.w + FZ.q;
+      if (d2.segs.length) riverStroke(g, d2.segs.filter(function(sg){ return sg.ia == fi || sg.ib == fi; }), function(px, py){ return [ccx + (px - x0) * k, ccy + (py - y0) * k]; }, k, .96);
+    } catch (e) {}
+    g.restore();
+  }
+}
+
+window.buildBg = function(){
+  var st = enabled() && FZ && FZ.cells ? styleName() : 'classic';
+  if (st === 'classic'){ return _bb.apply(this, arguments); }
+  var self = this, args = arguments, se = season();
+  try { withTheme(function(){ _bb.apply(self, args); }); }
+  catch (e) { if (window.console) console.warn('Imperia motyw pola:', e); if (!FZ.bg) _bb.apply(self, args); }
+  try { if (FZ && FZ.bg) decorate(st, se); } catch (e) { if (window.console) console.warn('Imperia motyw pola (dekoracje):', e); }
+};
+
+/* ---------- Atlas: ręcznie rysowane znaki podpól ---------- */
+var BLD = {keep: 1, wall: 1, gate: 1, roofs: 1, house: 1, fence: 1, tower: 1, palisade: 1};
+function rock(g, x, y, sc, c1, c2, ink){
+  g.beginPath(); g.moveTo(x - 5 * sc, y + 2.5 * sc); g.lineTo(x - 3.4 * sc, y - 3 * sc); g.lineTo(x + 1.8 * sc, y - 4.2 * sc); g.lineTo(x + 5.2 * sc, y + .8 * sc); g.lineTo(x + 3.2 * sc, y + 3.8 * sc); g.closePath();
+  g.fillStyle = c2; g.fill();
+  g.beginPath(); g.moveTo(x - 5 * sc, y + 2.5 * sc); g.lineTo(x - 3.4 * sc, y - 3 * sc); g.lineTo(x + 1.8 * sc, y - 4.2 * sc); g.lineTo(x + .4 * sc, y + .4 * sc); g.closePath();
+  g.fillStyle = c1; g.fill();
+  g.strokeStyle = ink; g.lineWidth = .8; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x - 5 * sc, y + 2.5 * sc); g.lineTo(x - 3.4 * sc, y - 3 * sc); g.lineTo(x + 1.8 * sc, y - 4.2 * sc); g.lineTo(x + 5.2 * sc, y + .8 * sc); g.lineTo(x + 3.2 * sc, y + 3.8 * sc); g.closePath(); g.stroke();
+}
+function dots(g, rn, n, col, r0, r1){
+  g.fillStyle = col;
+  for (var i = 0; i < n; i++){ g.beginPath(); g.arc(-10 + rn() * 20, -8 + rn() * 16, r0 + rn() * (r1 - r0), 0, 7); g.fill(); }
+}
+var ATL = {
+  grass: function(g, rn, ink, se){ var c = gShade(pick(5, 1, 0, se), -.4), i; for (i = 0; i < 4; i++) aTuft(g, -8 + rn() * 16, -2 + rn() * 11, 5, c); },
+  tall: function(g, rn, ink, se){ var c = gShade(pick(5, 1, 0, se), -.5), i; for (i = 0; i < 6; i++) aTuft(g, -9 + rn() * 18, -1 + rn() * 11, 7, c); },
+  flowers: function(g, rn, ink, se){
+    var C = ['#fffdf2', '#f4d35e', '#e89ab0', '#a9c4f0'], i, x, y;
+    for (i = 0; i < 4; i++) aTuft(g, -8 + rn() * 16, -1 + rn() * 10, 4, gShade(pick(5, 1, 0, se), -.4));
+    for (i = 0; i < 6; i++){ x = -9 + rn() * 18; y = -7 + rn() * 14; g.fillStyle = C[i % 4]; g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); g.strokeStyle = gRgba(ink, .55); g.lineWidth = .5; g.stroke(); }
+  },
+  bush: function(g, rn, ink, se){
+    var P = gPal(3, se), i, b = [[-4, 3, 5.5], [4, 4, 5], [0, -2, 5.5]];
+    for (i = 0; i < 3; i++){ g.beginPath(); g.arc(b[i][0], b[i][1], b[i][2], 0, 7); g.fillStyle = i === 2 ? gShade(P[0], .1) : P[1]; g.fill(); g.strokeStyle = gRgba(ink, .75); g.lineWidth = .8; g.stroke(); }
+  },
+  hill: function(g, rn, ink, se){ var P = gPal(5, se); aDune(g, 0, 7, 12, 10, gShade(P[0], .1), gShade(P[1], -.12), ink); },
+  rocks: function(g, rn, ink, se){ var P = gPal(4, se), a = gShade(P[0], .1), b = gShade(P[1], -.12); rock(g, -5, 3, 1.1, a, b, ink); rock(g, 5, -2, .8, a, b, ink); rock(g, 4, 7, .7, a, b, ink); },
+  forest: function(g, rn, ink, se){
+    var P = gPal(3, se), c1 = gShade(P[0], .12), c2 = gShade(P[1], -.1);
+    if (se === 3){ aPine(g, -7, 7, 12, c1, c2, ink, true); aPine(g, 7, 8, 11, c1, c2, ink, true); aPine(g, 0, 0, 12, c1, c2, ink, true); }
+    else { aTree(g, -7, 7, 12, c1, c2, ink); aTree(g, 7, 8, 11, c1, c2, ink); aTree(g, 0, 0, 12, c1, c2, ink); }
+  },
+  sparse: function(g, rn, ink, se){
+    var P = gPal(3, se), c1 = gShade(P[0], .12), c2 = gShade(P[1], -.1);
+    if (se === 3){ aPine(g, -5, 7, 11, c1, c2, ink, true); aPine(g, 6, 2, 10, c1, c2, ink, true); }
+    else { aTree(g, -5, 7, 11, c1, c2, ink); aTree(g, 6, 2, 10, c1, c2, ink); }
+  },
+  clearing: function(g, rn, ink, se){
+    var i, c = gShade(pick(5, 1, 0, se), -.4); for (i = 0; i < 4; i++) aTuft(g, -8 + rn() * 16, -2 + rn() * 10, 4.5, c);
+    g.fillStyle = '#fffdf2'; for (i = 0; i < 3; i++){ g.beginPath(); g.arc(-8 + rn() * 16, -6 + rn() * 12, 1.2, 0, 7); g.fill(); }
+  },
+  undergrowth: function(g, rn, ink, se){
+    var P = gPal(3, se), c1 = gShade(P[0], .12), c2 = gShade(P[1], -.1), i;
+    if (se === 3) aPine(g, -6, 6, 9, c1, c2, ink, true); else aTree(g, -6, 6, 9, c1, c2, ink);
+    for (i = 0; i < 3; i++){ g.beginPath(); g.arc(4 + i * 3, 3 + (i % 2) * 3, 3.6, 0, 7); g.fillStyle = P[1]; g.fill(); g.strokeStyle = gRgba(ink, .7); g.lineWidth = .7; g.stroke(); }
+  },
+  log: function(g, rn, ink, se){
+    g.save(); g.rotate(-.3 + rn() * .5);
+    g.fillStyle = '#8a6a3f'; g.strokeStyle = ink; g.lineWidth = .9; g.lineJoin = 'round';
+    g.beginPath(); g.rect(-10, -3, 20, 6); g.fill(); g.stroke();
+    g.fillStyle = '#d8b878'; g.beginPath(); g.ellipse(10, 0, 2.2, 3, 0, 0, 7); g.fill(); g.stroke();
+    g.strokeStyle = gRgba(ink, .4); g.lineWidth = .5; g.beginPath(); g.moveTo(-8, -1); g.lineTo(6, -1); g.moveTo(-8, 1.5); g.lineTo(4, 1.5); g.stroke();
+    g.restore();
+  },
+  sand: function(g, rn, ink){ dots(g, rn, 8, gRgba(ink, .28), .5, 1); aRipple(g, 0, 4, 9, gRgba(ink, .3)); },
+  dune: function(g, rn, ink, se){ var P = gPal(2, se); aDune(g, 0, 7, 12, 9, gShade(P[0], .08), gShade(P[1], -.08), ink); },
+  gravel: function(g, rn, ink){ dots(g, rn, 9, gRgba(ink, .38), .6, 1.4); },
+  drybush: function(g, rn, ink){ var i; g.strokeStyle = gRgba(ink, .8); g.lineWidth = .9; g.lineCap = 'round'; for (i = 0; i < 6; i++){ var a = -Math.PI / 2 + (i - 2.5) * .45; g.beginPath(); g.moveTo(0, 6); g.lineTo(Math.cos(a) * 9, 6 + Math.sin(a) * 11); g.stroke(); } g.lineCap = 'butt'; },
+  wadi: function(g, rn, ink){ aRipple(g, 0, -3, 12, gRgba(ink, .5)); aRipple(g, 0, 5, 11, gRgba(ink, .35)); },
+  crag: function(g, rn, ink, se){ var P = gPal(4, se); aMount(g, 0, 8, 11, 14, se === 3 ? .5 : .12, gShade(P[0], .12), gShade(P[1], -.18), ink, rn); },
+  peak: function(g, rn, ink, se){ var P = gPal(4, se); aMount(g, 0, 9, 12, 19, se === 3 ? .62 : .5, gShade(P[0], .2), gShade(P[1], -.2), ink, rn); },
+  scree: function(g, rn, ink, se){ var P = gPal(4, se), i; for (i = 0; i < 6; i++) rock(g, -9 + rn() * 18, -6 + rn() * 13, .45, gShade(P[0], .1), gShade(P[1], -.12), ink); },
+  snow: function(g, rn, ink){ dots(g, rn, 6, 'rgba(120,150,180,.45)', .6, 1.2); aRipple(g, 0, 3, 9, 'rgba(120,150,180,.5)'); },
+  chasm: function(g, rn, ink){ g.strokeStyle = ink; g.lineWidth = 1.3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-12, -3); g.lineTo(-5, 1); g.lineTo(-1, -5); g.lineTo(5, 3); g.lineTo(12, -2); g.stroke(); g.strokeStyle = gRgba(ink, .5); g.lineWidth = .8; g.beginPath(); g.moveTo(-10, 6); g.lineTo(-2, 9); g.lineTo(4, 5); g.lineTo(10, 8); g.stroke(); },
+  stream: function(g, rn, ink, se){ var c = se === 3 ? 'rgba(255,255,255,.75)' : 'rgba(240,252,255,.8)'; aRipple(g, 0, -5, 12, c); aRipple(g, 0, 3, 12, c); aRipple(g, 0, 9, 10, c); },
+  deep: function(g, rn, ink, se){ var c = se === 3 ? 'rgba(255,255,255,.4)' : 'rgba(225,245,255,.4)'; aRipple(g, -2, -4, 10, c); aRipple(g, 3, 5, 9, c); },
+  shallow: function(g, rn, ink, se){ var c = se === 3 ? 'rgba(255,255,255,.7)' : 'rgba(240,252,255,.75)'; aRipple(g, 0, -5, 11, c); aRipple(g, 0, 4, 10, c); dots(g, rn, 3, 'rgba(210,190,140,.55)', .8, 1.3); },
+  reeds: function(g, rn, ink, se){ var P = gPal(7, se), i; for (i = 0; i < 3; i++) aReed(g, -6 + i * 6, 7 - (i % 2) * 2, 8 + rn() * 3, ink, gShade(P[0], -.2)); }
+};
+if (typeof _sa === 'function'){
+  window.subArt = function(g, art, x, y, s, n, sv, tk, wd){
+    var f = ATL[art];
+    if (!f || BLD[art] || !FZ || styleName() !== 'atlas' || (window.IFX && window.IFX.opt && window.IFX.opt.zoomTheme === false)) return _sa.apply(this, arguments);
+    var se = season(), u = s / 16, rn = gRng(((sv * 1000) | 0) ^ ((n * 9973) | 0) ^ 7919);
+    g.save(); g.translate(x, y); g.scale(u, u);
+    try { f(g, rn, aInk(se), se); }
+    catch (e) { g.restore(); return _sa.apply(this, arguments); }
+    g.restore();
+  };
+}
+
+/* przełączenie stylu w panelu „✨ Efekty” przy otwartym polu/bitwie – od razu przebuduj tło */
+try {
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest && e.target.closest('#ifxPanel .seg button[data-n]');
+    if (b) setTimeout(function(){ try { if (typeof FZ !== 'undefined' && FZ && typeof fzSched === 'function') fzSched(); } catch (e2) {} }, 80);
+  }, true);
+} catch (e) {}
+})();
