@@ -83,9 +83,9 @@ else if(['go','jail','park','gotojail'].includes(s.t))h=em[s.t];
 else if(s.t==='st')h=`<div style="font-size:1.5em">🏟️</div><div class=n>${s.n}</div><div class=p>MECZ</div>`;
 else h=`<div style="font-size:1.5em">${em[s.t]}</div><div class=n>${s.t==='card'||s.t==='pack'?'PACZKA':SH[s.n]||s.n}</div>${s.p?`<div class=p${s.o!==null?' style="color:#b3261e"':''}>${s.o!==null?rent(s):s.p} €</div>`:s.a?`<div class=p>${s.a} €</div>`:''}`;
 if(s.t==='card'||s.t==='pack')h+='<div class=deck><i></i><i></i><i><b>?</b></i></div>';
-h+='<span class=no>'+s.i+'</span><div class=tk>'+P.filter(p=>!p.out&&p.pos===s.i).map(p=>`<i style="background:${p.c}"></i>`).join('')+'</div>';
+h+='<span class=no>'+s.i+'</span><div class=tk>'+P.filter(p=>!p.out&&p.pos===s.i).map(p=>monoAv(p,P,'')).join('')+'</div>';
 d.innerHTML=h;d.classList.toggle('owned',s.o!==null);d.classList.toggle('trf',s.t==='transfer');if(s.o!==null)d.style.setProperty('--oc',P[s.o].c)});
-document.getElementById('pot').textContent='Pula biletów: '+pot+' €';document.getElementById('cards').innerHTML=cardsHTML();document.getElementById('side').innerHTML=P.map((p,i)=>`<div class="pl${i===cur?' act':''}${p.out?' out':''}" style="border-color:${p.c}"><b>${p.n}</b> — <span${p.m<0?' style="color:#ff6b6b"':''}>${p.m} €</span><small>${B.filter(s=>s.o===i).map(s=>s.n).join(', ')||'brak posiadłości'}</small></div>`).join('')}
+document.getElementById('pot').textContent='Pula biletów: '+pot+' €';document.getElementById('cards').innerHTML=cardsHTML();document.getElementById('side').innerHTML=P.map((p,i)=>`<div class="pl${i===cur?' act':''}${p.out?' out':''}" style="border-color:${p.c}">${monoAv(p,P,'dot')} <b>${p.n}</b> — <span${p.m<0?' style="color:#ff6b6b"':''}>${p.m} €</span><small>${B.filter(s=>s.o===i).map(s=>s.n).join(', ')||'brak posiadłości'}</small></div>`).join('')}
 let P=[],cur=0,rolled=false,dbl=0,last=0,moving=false;
 const GN={br:'brązowy',lb:'jasnoniebieski',pk:'różowy',pu:'fioletowy',or:'pomarańczowy',rd:'czerwony',yl:'żółty',gr:'zielony',bl:'granatowy'};
 const PL=[['Lionel Messi','Messi','br'],['Cristiano Ronaldo','Ronaldo','lb'],['Piotr Zieliński','Zieliński','gr'],['Harry Kane','Kane','gr'],['Ousmane Dembélé','Dembélé','yl'],['Serhou Guirassy','Guirassy','rd'],['Bruno Fernandes','Fernandes','or'],['Paulo Dybala','Dybala','pk']].map(a=>({n:a[0],sn:a[1],g:a[2],o:null,at:null}));
@@ -812,6 +812,47 @@ window.__setNick=function(n){var e=document.getElementById('onlineNick');if(e)e.
 window.__setCol=function(c){var e=document.getElementById('onlineColor');if(e)e.value=c};
 window.__inRoom=function(){return !!onlineRoom};
 window.__joinFromHub=function(c){return new Promise(function(r){setTimeout(function(){var i=document.getElementById('roomCode');if(i){i.value=c;onlineJoinRoom()}r()},250)})};
+</script>
+<script>
+/* ===== awatary graczy (z czapką) zamiast kolorowych pionków ===== */
+(function(){
+  var cache={};
+  function hub(){try{return window.parent!==window?window.parent:null}catch(e){return null}}
+  /* gra lokalna nie ma uid: konto to gracz o takim samym nicku, a gdy takiego nie ma, gracz 1 */
+  function isMe(p,all){
+    var u=ACC.user;if(!u)return false;
+    if(p.uid)return p.uid===u.uid;
+    if(all.some(function(q){return q.uid}))return false;
+    var nick=String(ACC.nick||u.displayName||'').toLowerCase();
+    var m=all.find(function(q){return q.n.toLowerCase()===nick})||all[0];
+    return m.n===p.n;
+  }
+  window.monoAv=function(p,all,cls){
+    var me=isMe(p,all);
+    return '<span class="cmav '+cls+'" data-av="'+lgEsc(me?ACC.user.uid:(p.uid||''))+'" data-me="'+(me?1:'')+'" data-n="'+lgEsc(p.n)+'" data-c="'+lgEsc(p.c)+'" style="--pc:'+lgEsc(p.c)+'" title="'+lgEsc(p.n)+'"></span>';
+  };
+  /* awatar i czapka innego gracza z publicUsers/{uid}; pobierane raz */
+  function profile(uid){
+    if(cache[uid])return cache[uid];
+    var c=cache[uid]={avatar:'',hat:''};
+    if(fbDB)['avatar','hat'].forEach(function(k){
+      fbDB.ref('publicUsers/'+uid+'/'+k).once('value').then(function(s){c[k]=s.val()||'';if(c[k])redraw()}).catch(function(){});
+    });
+    return c;
+  }
+  function draw(el){
+    var size=el.offsetWidth;if(!size)return;
+    var d=el.dataset,w=hub(),pr=d.me?{avatar:ACC.avatar,hat:ACC.hat}:d.av?profile(d.av):{};
+    if(w&&w.accAvatarHTML){
+      var base=new URL('assets/',w.location.href).href;
+      el.innerHTML=w.accAvatarHTML(pr.avatar,d.c,size,d.n,pr.hat).replace(/src="assets\//g,'src="'+base);
+    }else el.innerHTML='<i class="accav accavph" style="width:'+size+'px;height:'+size+'px;background:var(--pc);font-size:'+Math.round(size*.45)+'px">'+lgEsc(d.n.charAt(0).toUpperCase())+'</i>';
+  }
+  function fill(){document.querySelectorAll('.cmav:empty').forEach(draw)}
+  function redraw(){document.querySelectorAll('.cmav').forEach(draw)}
+  new MutationObserver(fill).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('resize',redraw);
+})();
 </script>
 <script src="monopoly-classic.js"></script>
 </body>
