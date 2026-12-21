@@ -285,3 +285,15 @@ body:has(.ob[data-t="lg"]) #obBg{background:radial-gradient(circle at 50% 18%,#b
 .lgcard{min-width:0;overflow:hidden}
 .lgrev,.lgrev b,.lgwin,.lghist,.lgw{overflow-wrap:anywhere;word-break:break-word}
 .lgrev b{display:inline;letter-spacing:.04em}
+
+/* ===== avatary i czapki ===== */
+.pav{display:inline-block;position:relative;vertical-align:middle;flex:none;line-height:0;border-radius:50%;box-shadow:0 0 0 3px var(--pc);margin:8px 6px 3px 3px;text-align:left}
+#lg .pav .accav{display:inline-block;width:auto;margin:0;border:0;border-radius:50%;object-fit:cover;flex:none}
+#lg .pav i.accavph{display:inline-flex;align-items:center;justify-content:center;box-shadow:none;color:#fff;font-style:normal;font-weight:800;line-height:1;text-shadow:0 1px 2px #0006}
+#lg .pav .acchatw{isolation:isolate;position:relative;display:inline-block;flex:none;line-height:0;overflow:visible;margin:0;padding:0}
+#lg .pav .acchatw>.accav{position:relative;z-index:1}
+#lg .pav i.acchatsh{position:absolute;inset:0;width:auto;height:auto;margin:0;border:0;box-shadow:none;z-index:1;border-radius:50%;overflow:hidden;pointer-events:none}
+#lg .pav .acchat,#lg .pav .acchatsi{position:absolute;max-width:none;height:auto;pointer-events:none;user-select:none}
+#lg .pav .acchat{z-index:2}
+#lg .pav .acchat.bk{z-index:0}
+.acchatclone{display:none}
