@@ -291,8 +291,8 @@ const homes=i=>{const o=G.o[i],h=G.h[i];if(o<0||!h)return '';const col=G.P[o].c;
 function priceTag(i){
   if(G.o[i]<0)return price(i)+' €';
   if(G.mg[i])return 'zastaw';
-  if(T[i][0]==='ut')return 'czynsz '+(UT.filter(k=>G.o[k]===G.o[i]).length===2?35:15)+'×';
-  return 'czynsz '+rent(i)+' €';
+  if(T[i][0]==='ut')return (UT.filter(k=>G.o[k]===G.o[i]).length===2?35:15)+'×';
+  return rent(i)+' €';
 }
 const pawnSize=n=>{const w=((root&&root.querySelector('#cmb').clientWidth)||700)/12;return Math.round(w*(n<5?.42:.3))};
 function cellHTML(i){
@@ -349,7 +349,7 @@ function sideHTML(){
   let h='';
   G.P.forEach((p,k)=>{
     const props=[];for(let i=0;i<40;i++)if(G.o[i]===k)props.push(i);
-    const chips=props.map(i=>{const f=T[i];const col=f[0]==='st'?GC[f[2]]:f[0]==='rr'?'#555':'#999';return `<button class="cmchip${G.mg[i]?' mg':''}" style="--g:${col}" onclick="CM.info(${i})"><span>${f[1]}</span>${G.h[i]>0?(G.h[i]===5?hotel(p.c):house(p.c)+G.h[i]):''}<b>${priceTag(i).replace('czynsz ','')}</b></button>`}).join('');
+    const chips=props.map(i=>{const f=T[i];const col=f[0]==='st'?GC[f[2]]:f[0]==='rr'?'#555':'#999';return `<button class="cmchip${G.mg[i]?' mg':''}" style="--g:${col}" onclick="CM.info(${i})"><span>${f[1]}</span>${G.h[i]>0?(G.h[i]===5?hotel(p.c):house(p.c)+G.h[i]):''}<b>${priceTag(i)}</b></button>`}).join('');
     h+=`<div class="cmpl${k===G.cur&&G.ph!=='over'?' act':''}${p.out?' out':''}" data-pl="${k}" style="border-left-color:${esc(p.c)}"><div class="plh">${pav(p.uid,p.c,32,p.n)}<b>${esc(p.n)}</b>${p.j?'<span title="W więzieniu">⛓️</span>':''}${p.gf?'<span title="Karta wyjścia z więzienia">🎫'+p.gf+'</span>':''}${p.sk?'<span title="Ominie następną kolejkę">⏭️</span>':''}<span class="mn">${p.out?'BANKRUT':(dm&&dm[k]!=null?dm[k]:p.m)+' €'}</span></div><div class="chips">${chips}</div></div>`;
   });
   h+='<div class="cmlgh">Dziennik gry</div><div class="cmlgl">'+(lv||G.lg).slice(-14).reverse().map(x=>'<div>'+esc(x)+'</div>').join('')+'</div>';

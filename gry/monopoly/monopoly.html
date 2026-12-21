@@ -6,7 +6,7 @@
 <title>Monopoly</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="monopoly.css?v=5">
+<link rel="stylesheet" href="monopoly.css?v=6">
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
   var sel='#onlineGate';
@@ -852,6 +852,6 @@ window.__setCol=function(c){var e=document.getElementById('onlineColor');if(e)e.
 window.__inRoom=function(){return !!onlineRoom};
 window.__joinFromHub=function(c){return new Promise(function(r){setTimeout(function(){var i=document.getElementById('roomCode');if(i){i.value=c;onlineJoinRoom()}r()},250)})};
 </script>
-<script src="monopoly-classic.js?v=5"></script>
+<script src="monopoly-classic.js?v=6"></script>
 </body>
 </html>
