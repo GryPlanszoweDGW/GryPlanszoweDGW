@@ -207,3 +207,15 @@ body:has(.ob[data-t="pm"]) #obBg{background:radial-gradient(circle at 50% 18%,#5
 .ob .ob-pane .ob-prow input:not([type=color]){margin:6px 0!important;flex:1!important;width:auto!important}
 .ob-prow i{width:20px;height:20px;border-radius:50%;border:2px solid #fff;flex:none}
 .ob-pane .ob-chips{margin:10px 0 6px}
+
+/* ===== avatary i czapki ===== */
+.pav{display:inline-block;position:relative;vertical-align:middle;flex:none;line-height:0;border-radius:50%;box-shadow:0 0 0 3px var(--pc);margin:8px 6px 3px 3px;text-align:left}
+#pm .pav .accav{display:inline-block;width:auto;margin:0;border:0;border-radius:50%;object-fit:cover;flex:none}
+#pm .pav i.accavph{display:inline-flex;align-items:center;justify-content:center;box-shadow:none;color:#fff;font-style:normal;font-weight:800;line-height:1;text-shadow:0 1px 2px #0006}
+#pm .pav .acchatw{isolation:isolate;position:relative;display:inline-block;flex:none;line-height:0;overflow:visible;margin:0;padding:0}
+#pm .pav .acchatw>.accav{position:relative;z-index:1}
+#pm .pav i.acchatsh{position:absolute;inset:0;width:auto;height:auto;margin:0;border:0;box-shadow:none;z-index:1;border-radius:50%;overflow:hidden;pointer-events:none}
+#pm .pav .acchat,#pm .pav .acchatsi{position:absolute;max-width:none;height:auto;pointer-events:none;user-select:none}
+#pm .pav .acchat{z-index:2}
+#pm .pav .acchat.bk{z-index:0}
+.acchatclone{display:none}
