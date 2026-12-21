@@ -4,45 +4,45 @@ const CM=(function(){
 'use strict';
 const T=[
 ['go','START'],
-['st','Bytom','br',60,[2,10,30,90,160,250],50],
+['st','Bytom','br',60,[12,40,80,160,250,350],50],
 ['ch','Kasa społeczna'],
-['st','Radom','br',60,[4,20,60,180,320,450],50],
+['st','Radom','br',60,[15,50,110,250,400,550],50],
 ['tx','Podatek dochodowy',200],
 ['rr','Warszawa Centralna'],
-['st','Kielce','lb',100,[6,30,90,270,400,550],50],
+['st','Kielce','lb',100,[20,70,160,350,500,650],50],
 ['sz','Szansa'],
-['st','Opole','lb',100,[6,30,90,270,400,550],50],
-['st','Rzeszów','lb',120,[8,40,100,300,450,600],50],
+['st','Opole','lb',100,[20,70,160,350,500,650],50],
+['st','Rzeszów','lb',120,[25,80,180,400,550,750],50],
 ['jl','Więzienie'],
-['st','Olsztyn','pk',140,[10,50,150,450,625,750],100],
+['st','Olsztyn','pk',140,[30,100,250,550,750,900],100],
 ['ut','Elektrownia'],
-['st','Białystok','pk',140,[10,50,150,450,625,750],100],
-['st','Toruń','pk',160,[12,60,180,500,700,900],100],
+['st','Białystok','pk',140,[30,100,250,550,750,900],100],
+['st','Toruń','pk',160,[35,120,300,650,850,1100],100],
 ['rr','Kraków Główny'],
-['st','Częstochowa','or',180,[14,70,200,550,750,950],100],
+['st','Częstochowa','or',180,[40,140,350,700,900,1150],100],
 ['ch','Kasa społeczna'],
-['st','Bydgoszcz','or',180,[14,70,200,550,750,950],100],
-['st','Gdynia','or',200,[16,80,220,600,800,1000],100],
+['st','Bydgoszcz','or',180,[40,140,350,700,900,1150],100],
+['st','Gdynia','or',200,[45,160,400,800,1000,1250],100],
 ['fp','Parking'],
-['st','Lublin','rd',220,[18,90,250,700,875,1050],150],
+['st','Lublin','rd',220,[50,180,450,900,1100,1300],150],
 ['sz','Szansa'],
-['st','Łódź','rd',220,[18,90,250,700,875,1050],150],
-['st','Szczecin','rd',240,[20,100,300,750,925,1100],150],
+['st','Łódź','rd',220,[50,180,450,900,1100,1300],150],
+['st','Szczecin','rd',240,[55,200,500,950,1150,1400],150],
 ['rr','Wrocław Główny'],
-['st','Poznań','yl',260,[22,110,330,800,975,1150],150],
-['st','Wrocław','yl',260,[22,110,330,800,975,1150],150],
+['st','Poznań','yl',260,[60,220,550,1000,1200,1450],150],
+['st','Wrocław','yl',260,[60,220,550,1000,1200,1450],150],
 ['ut','Wodociągi'],
-['st','Katowice','yl',280,[24,120,360,850,1025,1200],150],
+['st','Katowice','yl',280,[65,240,600,1050,1250,1500],150],
 ['gj','Idź do więzienia'],
-['st','Sopot','gr',300,[26,130,390,900,1100,1275],200],
-['st','Zakopane','gr',300,[26,130,390,900,1100,1275],200],
+['st','Sopot','gr',300,[70,260,650,1100,1350,1600],200],
+['st','Zakopane','gr',300,[70,260,650,1100,1350,1600],200],
 ['ch','Kasa społeczna'],
-['st','Gdańsk','gr',320,[28,150,450,1000,1200,1400],200],
+['st','Gdańsk','gr',320,[75,300,700,1200,1450,1700],200],
 ['rr','Gdańsk Główny'],
 ['sz','Szansa'],
-['st','Kraków','db',350,[35,175,500,1100,1300,1500],200],
+['st','Kraków','db',350,[90,350,800,1400,1700,2000],200],
 ['tx','Podatek od luksusu',100],
-['st','Warszawa','db',400,[50,200,600,1400,1700,2000],200]];
+['st','Warszawa','db',400,[110,450,1000,1800,2100,2500],200]];
 const GC={br:'#8b5a3c',lb:'#9fd8f2',pk:'#e0539b',or:'#f39a2d',rd:'#e03b3b',yl:'#f5d742',gr:'#2faa5c',db:'#2a56c6'};
 const GN={br:'Brązowe',lb:'Błękitne',pk:'Różowe',or:'Pomarańczowe',rd:'Czerwone',yl:'Żółte',gr:'Zielone',db:'Granatowe'};
 const SZ=[
@@ -51,7 +51,7 @@ const SZ=[
 {x:'mv',to:24,text:'Jedź do Szczecina. Mijając START, pobierz 200 €.'},
 {x:'mv',to:11,text:'Jedź do Olsztyna. Mijając START, pobierz 200 €.'},
 {x:'rr',text:'Idź na najbliższy dworzec. Właściciel dostaje podwójny czynsz.'},
-{x:'ut',text:'Idź do najbliższej spółki. Zapłać 10× wyrzucone oczka.'},
+{x:'ut',text:'Idź do najbliższej spółki. Zapłać 35× wyrzucone oczka.'},
 {x:'cash',a:50,text:'Bank wypłaca Ci dywidendę 50 €.'},
 {x:'gf',text:'Karta „Wyjdź z więzienia za darmo”.'},
 {x:'back',text:'Cofnij się o 3 pola.'},
@@ -82,7 +82,7 @@ const CH=[
 {x:'cash',a:10,text:'Wygrywasz konkurs piękności. Pobierz 10 €.'},
 {x:'cash',a:100,text:'Dostajesz spadek: 100 €.'}];
 const GRP={};T.forEach((f,i)=>{if(f[0]==='st')(GRP[f[2]]=GRP[f[2]]||[]).push(i)});
-const RR=[5,15,25,35],UT=[12,28];
+const RR=[5,15,25,35],UT=[12,28],RRR=[50,100,200,350];
 const PROP=['st','rr','ut'];
 const price=i=>T[i][0]==='rr'?200:T[i][0]==='ut'?150:T[i][3];
 const unmCost=i=>Math.ceil(price(i)/2*1.1);
@@ -122,8 +122,8 @@ const clean=o=>JSON.parse(JSON.stringify(o));
 function rent(i,opt){
   const f=T[i],o=G.o[i];
   if(f[0]==='st'){const h=G.h[i];if(h>0)return f[4][h];const full=GRP[f[2]].every(j=>G.o[j]===o);return f[4][0]*(full?2:1)}
-  if(f[0]==='rr'){const n=RR.filter(j=>G.o[j]===o).length;return 25*Math.pow(2,n-1)*(opt&&opt.rr2?2:1)}
-  const n=UT.filter(j=>G.o[j]===o).length;return (G.d[0])*(opt&&opt.ut10?10:(n===2?10:4));
+  if(f[0]==='rr'){const n=RR.filter(j=>G.o[j]===o).length;return RRR[n-1]*(opt&&opt.rr2?2:1)}
+  const n=UT.filter(j=>G.o[j]===o).length;return (G.d[0])*(opt&&opt.ut10?35:(n===2?35:15));
 }
 function credit(cred,amt,each){
   if(cred>=0)G.P[cred].m+=amt;
@@ -239,7 +239,7 @@ function buy(){
   });
 }
 function skip(){act(()=>{if(G.ph!=='buy')return false;log(cp().n+' rezygnuje z zakupu: '+T[G.pend.i][1]);G.pend=null;G.ph='after'})}
-function endTurn(){act(()=>{if(G.ph==='buy'&&G.pend){log(cp().n+' rezygnuje z zakupu: '+T[G.pend.i][1]);G.pend=null;G.ph='after'}if(G.ph!=='after')return false;if(G.dbl>0&&!cp().j)return false;nextPlayer();log('Tura: '+cp().n)})}
+function endTurn(){act(()=>{if(G.dbl>0&&!cp().j)return false;if(G.ph==='buy'&&G.pend){log(cp().n+' rezygnuje z zakupu: '+T[G.pend.i][1]);G.pend=null;G.ph='after'}if(G.ph!=='after')return false;nextPlayer();})}
 function payDebt(){
   act(()=>{
     if(G.ph!=='debt'||!G.pend)return false;
@@ -285,16 +285,24 @@ const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const die=n=>'<div class="cmdie">'+[...Array(9).keys()].map(k=>'<i'+(PIPS[n].includes(k)?' class="on"':'')+'></i>').join('')+'</div>';
 function cellPos(i){let r,c;if(i<=10){r=10;c=10-i}else if(i<20){c=0;r=20-i}else if(i<=30){r=0;c=i-20}else{c=10;r=i-30}return [r,c]}
 function sideOf(i){return i<10?'b':i<20?'l':i<30?'t':'r'}
+const house=c=>`<svg class="hs" viewBox="0 0 24 22" aria-hidden="true"><path d="M17 3h3v7h-3z" fill="#7a4a32"/><path d="M4 10h16v11H4z" fill="#fff6dd" stroke="#1a1033" stroke-width="1.4"/><path d="M1 11 12 1.5 23 11z" fill="${esc(c)}" stroke="#1a1033" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 14h4v7h-4z" fill="#7a4a32"/><path d="M5.8 13h2.8v3H5.8zm9.6 0h2.8v3h-2.8z" fill="#7aa2ff"/></svg>`;
+const hotel=c=>`<svg class="hs hot" viewBox="0 0 34 24" aria-hidden="true"><path d="M3 6h28v17H3z" fill="#fff6dd" stroke="#1a1033" stroke-width="1.4"/><path d="M1 7 6 1h22l5 6z" fill="${esc(c)}" stroke="#1a1033" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 10h4v4H6zm9 0h4v4h-4zm9 0h4v4h-4zM6 17h4v4H6zm18 0h4v4h-4z" fill="#7aa2ff"/><path d="M14.5 16h5v7h-5z" fill="#7a4a32"/></svg>`;
+const homes=i=>{const o=G.o[i];if(o<0)return '';const h=G.h[i],col=G.P[o].c;return '<div class="homes">'+(h===5?hotel(col):house(col).repeat(h||1))+'</div>'};
+function priceTag(i){
+  if(G.o[i]<0)return price(i)+' €';
+  if(G.mg[i])return 'zastaw';
+  if(T[i][0]==='ut')return 'czynsz '+(UT.filter(k=>G.o[k]===G.o[i]).length===2?35:15)+'×';
+  return 'czynsz '+rent(i)+' €';
+}
 function cellHTML(i){
   const f=T[i],[r,c]=cellPos(i),o=G.o[i],corner=i%10===0;
   let inner='',band='',cls='cmc '+(corner?'corner ':'')+'t-'+f[0]+' ';
+  const pr=PROP.includes(f[0])?`<div class="pr${o>=0?' rent':''}">${priceTag(i)}</div>`:'';
   if(f[0]==='st'){
-    const h=G.h[i];
-    const hs=h===5?'<u class="hot"></u>':'<u></u>'.repeat(h);
-    band=`<div class="bar" style="background:${GC[f[2]]}">${hs}</div>`;
-    inner=`<div class="nm">${f[1]}</div><div class="pr">${f[3]} €</div>`;
-  }else if(f[0]==='rr')inner=`<div class="ic">🚆</div><div class="nm">${f[1]}</div><div class="pr">200 €</div>`;
-  else if(f[0]==='ut')inner=`<div class="ic">${i===12?'💡':'🚰'}</div><div class="nm">${f[1]}</div><div class="pr">150 €</div>`;
+    band=`<div class="bar" style="background:${GC[f[2]]}"></div>`;
+    inner=`<div class="nm">${f[1]}</div>${homes(i)}${pr}`;
+  }else if(f[0]==='rr')inner=`${o>=0?homes(i):'<div class="ic">🚆</div>'}<div class="nm">${f[1]}</div>${pr}`;
+  else if(f[0]==='ut')inner=`${o>=0?homes(i):`<div class="ic">${i===12?'💡':'🚰'}</div>`}<div class="nm">${f[1]}</div>${pr}`;
   else if(f[0]==='tx')inner=`<div class="ic">💸</div><div class="nm">${f[1]}</div><div class="pr">${f[2]} €</div>`;
   else if(f[0]==='sz')inner=`<div class="nm">SZANSA</div><div class="deck"><i></i><i></i><i><b>?</b></i></div>`;
   else if(f[0]==='ch')inner=`<div class="nm">KASA<br>SPOŁECZNA</div><div class="deck"><i></i><i></i><i><b>€</b></i></div>`;
@@ -303,74 +311,51 @@ function cellHTML(i){
   else if(f[0]==='fp')inner=`<div class="ic big">🅿️</div><div class="nm">PARKING</div>`;
   else inner=`<div class="ic big">👮</div><div class="nm">IDŹ DO WIĘZIENIA</div>`;
   if(o>=0){cls+='own ';if(G.mg[i])cls+='mg '}
-  const tks=G.P.map((p,k)=>(!p.out&&vis[k]===i)?`<span class="cmtk${k===G.cur?' me':''}" title="${esc(p.n)}">${pav(p.uid,p.c,tkSize(vis.filter((v,q)=>v===i&&!G.P[q].out).length),p.n)}</span>`:'').join('');
+  const tks=G.P.map((p,k)=>(!p.out&&vis[k]===i)?`<span class="cmtk${k===G.cur?' me':''}" title="${esc(p.n)}">${pav(p.uid,p.c,Math.round(tkSize(vis.filter((v,q)=>v===i&&!G.P[q].out).length)*.6),p.n)}</span>`:'').join('');
   const own=o>=0?`style="grid-area:${r+1}/${c+1};--oc:${esc(G.P[o].c)}"`:`style="grid-area:${r+1}/${c+1}"`;
   return `<div class="${cls}" ${own} onclick="CM.info(${i})"><span class="no">${i}</span>${band}<div class="in">${inner}</div>${G.mg[i]&&o>=0?'<div class="mgl">ZASTAW</div>':''}<div class="tks">${tks}</div></div>`;
 }
+const rentInfo=i=>T[i][0]==='st'?`Czynsz ${T[i][4][0]} €, z hotelem ${T[i][4][5]} €`:T[i][0]==='rr'?`Czynsz od ${RRR[0]} do ${RRR[3]} €`:'Czynsz 15× lub 35× oczka';
 function centerHTML(){
   const p=cp(),d=G.d,ph=G.ph;
   const my=!anim&&mine()&&ph!=='over';
   const again=ph==='after'&&G.dbl>0&&!p.j;
   const canRoll=my&&(ph==='roll'||again);
   const canBuy=my&&ph==='buy'&&!!G.pend&&p.m>=price(G.pend.i);
+  const six=G.dbl>0&&!p.j,noBuy=ph==='buy'&&six;
   const canEnd=my&&(ph==='buy'||(ph==='after'&&!again));
+  const endTxt=noBuy?'✋ Nie kupuję':again&&my?'🎲 Masz 6, rzuć jeszcze raz':'👋 Zakończ turę';
   let info='',row='',extra='';
   if(ph==='over'){
     info=`<div class="cmwin">🏆 ${esc(G.P[G.win].n)} wygrywa!</div><button class="cmb go" onclick="CM.exit(true)">Menu główne</button>`;
   }else if(ph==='debt'&&G.pend&&my){
     info=`<div class="cmq bad">Dług: <b>${G.pend.amt} €</b><br><small>Sprzedaj domy lub zastaw posesje (przycisk Posesje)</small></div><button class="cmb go" ${p.m<G.pend.amt?'disabled':''} onclick="CM.payDebt()">Zapłać ${G.pend.amt} €</button><button class="cmb red" onclick="if(confirm('Na pewno ogłosić bankructwo?'))CM.bankrupt()">Bankructwo</button>`;
   }else{
-    if(anim)info='<div class="cmwait">…</div>';
-    else if(!mine())info=`<div class="cmwait">Teraz gra <b style="color:${esc(p.c)}">${esc(p.n)}</b><span class="dots"><i>.</i><i>.</i><i>.</i></span></div>`;
+    if(anim||!mine()){}
     else if(ph==='roll'&&p.j)info=`<div class="cmq">⛓️ Jesteś w więzieniu (próba ${p.jt+1}/3) — szóstka wypuszcza</div>`;
-    else if(ph==='buy'&&G.pend)info=`<div class="cmq">Kupić <b>${T[G.pend.i][1]}</b> za <b>${price(G.pend.i)} €</b>?</div>`;
+    else if(ph==='buy'&&G.pend)info=`<div class="cmq">Kupić <b>${T[G.pend.i][1]}</b> za <b>${price(G.pend.i)} €</b>?<br><small>${rentInfo(G.pend.i)}</small></div>`;
     else if(again)info='<div class="cmq">Szóstka! Rzuć ponownie</div>';
     if(my&&ph==='roll'&&p.j)extra=`<button class="cmb" ${p.m<50?'disabled':''} onclick="CM.roll('pay')">Zapłać 50 € i rzuć</button>${p.gf?'<button class="cmb" onclick="CM.roll(\'card\')">Użyj karty wyjścia</button>':''}`;
-    row=`<div class="cmrow"><button class="cmb${canRoll?' pulse':''}" ${canRoll?'':'disabled'} onclick="CM.roll()">🎲 Rzuć kostką</button><button class="cmb${canBuy?' pulse':''}" ${canBuy?'':'disabled'} onclick="CM.buy()">💸 Kup</button><button class="cmb${canEnd&&ph==='after'?' pulse':''}" ${canEnd?'':'disabled'} onclick="CM.endTurn()">👋 Zakończ turę</button></div>`;
+    row=`<div class="cmrow"><button class="cmb${canRoll?' pulse':''}" ${canRoll?'':'disabled'} onclick="CM.roll()">🎲 Rzuć kostką</button><button class="cmb${canBuy?' pulse':''}" ${canBuy?'':'disabled'} onclick="CM.buy()">💸 Kup</button><button class="cmb${canEnd&&ph==='after'?' pulse':''}" ${canEnd?'':'disabled'} onclick="CM.${noBuy?'skip':'endTurn'}()">${endTxt}</button></div>`;
   }
   const man=my?'<button class="cmb ghost" onclick="CM.manage()">🏠 Posesje</button>':'';
-  return `<div class="cmlogo">MONOPOLY</div><div class="cmturn" style="--tc:${esc(p.c)}">Tura: <b>${esc(p.n)}</b></div><div id="cmd">${die(d[0])}</div><div class="cmctl">${info}${row}${extra}${man}</div><div class="cmlast">${esc((lv||G.lg)[(lv||G.lg).length-1]||'')}</div>`;
+  return `<div class="cmlogo">MONOPOLY</div><div id="cmd">${die(d[0])}</div><div class="cmctl">${info}${row}${extra}${man}</div><div class="cmlast">${esc((lv||G.lg)[(lv||G.lg).length-1]||'')}</div>`;
 }
 function sideHTML(){
   let h='';
   G.P.forEach((p,k)=>{
     const props=[];for(let i=0;i<40;i++)if(G.o[i]===k)props.push(i);
-    const chips=props.map(i=>{const f=T[i];const col=f[0]==='st'?GC[f[2]]:f[0]==='rr'?'#555':'#aaa';return `<span class="cmchip${G.mg[i]?' mg':''}" style="background:${col}" onclick="CM.info(${i})" title="${esc(f[1])}">${G.h[i]>0?(G.h[i]===5?'H':G.h[i]):''}</span>`}).join('');
-    h+=`<div class="cmpl${k===G.cur&&G.ph!=='over'?' act':''}${p.out?' out':''}" data-pl="${k}" style="border-left-color:${esc(p.c)}"><div class="plh">${pav(p.uid,p.c,32,p.n)}<b>${esc(p.n)}</b>${p.j?'<span title="W więzieniu">⛓️</span>':''}${p.gf?'<span title="Karta wyjścia z więzienia">🎫'+p.gf+'</span>':''}${p.sk?'<span title="Ominie następną kolejkę">⏭️</span>':''}<span class="mn">${p.out?'BANKRUT':(dm&&dm[k]!=null?dm[k]:p.m)+' €'}</span></div><div class="chips">${chips||'<small>brak posesji</small>'}</div></div>`;
+    const chips=props.map(i=>{const f=T[i];const col=f[0]==='st'?GC[f[2]]:f[0]==='rr'?'#555':'#999';return `<button class="cmchip${G.mg[i]?' mg':''}" style="--g:${col}" onclick="CM.info(${i})"><span>${f[1]}</span>${G.h[i]>0?(G.h[i]===5?hotel(p.c):house(p.c)+G.h[i]):''}<b>${priceTag(i).replace('czynsz ','')}</b></button>`}).join('');
+    h+=`<div class="cmpl${k===G.cur&&G.ph!=='over'?' act':''}${p.out?' out':''}" data-pl="${k}" style="border-left-color:${esc(p.c)}"><div class="plh">${pav(p.uid,p.c,32,p.n)}<b>${esc(p.n)}</b>${p.j?'<span title="W więzieniu">⛓️</span>':''}${p.gf?'<span title="Karta wyjścia z więzienia">🎫'+p.gf+'</span>':''}${p.sk?'<span title="Ominie następną kolejkę">⏭️</span>':''}<span class="mn">${p.out?'BANKRUT':(dm&&dm[k]!=null?dm[k]:p.m)+' €'}</span></div><div class="chips">${chips}</div></div>`;
   });
   h+='<div class="cmlgh">Dziennik gry</div><div class="cmlgl">'+(lv||G.lg).slice(-14).reverse().map(x=>'<div>'+esc(x)+'</div>').join('')+'</div>';
   return h;
 }
 
-function deedHTML(i){
-  const f=T[i],h=G.h[i],mg=G.mg[i];
-  let band,img='',rows='';
-  if(f[0]==='st'){
-    band=GC[f[2]];
-    rows=`<tr><td>Czynsz</td><td>${f[4][0]} €</td></tr><tr><td>Cały kolor</td><td>${f[4][0]*2} €</td></tr>`+[1,2,3,4].map(k=>`<tr><td>${k} ${k===1?'dom':k<5?'domy':'domów'}</td><td>${f[4][k]} €</td></tr>`).join('')+`<tr><td>Hotel</td><td>${f[4][5]} €</td></tr><tr><td>Dom / hotel</td><td>${f[5]} €</td></tr>`;
-  }else if(f[0]==='rr'){
-    band='#555';img='<div class="dcic">🚆</div>';
-    rows='<tr><td>1 dworzec</td><td>25 €</td></tr><tr><td>2 dworce</td><td>50 €</td></tr><tr><td>3 dworce</td><td>100 €</td></tr><tr><td>4 dworce</td><td>200 €</td></tr>';
-  }else{
-    band='#999';img=`<div class="dcic">${i===12?'💡':'🚰'}</div>`;
-    rows='<tr><td>1 spółka</td><td>4× oczka</td></tr><tr><td>2 spółki</td><td>10× oczka</td></tr>';
-  }
-  const st=mg?'ZASTAWIONE':f[0]==='st'&&h?(h===5?'Hotel':h+(h===1?' dom':h<5?' domy':' domów')):'';
-  return `<div class="dc${mg?' mg':''}" onclick="CM.info(${i})"><div class="cb" style="background:${band}"></div>${img}<b>${f[1]}</b><div>Cena: ${price(i)} €</div><table>${rows}</table>${st?`<div class="dcst">${st}</div>`:''}</div>`;
-}
-function cardsHTML(){
-  let h='';
-  if(G.ph==='buy'&&G.pend&&mine())h+=`<div class="ph" style="border-color:#fff"><h3>Dostępne do kupienia</h3><div class="cl">${deedHTML(G.pend.i)}</div></div>`;
-  G.P.forEach((p,k)=>{
-    const o=[];for(let i=0;i<40;i++)if(G.o[i]===k)o.push(i);
-    if(o.length)h+=`<div class="ph" style="border-color:${esc(p.c)}"><h3 style="color:${esc(p.c)}">Karty gracza: ${esc(p.n)}</h3><div class="cl">${o.map(deedHTML).join('')}</div></div>`;
-  });
-  return h;
-}
 function ensureRoot(){
   if(root&&document.body.contains(root))return;
   root=document.createElement('div');root.id='cm';
-  root.innerHTML='<div id="cmbar"><button class="cmb ghost" onclick="CM.exit()">← Menu główne</button><b>MONOPOLY</b><span id="cmbadge"></span></div><div id="cmwrap"><div id="cmb"></div><div id="cmside"></div><div id="cmcards"></div></div><div id="cmcard" hidden></div><div id="cmmodal" hidden></div><div id="cmtoast"></div>';
+  root.innerHTML='<div id="cmbar"><button class="cmb ghost" onclick="CM.exit()">← Menu główne</button><b>MONOPOLY</b><span id="cmbadge"></span></div><div id="cmwrap"><div id="cmb"></div><div id="cmside"></div></div><div id="cmcard" hidden></div><div id="cmmodal" hidden></div><div id="cmtoast"></div>';
   document.body.appendChild(root);
   root.querySelector('#cmmodal').addEventListener('click',e=>{if(e.target.id==='cmmodal')closeModal()});
 }
@@ -380,7 +365,7 @@ function render(){
   let h='';for(let i=0;i<40;i++)h+=cellHTML(i);
   h+=`<div id="cmmid">${centerHTML()}</div>`;
   b.innerHTML=h;
-  root.querySelector('#cmside').innerHTML=sideHTML();root.querySelector('#cmcards').innerHTML=cardsHTML();
+  root.querySelector('#cmside').innerHTML=sideHTML();
   root.querySelector('#cmbadge').textContent=ONL?'online · '+CODE:'lokalnie';
   if(modal)drawModal();
 }
@@ -486,8 +471,8 @@ function infoHTML(i){
   if(!PROP.includes(f[0]))return `<h3>${f[1]}</h3><p>${f[0]==='tx'?'Zapłać '+f[2]+' € bankowi.':f[0]==='go'?'Mijając START lub stając na nim, pobierasz 200 €.':f[0]==='jl'?'Zwykłe odwiedziny. Z więzienia wychodzisz szóstką, za 50 € lub kartą.':f[0]==='gj'?'Idziesz prosto do więzienia.':f[0]==='fp'?'Odpoczywasz. Nic się nie dzieje.':'Dobierz kartę.'}</p>`;
   let t=`<h3>${f[0]==='st'?`<span class="sw" style="background:${GC[f[2]]}"></span>`:''}${f[1]}</h3><p>Cena: <b>${price(i)} €</b> · Zastaw: ${price(i)/2} €${f[0]==='st'?' · '+GN[f[2]]:''}</p>`;
   if(f[0]==='st')t+=`<table class="cmrt"><tr><td>Czynsz</td><td>${f[4][0]} €</td></tr><tr><td>Cały kolor (bez domów)</td><td>${f[4][0]*2} €</td></tr>${[1,2,3,4].map(k=>`<tr><td>${k} ${k===1?'dom':k<5?'domy':'domów'}</td><td>${f[4][k]} €</td></tr>`).join('')}<tr><td>Hotel</td><td>${f[4][5]} €</td></tr><tr><td>Koszt domu / hotelu</td><td>${f[5]} €</td></tr></table>`;
-  else if(f[0]==='rr')t+='<p>Czynsz: 25 € · 2 dworce 50 € · 3 dworce 100 € · 4 dworce 200 €</p>';
-  else t+='<p>Czynsz: 4× oczka na kostkach (jedna spółka) lub 10× (obie).</p>';
+  else if(f[0]==='rr')t+=`<p>Czynsz: ${RRR[0]} € · 2 dworce ${RRR[1]} € · 3 dworce ${RRR[2]} € · 4 dworce ${RRR[3]} €</p>`;
+  else t+='<p>Czynsz: 15× oczka na kostce (jedna spółka) lub 35× (obie).</p>';
   t+=o>=0?`<p>Właściciel: <b style="color:${esc(G.P[o].c)}">${esc(G.P[o].n)}</b>${G.mg[i]?' (zastawione)':''}${f[0]==='st'&&G.h[i]?' · '+(G.h[i]===5?'hotel':G.h[i]+' dom.'):''}</p>`:'<p>Wolne pole.</p>';
   return t+'<div class="mbt">'+propBtns(i)+'</div>';
 }

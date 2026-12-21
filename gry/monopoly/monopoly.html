@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Monopoly piłkarskie</title>
+<title>Monopoly</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="monopoly.css">
@@ -85,6 +85,8 @@ function avRefresh(){
 <script>
 /* stan online Monopoly */
 let onlineRoom=null;
+const FOOTBALL=false; /* true = przywraca Monopoly piłkarskie */
+if(FOOTBALL)document.body.classList.add('fb');
 let onlineHostId=null, onlineGameStarted=false, onlineApplying=false, onlineLastJson='', onlineRoomListener=null;
 let onlineLobbyPlayers=[];let onlineRev=0;
 let onlineReplay=false,onlineDiceWasRolling=false,onlinePendingBuy=null,onlinePendingPack=null,onlineEvtOn=false;
@@ -415,7 +417,7 @@ function thmPrune(){if(!THE)return;Object.keys(THE.map).forEach(k=>{if(!String(T
 function thmSaveOnly(){thmPrune();thmSave();if(THM.active===THE.id)thmApply(true);thmOpen()}
 function thmSaveEdit(){thmPrune();THM.active=THE.id;thmSave();thmApply(true);thmOpen()}
 
-let gen=0,pot=0,startMoney=1500,localMode='football';
+let gen=0,pot=0,startMoney=1500,localMode=FOOTBALL?'football':'classic';
 let vol=(()=>{try{const v=parseFloat(localStorage.getItem('fm_vol'));return isNaN(v)?1:Math.max(0,Math.min(1,v))}catch(e){return 1}})();
 function setVol(v){vol=Math.max(0,Math.min(1,+v||0));try{localStorage.setItem('fm_vol',vol)}catch(e){}const e=document.getElementById('vv');if(e)e.textContent=Math.round(vol*100)+'%'}
 function stepSnd(){try{const c=SND4.cloneNode();c.volume=vol;c.play().catch(()=>{})}catch(e){}}
@@ -423,7 +425,8 @@ function gt(f,ms){const g=gen;return setTimeout(()=>{if(g===gen)f()},ms)}
 function gi(f,ms){const g=gen,iv=setInterval(()=>{if(g!==gen){clearInterval(iv);return}f()},ms);return iv}
 function setLM(m){localMode=m;showSetup()}
 function showSetup(){let s=document.getElementById('setup');if(!s){s=document.createElement('div');s.id='setup';document.body.appendChild(s)}
-s.innerHTML='<h1 style="margin:0;font-size:clamp(28px,6vw,40px)">Monopoly</h1><div class="lmrow"><button class="'+(localMode==='classic'?'on':'')+'" onclick="setLM(\'classic\')">🎩 Zwykłe</button><button class="'+(localMode!=='classic'?'on':'')+'" onclick="setLM(\'football\')">⚽ Piłkarskie</button></div><div>Liczba graczy:</div><div><button onclick="start(2)">2</button><button onclick="start(3)">3</button><button onclick="start(4)">4</button></div><div class="sr"><input id=pc type=number min=2 step=1 value=5 aria-label="Liczba graczy"><button onclick="start(document.getElementById(\'pc\').value)">Dalej</button></div>'}
+const modes=FOOTBALL?'<div class="lmrow"><button class="'+(localMode==='classic'?'on':'')+'" onclick="setLM(\'classic\')">🎩 Zwykłe</button><button class="'+(localMode!=='classic'?'on':'')+'" onclick="setLM(\'football\')">⚽ Piłkarskie</button></div>':'';
+s.innerHTML='<h1 style="margin:0;font-size:clamp(28px,6vw,40px)">Monopoly</h1>'+modes+'<div>Liczba graczy (od 2):</div><div class="sr"><input id=pc type=number min=2 step=1 value=2 aria-label="Liczba graczy"><button onclick="start(document.getElementById(\'pc\').value)">Dalej</button></div>'}
 const pName=i=>names[i]||'Gracz '+(i+1);
 function pColor(i){if(cols[i])return cols[i];const h=(i*137.508)%360,l=[.5,.34,.68][i%3],a=.75*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')}
 /* online: powtórzony kolor dostaje inny, wolny */
@@ -717,7 +720,7 @@ function onlinePanel(){
   document.body.appendChild(el);
   const $=s=>el.querySelector(s),show=(s,on)=>{$(s).style.display=on?'block':'none'};
   $('#ogBack').onclick=()=>monoLeaveToHub();
-  $('#createOnline').onclick=()=>{show('#joinArea',false);const o=$('#ogMode').style.display==='block';show('#ogMode',!o);onlineShowError('')};
+  $('#createOnline').onclick=()=>{if(!FOOTBALL)return onlineCreateRoom('classic');show('#joinArea',false);const o=$('#ogMode').style.display==='block';show('#ogMode',!o);onlineShowError('')};
   $('#showJoin').onclick=()=>{show('#ogMode',false);const o=$('#joinArea').style.display==='block';show('#joinArea',!o);onlineShowError('');if(!o)setTimeout(()=>$('#roomCode').focus(),60)};
   el.querySelectorAll('.og-mode').forEach(b=>b.onclick=()=>onlineCreateRoom(b.dataset.m));
   $('#localMode').onclick=()=>el.remove();
@@ -729,7 +732,9 @@ function onlinePanel(){
 let onlineRoomCode='';let onlineMode='football';
 function onlineNick(){const A=typeof ACC!=='undefined'?ACC:null;const n=(A&&(A.nick||(A.user&&A.user.displayName)))||'Gracz';return String(n).replace(/[<>&]/g,'').trim().slice(0,14)||'Gracz'}
 function onlineColor(){const c=typeof ACC!=='undefined'?ACC.col:'';return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#e63946'}
+let onlineCreating=false;
 async function onlineCreateRoom(mode){
+  if(onlineCreating||onlineRoom)return;onlineCreating=true;
   try{
     mode=mode==='classic'?'classic':'football';onlineMode=mode;
     const uid=await onlineEnsureAuth(); onlineRoomCode=onlineCode(); onlineHostId=uid;
@@ -737,6 +742,7 @@ async function onlineCreateRoom(mode){
     await onlineRoom.set({status:'waiting',mode,startMoney:1500,host:uid,createdAt:firebase.database.ServerValue.TIMESTAMP,players:{[uid]:{id:uid,name:onlineNick(),color:onlineColor(),order:0}}});
     onlineListenRoom();
   }catch(e){onlineShowError('Nie udało się utworzyć pokoju. '+e.message+' Jeśli widzisz „permission denied”, włącz logowanie anonimowe i sprawdź reguły bazy.');}
+  finally{onlineCreating=false}
 }
 async function onlineJoinRoom(){
   try{
@@ -746,6 +752,7 @@ async function onlineJoinRoom(){
     const ref=fbDB.ref('rooms/'+code),snap=await ref.once('value'),room=snap.val();
     if(!room)throw new Error('Nie znaleziono pokoju o takim kodzie.');
     if(room.status!=='waiting'&&!room.players?.[uid])throw new Error('Ta rozgrywka już się rozpoczęła.');
+    if(!FOOTBALL&&room.mode!=='classic')throw new Error('Ten pokój to Monopoly piłkarskie, które jest wyłączone.');
     const players=Object.values(room.players||{});
     if(!room.players?.[uid]){
       await ref.child('players/'+uid).set({id:uid,name:onlineNick(),color:onlineColor(),order:Math.max(-1,...players.map(p=>Number(p.order)||0))+1});
@@ -823,7 +830,7 @@ async function onlineStartGame(){
     await onlineRoom.child('status').set('started');
   }catch(e){onlineShowError('Nie udało się rozpocząć gry: '+e.message);}
 }
-window.addEventListener('load',()=>{onlinePanel()});
+onlinePanel(); /* od razu, bez czekania na load */
 
 function statsMono(){
   if(typeof onlineRoom==='undefined'||!onlineRoom||!onlineGameStarted||P.length<2||typeof ACC==='undefined'||!ACC.user)return;

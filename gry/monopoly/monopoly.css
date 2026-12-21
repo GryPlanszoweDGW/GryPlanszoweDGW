@@ -199,7 +199,7 @@ button:not(:disabled):active,.lgbtn:not(:disabled):active{transform:translateY(3
 .mko,.thr,.mkopp{border-radius:16px}
 .mkbox :is(input,select),.thbox :is(input,select){border:2px solid #8b6bff!important;background:#150a30!important;border-radius:12px}
 input:focus-visible,select:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
-#board{border:6px solid var(--acc);border-radius:24px;overflow:hidden;box-shadow:0 10px 0 #0009,0 0 0 4px var(--pink)}
+#board{border:6px solid var(--acc);border-radius:24px;overflow:hidden;box-shadow:0 10px 0 #0009}
 .c:hover{filter:brightness(1.1) saturate(1.1);z-index:2}
 .c.corner{background:linear-gradient(135deg,#ffe38a,#ffb3d1)}
 .die{border:3px solid var(--ink)}
@@ -403,7 +403,7 @@ button,.lgbtn{transition:none}
 #cm{--bs:min(96vw,calc(100dvh - 78px),880px);background-color:var(--bg);background-image:radial-gradient(#ffffff17 2px,transparent 2.5px);background-size:28px 28px;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;color:#f3f6ef}
 #cmbar{background:#0007}
 #cmbar b{font-family:var(--ff);color:var(--acc);letter-spacing:.04em}
-#cmb{background:var(--board);border:6px solid var(--acc);border-radius:24px;overflow:hidden;box-shadow:0 10px 0 #0009,0 0 0 4px var(--pink);font-size:max(6px,calc(var(--bs)/78))}
+#cmb{background:var(--board);border:6px solid var(--acc);border-radius:24px;overflow:hidden;box-shadow:0 10px 0 #0009;font-size:max(6px,calc(var(--bs)/78))}
 #cm .cmc{background:var(--board);border:1px solid var(--line);color:var(--ink);flex-direction:column;align-items:center;justify-content:space-between;font-weight:600;transition:none}
 #cm .cmc:hover{transform:none;box-shadow:none;filter:brightness(1.1) saturate(1.1);z-index:2}
 #cm .cmc .in{flex:1;width:100%;justify-content:space-between;padding:.2em .1em .25em}
@@ -518,3 +518,40 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 .tk .pav,.tks .pav{outline:1px solid #fff;outline-offset:2px}
 /* reguły obrazków pól nie mogą zmniejszać avatara i czapki */
 .c .pav img,#cm .cmc .pav img{max-width:none;max-height:none;flex:none}
+
+/* piłkarskie schowane (bez mignięcia planszy przy wejściu) */
+body:not(.fb) :is(#board,#side,#cards,#mb){display:none!important}
+#onlineGate .og-badge{display:none}
+/* domki i czynsz */
+#cm .cmc .homes{display:flex;justify-content:center;align-items:flex-end;gap:1px;max-width:100%}
+#cm .hs{width:1.35em;height:1.24em;flex:none;filter:drop-shadow(0 1px 1px #0007)}
+#cm .hs.hot{width:1.9em;height:1.34em}
+#cm .cmc .homes .hs:only-child{width:1.9em;height:1.74em}
+#cm .cmc .homes .hs.hot:only-child{width:2.6em;height:1.84em}
+#cm .cmc .pr.rent{color:#b3261e;white-space:nowrap;font-size:.92em}
+/* posesje w kafelkach graczy */
+#cmside{max-height:var(--bs);min-height:0}
+#cm .cmpl{flex:0 0 auto}
+#cm .chips{gap:4px}
+#cm .cmchip{width:auto;height:auto;gap:4px;padding:2px 7px;border:0;border-left:6px solid var(--g);background:var(--board);color:var(--ink);text-shadow:none;font:600 14px/1.3 inherit;font-family:inherit;box-shadow:none;margin:0;border-radius:5px}
+#cm .cmchip b{color:#b3261e}
+#cm .cmchip .hs{width:14px;height:13px}
+#cm .cmlgl{flex:1 0 60px;max-height:160px}
+#cm #cmside{overflow:auto}
+/* komputer: plansza i panel obok siebie, bez przewijania strony */
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+#cm{--bs:min(calc(100vw - 390px),calc(100dvh - 90px),880px);overflow:hidden}
+#cm #cmwrap{flex-wrap:nowrap}
+#cm #cmside{width:340px;flex:none}
+}
+#cm #cmside{gap:6px}
+#cm .cmpl{padding:5px 10px}
+#cm .chips:empty{display:none}
+#cm .cmc .tks{top:2px;right:2px;gap:3px}
+#cm .cmc.own::before{box-shadow:inset 0 0 0 .28em var(--oc)}
+#cm .cmc.own .in{padding:.1em .3em .5em;gap:0}
+#cm .cmc.own .bar{flex-basis:16%}
+#cm .cmc .hs{width:1.6em;height:1.47em}
+#cm .cmc .homes{gap:0}
+#cm .cmc .homes .hs:only-child{width:2.5em;height:2.3em}
+#cm .cmc .homes .hs.hot:only-child{width:3.5em;height:2.47em}
