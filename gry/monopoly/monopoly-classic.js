@@ -294,7 +294,7 @@ function priceTag(i){
   if(T[i][0]==='ut')return 'czynsz '+(UT.filter(k=>G.o[k]===G.o[i]).length===2?35:15)+'×';
   return 'czynsz '+rent(i)+' €';
 }
-const pawnSize=n=>{const w=((root&&root.querySelector('#cmb').clientWidth)||700)/12;return Math.round(w*(n<2?.62:n<5?.44:.32))};
+const pawnSize=n=>{const w=((root&&root.querySelector('#cmb').clientWidth)||700)/12;return Math.round(w*(n<5?.42:.3))};
 function cellHTML(i){
   const f=T[i],[r,c]=cellPos(i),o=G.o[i],corner=i%10===0;
   let inner='',band='',cls='cmc '+(corner?'corner ':'')+'t-'+f[0]+' ';
