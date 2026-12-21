@@ -53,6 +53,34 @@
 const LG_COLS=['#e63946','#2a9df4','#f2c230','#3a9b62','#b04fe0','#ff8c42'];
 const lgEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function lgDot(c){return '<i class="lgd" style="background:'+(/^#[0-9a-f]{6}$/i.test(c)?c:'#888')+'"></i>'}
+/* ===== avatary i czapki ze strony (rysuje je accAvatarHTML z index.html) ===== */
+const AVC={};let avT=null;
+function avData(uid){
+  if(!uid)return {};
+  const A=typeof ACC!=='undefined'?ACC:null;
+  if(A&&A.user&&A.user.uid===uid)return {a:A.avatar,h:A.hat};
+  if(!AVC[uid]&&typeof fbDB!=='undefined'&&fbDB){
+    AVC[uid]={};
+    fbDB.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(!v)return;AVC[uid]={a:v.avatar,h:v.hat};clearTimeout(avT);avT=setTimeout(avRefresh,60)}).catch(e=>console.warn('Avatar:',e));
+  }
+  return AVC[uid]||{};
+}
+function pav(uid,color,size,name){
+  const c=/^#[0-9a-f]{6}$/i.test(color)?color:'#888888',d=avData(uid);
+  let inner='';
+  try{
+    const P_=window.parent;
+    if(P_!==window&&P_.accAvatarHTML)inner=P_.accAvatarHTML(d.a,c,size,name,d.h).replace(/(src=")(assets\/)/g,(m,q,p)=>q+new URL(p,P_.document.baseURI).href);
+  }catch(e){}
+  if(!inner)inner='<i class="accav accavph" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.45)+'px;background:'+c+'">'+lgEsc(String(name||'').trim().charAt(0).toUpperCase())+'</i>';
+  return '<span class="pav" style="--pc:'+c+';width:'+size+'px;height:'+size+'px">'+inner+'</span>';
+}
+const tkSize=n=>n>4?Math.round(Math.max(14,Math.min(22,innerWidth*.019))):Math.round(Math.max(20,Math.min(36,innerWidth*.032)));
+function avRefresh(){
+  if(window.lobbyDraw)window.lobbyDraw();
+  if(typeof P!=='undefined'&&P.length){draw();mkRender()}
+  if(typeof CM!=='undefined')CM.refresh();
+}
 </script>
 <script>
 /* stan online Monopoly */
@@ -83,9 +111,9 @@ else if(['go','jail','park','gotojail'].includes(s.t))h=em[s.t];
 else if(s.t==='st')h=`<div style="font-size:1.5em">🏟️</div><div class=n>${s.n}</div><div class=p>MECZ</div>`;
 else h=`<div style="font-size:1.5em">${em[s.t]}</div><div class=n>${s.t==='card'||s.t==='pack'?'PACZKA':SH[s.n]||s.n}</div>${s.p?`<div class=p${s.o!==null?' style="color:#b3261e"':''}>${s.o!==null?rent(s):s.p} €</div>`:s.a?`<div class=p>${s.a} €</div>`:''}`;
 if(s.t==='card'||s.t==='pack')h+='<div class=deck><i></i><i></i><i><b>?</b></i></div>';
-h+='<span class=no>'+s.i+'</span><div class=tk>'+P.filter(p=>!p.out&&p.pos===s.i).map(p=>monoAv(p,P,'')).join('')+'</div>';
+const here=P.filter(p=>!p.out&&p.pos===s.i);h+='<span class=no>'+s.i+'</span><div class=tk>'+here.map(p=>pav(p.uid,p.c,tkSize(here.length),p.n)).join('')+'</div>';
 d.innerHTML=h;d.classList.toggle('owned',s.o!==null);d.classList.toggle('trf',s.t==='transfer');if(s.o!==null)d.style.setProperty('--oc',P[s.o].c)});
-document.getElementById('pot').textContent='Pula biletów: '+pot+' €';document.getElementById('cards').innerHTML=cardsHTML();document.getElementById('side').innerHTML=P.map((p,i)=>`<div class="pl${i===cur?' act':''}${p.out?' out':''}" style="border-color:${p.c}">${monoAv(p,P,'dot')} <b>${p.n}</b> — <span${p.m<0?' style="color:#ff6b6b"':''}>${p.m} €</span><small>${B.filter(s=>s.o===i).map(s=>s.n).join(', ')||'brak posiadłości'}</small></div>`).join('')}
+document.getElementById('pot').textContent='Pula biletów: '+pot+' €';document.getElementById('cards').innerHTML=cardsHTML();document.getElementById('side').innerHTML=P.map((p,i)=>`<div class="pl${i===cur?' act':''}${p.out?' out':''}" style="border-color:${p.c}">${pav(p.uid,p.c,34,p.n)} <b>${p.n}</b> — <span${p.m<0?' style="color:#ff6b6b"':''}>${p.m} €</span><small>${B.filter(s=>s.o===i).map(s=>s.n).join(', ')||'brak posiadłości'}</small></div>`).join('')}
 let P=[],cur=0,rolled=false,dbl=0,last=0,moving=false;
 const GN={br:'brązowy',lb:'jasnoniebieski',pk:'różowy',pu:'fioletowy',or:'pomarańczowy',rd:'czerwony',yl:'żółty',gr:'zielony',bl:'granatowy'};
 const PL=[['Lionel Messi','Messi','br'],['Cristiano Ronaldo','Ronaldo','lb'],['Piotr Zieliński','Zieliński','gr'],['Harry Kane','Kane','gr'],['Ousmane Dembélé','Dembélé','yl'],['Serhou Guirassy','Guirassy','rd'],['Bruno Fernandes','Fernandes','or'],['Paulo Dybala','Dybala','pk']].map(a=>({n:a[0],sn:a[1],g:a[2],o:null,at:null}));
@@ -220,7 +248,7 @@ function mkRender(){
   const online=mkOnline(),my=mkMe(),A=MK.by,isA=online?my===A:true;
   if(MKHID===MK.id&&!isA){if(el)el.remove();return}
   const pl=P,n=pl.length;
-  let h=`<div class="mkbox"><h2>TRANSFER</h2><div class="mknote">${lgDot(pl[A].color)}<b>${lgEsc(pl[A].n)}</b> otwiera okno wymiany piłkarzy. Każdy oferuje jednego piłkarza i dopłatę, którą dokłada do wymiany.</div>`;
+  let h=`<div class="mkbox"><h2>TRANSFER</h2><div class="mknote">${pav(pl[A].uid,pl[A].c,28,pl[A].n)} <b>${lgEsc(pl[A].n)}</b> otwiera okno wymiany piłkarzy. Każdy oferuje jednego piłkarza i dopłatę, którą dokłada do wymiany.</div>`;
   h+='<h3>Propozycja gracza '+lgEsc(pl[A].n)+'</h3>';
   if(MK.give)h+=`<div class="mko">Oddaje ${mkDesc(MK.give.pl)} i dopłaca <b>${MK.give.amt} €</b>.</div>`;
   else if(isA)h+=`<div class="mknote">Wybierz swojego piłkarza i kwotę dopłaty:</div>${mkForm(A,'Zaproponuj','mkPropose')}`;
@@ -236,7 +264,7 @@ function mkRender(){
     const opp=online?(my>=0&&my!==A?[my]:[]):pl.map((_,i)=>i).filter(i=>i!==A);
     opp.forEach(i=>{
       const sent=MK.offers.some(o=>o.p===i);
-      h+=`<div class="mkopp"><div>${lgDot(pl[i].color)}<b>${lgEsc(pl[i].n)}</b> — twoja oferta${sent?' (wysłana, możesz ją zmienić)':''}:</div>${mkForm(i,sent?'Zmień ofertę':'Złóż ofertę','mkOffer')}</div>`;
+      h+=`<div class="mkopp"><div>${pav(pl[i].uid,pl[i].c,28,pl[i].n)} <b>${lgEsc(pl[i].n)}</b> — twoja oferta${sent?' (wysłana, możesz ją zmienić)':''}:</div>${mkForm(i,sent?'Zmień ofertę':'Złóż ofertę','mkOffer')}</div>`;
     });
   }
   h+='<div class="mkbtns">';
@@ -395,11 +423,15 @@ function gt(f,ms){const g=gen;return setTimeout(()=>{if(g===gen)f()},ms)}
 function gi(f,ms){const g=gen,iv=setInterval(()=>{if(g!==gen){clearInterval(iv);return}f()},ms);return iv}
 function setLM(m){localMode=m;showSetup()}
 function showSetup(){let s=document.getElementById('setup');if(!s){s=document.createElement('div');s.id='setup';document.body.appendChild(s)}
-s.innerHTML='<h1 style="margin:0;font-size:clamp(28px,6vw,40px)">Monopoly</h1><div class="lmrow"><button class="'+(localMode==='classic'?'on':'')+'" onclick="setLM(\'classic\')">🎩 Zwykłe</button><button class="'+(localMode!=='classic'?'on':'')+'" onclick="setLM(\'football\')">⚽ Piłkarskie</button></div><div>Liczba graczy:</div><div><button onclick="start(2)">2</button><button onclick="start(3)">3</button><button onclick="start(4)">4</button></div>'}
-function start(n){const s=document.getElementById('setup');
-s.innerHTML='<h1 style="margin:0;font-size:clamp(28px,6vw,40px)">Gracze</h1><div>Wpisz nick i wybierz kolor pionka</div>'+[...Array(n)].map((_,i)=>`<div class=sr><input id=nm${i} maxlength=14 value='${names[i]}' aria-label='Nick gracza ${i+1}'><input type=color id=cl${i} value='${cols[i]}' aria-label='Kolor gracza ${i+1}'></div>`).join('')+`<label class=smw>Pieniądze na start (€) <input id=sm type=number min=100 max=100000 step=100 value=${startMoney}></label><div><button onclick='showSetup()'>Wstecz</button><button onclick='begin(${n})'>Start</button></div>`}
+s.innerHTML='<h1 style="margin:0;font-size:clamp(28px,6vw,40px)">Monopoly</h1><div class="lmrow"><button class="'+(localMode==='classic'?'on':'')+'" onclick="setLM(\'classic\')">🎩 Zwykłe</button><button class="'+(localMode!=='classic'?'on':'')+'" onclick="setLM(\'football\')">⚽ Piłkarskie</button></div><div>Liczba graczy:</div><div><button onclick="start(2)">2</button><button onclick="start(3)">3</button><button onclick="start(4)">4</button></div><div class="sr"><input id=pc type=number min=2 step=1 value=5 aria-label="Liczba graczy"><button onclick="start(document.getElementById(\'pc\').value)">Dalej</button></div>'}
+const pName=i=>names[i]||'Gracz '+(i+1);
+function pColor(i){if(cols[i])return cols[i];const h=(i*137.508)%360,l=[.5,.34,.68][i%3],a=.75*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')}
+/* online: powtórzony kolor dostaje inny, wolny */
+function uniqueColors(list){const used=new Set();let k=0;return list.map(p=>{let c=String(p.color||'').toLowerCase();if(!/^#[0-9a-f]{6}$/.test(c))c='#e63946';while(used.has(c))c=pColor(k++);used.add(c);return {...p,color:c}})}
+function start(n){n=Math.max(2,Math.floor(+n)||2);const s=document.getElementById('setup');
+s.innerHTML='<h1 style="margin:0;font-size:clamp(28px,6vw,40px)">Gracze</h1><div>Wpisz nick i wybierz kolor pionka</div>'+[...Array(n)].map((_,i)=>`<div class=sr><input id=nm${i} maxlength=14 value='${pName(i)}' aria-label='Nick gracza ${i+1}'><input type=color id=cl${i} value='${pColor(i)}' aria-label='Kolor gracza ${i+1}'></div>`).join('')+`<label class=smw>Pieniądze na start (€) <input id=sm type=number min=100 max=100000 step=100 value=${startMoney}></label><div><button onclick='showSetup()'>Wstecz</button><button onclick='begin(${n})'>Start</button></div>`}
 showSetup();
-function begin(n){const sm=Math.max(100,Math.min(100000,Math.round(+(document.getElementById('sm')||{}).value)||1500));startMoney=sm;P=[...Array(n)].map((_,i)=>({n:document.getElementById('nm'+i).value.replace(/[<>&]/g,'').trim()||names[i],c:document.getElementById('cl'+i).value,m:sm,pos:0,jail:0,out:false}));if(localMode==='classic'){CM.startLocal(P.map(p=>({n:p.n,c:p.c})),sm);P=[];return}document.getElementById('setup').remove();ui()}
+function begin(n){const sm=Math.max(100,Math.min(100000,Math.round(+(document.getElementById('sm')||{}).value)||1500));startMoney=sm;P=[...Array(n)].map((_,i)=>({n:document.getElementById('nm'+i).value.replace(/[<>&]/g,'').trim()||pName(i),c:document.getElementById('cl'+i).value,m:sm,pos:0,jail:0,out:false}));if(localMode==='classic'){CM.startLocal(P.map(p=>({n:p.n,c:p.c})),sm);P=[];return}document.getElementById('setup').remove();ui()}
 function openField(i){const s=B[i];if(s.t==='st'){openStadiumMatch(i);return}closeMenu();const o=s.o,club=s.t==='club';
 const row=(a,b)=>`<div>${a}</div><b>${b}</b>`;
 let h=`<div class=box><div class=fh style='background:${club?G[s.g]:'#555'}'></div>`;
@@ -513,7 +545,7 @@ const SND5=new Audio('media/71262f1d0d.mp3');const KDUR=862;
 const PIPS=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
 const dieHTML=n=>'<div class=die>'+[1,2,3,4,5,6,7,8,9].map(k=>'<i'+(PIPS[n].includes(k)?' class=on':'')+'></i>').join('')+'</div>';
 function buy(){if(!onlineCanAct())return;try{SND.volume=vol;SND.currentTime=0;SND.play().catch(()=>{})}catch(e){}const p=P[cur],s=B[p.pos];onlineEmit({t:'buy',i:s.i});p.m-=s.p;s.o=cur;log(p.n+' kupuje '+s.n);const r0=s.el.getBoundingClientRect();ui();flyCard(s,r0)}
-function endTurn(){if(!onlineCanAct())return;dbl=0;rolled=false;let g=0,sk;do{cur=(cur+1)%P.length;const q=P[cur];sk=false;if(!q.out&&q.sit>0){q.sit--;sk=true;log(q.n+' siedzi w więzieniu (zostało tur: '+q.sit+')');if(!q.sit)q.inJ=false}}while((P[cur].out||sk)&&++g<60);ui()}
+function endTurn(){if(!onlineCanAct())return;dbl=0;rolled=false;let g=0,sk;do{cur=(cur+1)%P.length;const q=P[cur];sk=false;if(!q.out&&q.sit>0){q.sit--;sk=true;log(q.n+' siedzi w więzieniu (zostało tur: '+q.sit+')');if(!q.sit)q.inJ=false}}while((P[cur].out||sk)&&++g<P.length*5);ui()}
 
 /* ===== BAZA PIŁKARZY (Firebase) — piłkarze przeżywają nowe wersje strony ===== */
 let dbT=null,dbState='';
@@ -716,7 +748,6 @@ async function onlineJoinRoom(){
     if(room.status!=='waiting'&&!room.players?.[uid])throw new Error('Ta rozgrywka już się rozpoczęła.');
     const players=Object.values(room.players||{});
     if(!room.players?.[uid]){
-      if(players.length>=4)throw new Error('Pokój jest pełny (maksymalnie 4 osoby).');
       await ref.child('players/'+uid).set({id:uid,name:onlineNick(),color:onlineColor(),order:Math.max(-1,...players.map(p=>Number(p.order)||0))+1});
     }
     onlineRoomCode=code;onlineRoom=ref;onlineHostId=room.host;onlineMode=room.mode==='classic'?'classic':'football';onlineListenRoom();
@@ -748,7 +779,8 @@ function onlineListenRoom(){
     onlineHostId=room.host;window.onlineTest=!!room.test;onlineMode=room.mode==='classic'?'classic':'football';
     onlineLobbyPlayers=Object.values(room.players||{}).sort((a,b)=>(a.order||0)-(b.order||0));
     const list=gate.querySelector('#onlinePlayers');
-    if(list)list.innerHTML=onlineLobbyPlayers.map((p,i)=>`<div style="padding:6px 0;border-bottom:1px solid #254433">${monoAv({uid:p.id,n:String(p.name||'Gracz'),c:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#888888'},[{uid:p.id}],'lobby')}${i+1}. ${String(p.name||'Gracz').replace(/[<>&]/g,'')}${p.id===room.host?' <b style="color:#f2c230">(host)</b>':''}${p.id===onlinePlayerId?' <b>(Ty)</b>':''}</div>`).join('');
+    window.lobbyDraw=()=>{if(list&&list.isConnected)list.innerHTML=onlineLobbyPlayers.map((p,i)=>`<div style="padding:6px 0;border-bottom:1px solid #254433">${pav(p.id,p.color,38,p.name)} ${i+1}. ${String(p.name||'Gracz').replace(/[<>&]/g,'')}${p.id===room.host?' <b style="color:#f2c230">(host)</b>':''}${p.id===onlinePlayerId?' <b>(Ty)</b>':''}</div>`).join('')};
+    window.lobbyDraw();
     const mb=gate.querySelector('#onlineMoney');
     if(mb){const sm=Number(room.startMoney)||1500;
       if(room.host===onlinePlayerId&&room.status==='waiting'){if(!mb.querySelector('input')){mb.innerHTML='Pieniądze na start (€): <input id="startMoneyIn" type="number" min="100" max="100000" step="100" value="'+sm+'" class="og-money">';mb.querySelector('input').onchange=e=>{const v=Math.max(100,Math.min(100000,Math.round(+e.target.value)||1500));e.target.value=v;onlineRoom.child('startMoney').set(v)}}}
@@ -761,7 +793,7 @@ function onlineListenRoom(){
     const start=gate.querySelector('#startOnline');
     if(start)start.style.display=room.host===onlinePlayerId&&room.status==='waiting'?'block':'none';
     const status=gate.querySelector('#onlineStatus');
-    if(status)status.textContent=room.status==='started'?'Gra już trwa. Łączenie z rozgrywką…':`Gracze: ${onlineLobbyPlayers.length}/4. ${room.host===onlinePlayerId?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Czekaj, aż host rozpocznie grę.'}`;
+    if(status)status.textContent=room.status==='started'?'Gra już trwa. Łączenie z rozgrywką…':`Gracze: ${onlineLobbyPlayers.length}. ${room.host===onlinePlayerId?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Czekaj, aż host rozpocznie grę.'}`;
     if(room.status==='started'&&room.mode==='classic'&&room.cm){const g2=document.getElementById('onlineGate');if(g2)g2.remove();CM.remote(room.cm)}
     else if(room.status==='started'&&room.state){
       const gateNow=document.getElementById('onlineGate');if(gateNow)gateNow.remove();
@@ -777,7 +809,7 @@ async function onlineStartGame(){
     const snap=await onlineRoom.once('value'),room=snap.val();
     const players=Object.values(room?.players||{}).sort((a,b)=>(a.order||0)-(b.order||0));
     if(players.length<2)throw new Error('Do gry potrzebne są co najmniej 2 osoby.');
-    if(players.length>4)throw new Error('Może grać maksymalnie 4 osoby.');
+    players.splice(0,players.length,...uniqueColors(players));
     if(onlineMode==='classic'){const mo=Math.max(100,Math.min(100000,Math.round(Number(document.getElementById('startMoneyIn')?.value||room?.startMoney))||1500));await CM.hostStart(players,mo,onlineRoom);return}
     P=players.map(p=>({uid:p.id,n:String(p.name||'Gracz').replace(/[<>&]/g,'').slice(0,14),c:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e63946',m:Math.max(100,Math.min(100000,Math.round(Number(document.getElementById('startMoneyIn')?.value||room?.startMoney))||1500)),pos:0,jail:0,out:false}));
     cur=0;rolled=false;dbl=0;last=0;pot=0;moving=false;pulled=null;
@@ -812,47 +844,6 @@ window.__setNick=function(n){var e=document.getElementById('onlineNick');if(e)e.
 window.__setCol=function(c){var e=document.getElementById('onlineColor');if(e)e.value=c};
 window.__inRoom=function(){return !!onlineRoom};
 window.__joinFromHub=function(c){return new Promise(function(r){setTimeout(function(){var i=document.getElementById('roomCode');if(i){i.value=c;onlineJoinRoom()}r()},250)})};
-</script>
-<script>
-/* ===== awatary graczy (z czapką) zamiast kolorowych pionków ===== */
-(function(){
-  var cache={};
-  function hub(){try{return window.parent!==window?window.parent:null}catch(e){return null}}
-  /* gra lokalna nie ma uid: konto to gracz o takim samym nicku, a gdy takiego nie ma, gracz 1 */
-  function isMe(p,all){
-    var u=ACC.user;if(!u)return false;
-    if(p.uid)return p.uid===u.uid;
-    if(all.some(function(q){return q.uid}))return false;
-    var nick=String(ACC.nick||u.displayName||'').toLowerCase();
-    var m=all.find(function(q){return q.n.toLowerCase()===nick})||all[0];
-    return m.n===p.n;
-  }
-  window.monoAv=function(p,all,cls){
-    var me=isMe(p,all);
-    return '<span class="cmav '+cls+'" data-av="'+lgEsc(me?ACC.user.uid:(p.uid||''))+'" data-me="'+(me?1:'')+'" data-n="'+lgEsc(p.n)+'" data-c="'+lgEsc(p.c)+'" style="--pc:'+lgEsc(p.c)+'" title="'+lgEsc(p.n)+'"></span>';
-  };
-  /* awatar i czapka innego gracza z publicUsers/{uid}; pobierane raz */
-  function profile(uid){
-    if(cache[uid])return cache[uid];
-    var c=cache[uid]={avatar:'',hat:''};
-    if(fbDB)['avatar','hat'].forEach(function(k){
-      fbDB.ref('publicUsers/'+uid+'/'+k).once('value').then(function(s){c[k]=s.val()||'';if(c[k])redraw()}).catch(function(){});
-    });
-    return c;
-  }
-  function draw(el){
-    var size=el.offsetWidth;if(!size)return;
-    var d=el.dataset,w=hub(),pr=d.me?{avatar:ACC.avatar,hat:ACC.hat}:d.av?profile(d.av):{};
-    if(w&&w.accAvatarHTML){
-      var base=new URL('assets/',w.location.href).href;
-      el.innerHTML=w.accAvatarHTML(pr.avatar,d.c,size,d.n,pr.hat).replace(/src="assets\//g,'src="'+base);
-    }else el.innerHTML='<i class="accav accavph" style="width:'+size+'px;height:'+size+'px;background:var(--pc);font-size:'+Math.round(size*.45)+'px">'+lgEsc(d.n.charAt(0).toUpperCase())+'</i>';
-  }
-  function fill(){document.querySelectorAll('.cmav:empty').forEach(draw)}
-  function redraw(){document.querySelectorAll('.cmav').forEach(draw)}
-  new MutationObserver(fill).observe(document.body,{childList:true,subtree:true});
-  window.addEventListener('resize',redraw);
-})();
 </script>
 <script src="monopoly-classic.js"></script>
 </body>

@@ -489,20 +489,32 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 .cmcd .cdbar{height:6px;border-radius:3px;background:#0003;margin-top:14px;overflow:hidden}
 .cmcd .cdbar i{display:block;height:100%;background:var(--ink);transform-origin:left;animation:cdTimer var(--dur,10s) linear forwards}
 
-/* ===== awatary graczy z czapkami (reguły czapek z hats.css, bo gra działa w ramce) ===== */
-.cmav{display:inline-block;position:relative;flex:none;border-radius:50%;line-height:0}
-.cmav .accav{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
-.cmav .accavph{display:flex;align-items:center;justify-content:center;line-height:1;color:#fff;font-style:normal;font-weight:800;text-shadow:0 1px 2px #0006}
-.cmav .acchatw{display:block;position:relative;isolation:isolate;width:100%;height:100%}
-.cmav .acchatw>.accav{position:relative;z-index:1}
-.cmav .acchatsh{position:absolute;inset:0;z-index:1;border-radius:50%;overflow:hidden}
-.cmav .acchatsi,.cmav .acchat{position:absolute;max-width:none;height:auto;pointer-events:none;user-select:none}
-.cmav .acchat{z-index:2;filter:drop-shadow(0 .5px 1px #0006)}
-.cmav .acchat.bk{z-index:0}
-.cmav .acchatclone{display:none}
-/* pionki na dole pola, żeby czapka miała miejsce nad awatarem */
-#cm .cmc .tks,.tk{top:auto;bottom:3px;left:0;right:0;max-width:none;justify-content:center;gap:4px}
-#cm .cmtk,.tk .cmav{width:clamp(22px,3.4vw,40px);height:clamp(22px,3.4vw,40px);border:0;background:none;box-shadow:0 0 0 2px var(--pc),0 3px 7px #0009}
-#cm .cmtk{width:clamp(22px,calc(var(--bs)/23),40px);height:clamp(22px,calc(var(--bs)/23),40px)}
-#cm .plh .cmav.dot,.pl .cmav.dot{width:34px;height:34px;margin-top:8px;border:0;background:none;box-shadow:0 0 0 3px var(--pc);vertical-align:middle}
-#onlineGate .cmav.lobby{width:38px;height:38px;margin:10px 10px 2px 0;box-shadow:0 0 0 3px var(--pc);vertical-align:middle}
+/* wielu graczy: przewijany ekran startowy i mniejsze pionki */
+#setup{justify-content:safe center}
+#setup>*{flex-shrink:0}
+#setup input#pc{width:110px}
+.tk:has(i:nth-child(5)) i,#cm .tks:has(.cmtk:nth-child(5)) .cmtk{width:clamp(10px,1.7vw,18px);height:clamp(10px,1.7vw,18px);border-width:2px;box-shadow:0 0 0 1px #10231a}
+
+/* ===== avatary i czapki ===== */
+.pav{display:inline-block;position:relative;vertical-align:middle;flex:none;line-height:0;border-radius:50%;box-shadow:0 0 0 3px var(--pc)}
+.accav{display:inline-block;border-radius:50%;object-fit:cover;vertical-align:middle;flex:none}
+.accavph{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:800;line-height:1;text-shadow:0 1px 2px #0006}
+.acchatw{isolation:isolate;position:relative;display:inline-block;flex:none;line-height:0;overflow:visible}
+.acchatw>.accav{margin:0!important;position:relative;z-index:1}
+.acchatsh{position:absolute;inset:0;z-index:1;border-radius:50%;overflow:hidden;pointer-events:none}
+.pav .acchatsi,.pav .acchat{position:absolute;max-width:none;height:auto;pointer-events:none;user-select:none}
+.pav .acchat{z-index:2}
+.pav .acchat.bk{z-index:0}
+.acchatclone{display:none}
+#onlinePlayers>div{min-height:58px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#onlinePlayers .pav{margin:6px 2px 0}
+.tk .pav,.tks .pav{box-shadow:0 0 0 2px var(--pc),0 3px 7px #0009}
+.tk,#cm .cmc .tks{overflow:visible;gap:5px;top:8px;right:4px}
+#cm .cmtk,#cm .cmtk.me{width:auto;height:auto;min-width:0;min-height:0;border:0;background:none;box-shadow:none;animation:none}
+#cm .cmtk.me .pav{box-shadow:0 0 0 2px var(--pc),0 0 10px 4px #ffd84a}
+/* stare reguły pionków (.tk i) nie mogą psuć wnętrza avatara */
+.tk .pav i.accavph{display:inline-flex;border:0;box-shadow:none}
+.tk .pav i.acchatsh{position:absolute;inset:0;width:auto;height:auto;border:0;box-shadow:none}
+.tk .pav,.tks .pav{outline:1px solid #fff;outline-offset:2px}
+/* reguły obrazków pól nie mogą zmniejszać avatara i czapki */
+.c .pav img,#cm .cmc .pav img{max-width:none;max-height:none;flex:none}

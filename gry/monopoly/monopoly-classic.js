@@ -187,7 +187,7 @@ function settle(){
 }
 function nextPlayer(){
   let g=0;
-  do{G.cur=(G.cur+1)%G.P.length;const q=G.P[G.cur];if(q.out)continue;if(q.sk>0){q.sk--;log(q.n+' omija kolejkę.');continue}break}while(++g<40);
+  do{G.cur=(G.cur+1)%G.P.length;const q=G.P[G.cur];if(q.out)continue;if(q.sk>0){q.sk--;log(q.n+' omija kolejkę.');continue}break}while(++g<G.P.length*5);
   G.dbl=0;G.pend=null;G.ph='roll';
 }
 function checkWin(){
@@ -303,7 +303,7 @@ function cellHTML(i){
   else if(f[0]==='fp')inner=`<div class="ic big">🅿️</div><div class="nm">PARKING</div>`;
   else inner=`<div class="ic big">👮</div><div class="nm">IDŹ DO WIĘZIENIA</div>`;
   if(o>=0){cls+='own ';if(G.mg[i])cls+='mg '}
-  const tks=G.P.map((p,k)=>(!p.out&&vis[k]===i)?monoAv(p,G.P,'cmtk'+(k===G.cur?' me':'')):'').join('');
+  const tks=G.P.map((p,k)=>(!p.out&&vis[k]===i)?`<span class="cmtk${k===G.cur?' me':''}" title="${esc(p.n)}">${pav(p.uid,p.c,tkSize(vis.filter((v,q)=>v===i&&!G.P[q].out).length),p.n)}</span>`:'').join('');
   const own=o>=0?`style="grid-area:${r+1}/${c+1};--oc:${esc(G.P[o].c)}"`:`style="grid-area:${r+1}/${c+1}"`;
   return `<div class="${cls}" ${own} onclick="CM.info(${i})"><span class="no">${i}</span>${band}<div class="in">${inner}</div>${G.mg[i]&&o>=0?'<div class="mgl">ZASTAW</div>':''}<div class="tks">${tks}</div></div>`;
 }
@@ -336,7 +336,7 @@ function sideHTML(){
   G.P.forEach((p,k)=>{
     const props=[];for(let i=0;i<40;i++)if(G.o[i]===k)props.push(i);
     const chips=props.map(i=>{const f=T[i];const col=f[0]==='st'?GC[f[2]]:f[0]==='rr'?'#555':'#aaa';return `<span class="cmchip${G.mg[i]?' mg':''}" style="background:${col}" onclick="CM.info(${i})" title="${esc(f[1])}">${G.h[i]>0?(G.h[i]===5?'H':G.h[i]):''}</span>`}).join('');
-    h+=`<div class="cmpl${k===G.cur&&G.ph!=='over'?' act':''}${p.out?' out':''}" data-pl="${k}" style="border-left-color:${esc(p.c)}"><div class="plh">${monoAv(p,G.P,'dot')}<b>${esc(p.n)}</b>${p.j?'<span title="W więzieniu">⛓️</span>':''}${p.gf?'<span title="Karta wyjścia z więzienia">🎫'+p.gf+'</span>':''}${p.sk?'<span title="Ominie następną kolejkę">⏭️</span>':''}<span class="mn">${p.out?'BANKRUT':(dm&&dm[k]!=null?dm[k]:p.m)+' €'}</span></div><div class="chips">${chips||'<small>brak posesji</small>'}</div></div>`;
+    h+=`<div class="cmpl${k===G.cur&&G.ph!=='over'?' act':''}${p.out?' out':''}" data-pl="${k}" style="border-left-color:${esc(p.c)}"><div class="plh">${pav(p.uid,p.c,32,p.n)}<b>${esc(p.n)}</b>${p.j?'<span title="W więzieniu">⛓️</span>':''}${p.gf?'<span title="Karta wyjścia z więzienia">🎫'+p.gf+'</span>':''}${p.sk?'<span title="Ominie następną kolejkę">⏭️</span>':''}<span class="mn">${p.out?'BANKRUT':(dm&&dm[k]!=null?dm[k]:p.m)+' €'}</span></div><div class="chips">${chips||'<small>brak posesji</small>'}</div></div>`;
   });
   h+='<div class="cmlgh">Dziennik gry</div><div class="cmlgl">'+(lv||G.lg).slice(-14).reverse().map(x=>'<div>'+esc(x)+'</div>').join('')+'</div>';
   return h;
@@ -536,6 +536,6 @@ function exit(force){
 }
 function setRoll(){act(()=>{if(G.ph!=='after')return false;G.ph='roll';log(cp().n+' rzuca ponownie (szóstka)')})}
 
-return {roll,buy,skip,endTurn,payDebt,bankrupt,build,sell,mort,unm,info,manage,closeModal,startLocal,hostStart,remote,exit,setRoll};
+return {roll,buy,skip,endTurn,payDebt,bankrupt,build,sell,mort,unm,info,manage,closeModal,startLocal,hostStart,remote,exit,setRoll,refresh:()=>{if(G&&document.getElementById('cm'))render()}};
 })();
 
