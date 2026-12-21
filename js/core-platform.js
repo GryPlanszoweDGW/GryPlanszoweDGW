@@ -113,6 +113,7 @@ async function islaJoin(){
     ISL.board=room.board||'isla-petit';ISL.boardSeed=room.boardSeed||null;
     const players=Object.values(room.players||{});
     if(!(room.players&&room.players[uid])){
+      if(players.length>=6)throw new Error('Pokój jest pełny (maksymalnie 6 osób).');
       await ref.child('players/'+uid).set({id:uid,name:islaClean(ISL.nick)||'Gracz',color:ISL.col||'#2a9df4',order:Math.max(-1,...players.map(p=>Number(p.order)||0))+1});
     }
     islaAttach(ref,code);
@@ -160,7 +161,7 @@ function islaRender(){
   }
   const sc=islaScores(),readyInfo=islaReadyInfo();
   const chips=ISL.players.map(p=>{const s=sc[p.id],ok=s&&s.round===ISL.round;
-    return `<span class="isc">${islaAv(p,24)} <b>${lgEsc(p.name)}</b> ${ok?'tura '+s.turn+' · '+s.live+' pkt'+(s.over?' · koniec':'')+(s.ready?' · gotowy':''):(ISL.round?'—':'czeka')}</span>`}).join('');
+    return `<span class="isc">${lgDot(p.color)}<b>${lgEsc(p.name)}</b> ${ok?'tura '+s.turn+' · '+s.live+' pkt'+(s.over?' · koniec':'')+(s.ready?' · gotowy':''):(ISL.round?'—':'czeka')}</span>`}).join('');
   let win='';
   if(ISL.round&&ISL.players.length&&ISL.players.every(p=>{const s=sc[p.id];return s&&s.round===ISL.round&&s.over})){
     const best=Math.max(...ISL.players.map(p=>sc[p.id].live)),ws=ISL.players.filter(p=>sc[p.id].live===best).map(p=>lgEsc(p.name));
@@ -170,22 +171,11 @@ function islaRender(){
   el.innerHTML=`<span>Pokój <b class="lgcode">${lgEsc(ISL.code)}</b></span>${chips}${ISL.round?waiting:''}${win}<button class="lgbtn" onclick="islaLobby()">Pokój</button>`;
 }
 function islaCloseLobby(){const d=document.getElementById('islalobby');if(d)d.remove()}
-/* avatar z czapką jako gotowy HTML: dla listy w grze (ramka) i paska pokoju */
-const ISL_AV={};
-function islaAv(p,size){
-  const me=typeof ACC!=='undefined'&&ACC.user&&ACC.user.uid===p.id;
-  let d=me?{a:ACC.avatar,h:ACC.hat}:ISL_AV[p.id];
-  if(!d){
-    d=ISL_AV[p.id]={};
-    if(typeof fbDB!=='undefined'&&fbDB)fbDB.ref('publicUsers/'+p.id).once('value').then(s=>{const v=s.val();if(!v)return;ISL_AV[p.id]={a:v.avatar,h:hatOk(v.hat)};islaLobbyRefresh();islaRender()}).catch(e=>console.warn('Avatar:',e));
-  }
-  return accAvatarHTML(d.a,p.color,size,p.name,d.h).replace(/(src=")(assets\/)/g,(m,q,u)=>q+new URL(u,document.baseURI).href);
-}
 /* Ekran pokoju jest teraz rysowany w grze (gry/tukan/tukan.html) – tu tylko wysyłamy mu stan pokoju. */
 function islaRoomInfo(){
   const me=typeof onlinePlayerId!=='undefined'?onlinePlayerId:null;
-  return{cmd:'room',code:ISL.code,variant:ISL.board==='isla-grande'?'grande':'petit',host:ISL.host===me,min:1,round:ISL.round,
-    players:ISL.players.map(p=>({name:p.name,color:p.color,av:islaAv(p,34),host:p.id===ISL.host,me:p.id===me}))};
+  return{cmd:'room',code:ISL.code,variant:ISL.board==='isla-grande'?'grande':'petit',host:ISL.host===me,max:6,min:1,round:ISL.round,
+    players:ISL.players.map(p=>({name:p.name,color:p.color,host:p.id===ISL.host,me:p.id===me}))};
 }
 function islaLobbyRefresh(){if(ISL.ref)islaPost(islaRoomInfo())}
 function islaLobby(){
