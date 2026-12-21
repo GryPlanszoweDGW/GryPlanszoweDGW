@@ -53,7 +53,7 @@
   window.obChip=function(label,on,onclick,disabled){return `<button class="ob-chip${on?' on':''}" ${disabled?'disabled':''} onclick="${onclick}">${label}</button>`};
   /* poczekalnia pokoju: o:{code,copy,players:[{name,color,host,me}],max,extra,test,note,start:{label,onclick,disabled}|null,leave:{label,onclick}} */
   window.obRoom=function(o){
-    const pl=(o.players||[]).map((p,i)=>`<div class="ob-pl${p.me?' me':''}"><i style="background:${/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#888'}"></i><span>${i+1}. ${esc(p.name)}</span>${p.host?'<small>HOST</small>':(p.me?'<small>(Ty)</small>':'')}</div>`).join('');
+    const pl=(o.players||[]).map((p,i)=>`<div class="ob-pl${p.me?' me':''}">${czAv(p,38)}<span>${i+1}. ${esc(p.name)}</span>${p.host?'<small>HOST</small>':(p.me?'<small>(Ty)</small>':'')}</div>`).join('');
     return `<div class="ob-pane ob-center"><label>Kod pokoju – podaj go znajomym</label><div class="ob-code">${esc(o.code)}</div>
         ${obBtn('Kopiuj kod','📋',`navigator.clipboard&amp;&amp;navigator.clipboard.writeText(${o.copy})`,'white',false,'ob-sm')}</div>
       <div class="ob-pane"><label>Gracze${o.max?` (${(o.players||[]).length}/${o.max})`:''}</label><div style="margin-top:8px">${pl}</div></div>
@@ -108,7 +108,30 @@
   };
 })();
 const lgEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function lgDot(c){return '<i class="lgd" style="background:'+(/^#[0-9a-f]{6}$/i.test(c)?c:'#888')+'"></i>'}
+const CZ_COLS=['#e63946','#2a9df4','#f2c230','#3a9b62','#b04fe0','#ff8c42'];
+/* ===== avatary i czapki ze strony (rysuje je accAvatarHTML z index.html) ===== */
+const AVC={};let avT=null;
+function avData(uid){
+  if(!uid)return {};
+  const A=typeof ACC!=='undefined'?ACC:null;
+  if(A&&A.user&&A.user.uid===uid)return {a:A.avatar,h:A.hat};
+  if(!AVC[uid]&&typeof fbDB!=='undefined'&&fbDB){
+    AVC[uid]={};
+    fbDB.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(!v)return;AVC[uid]={a:v.avatar,h:v.hat};clearTimeout(avT);avT=setTimeout(()=>czRefresh(true),60)}).catch(e=>console.warn('Avatar:',e));
+  }
+  return AVC[uid]||{};
+}
+/* p: {id,name,color}; w grze lokalnej gracze nie mają kont, więc jest litera w kolorze */
+function czAv(p,size){
+  const s=size||30,c=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#888888',d=avData(p.id);
+  let inner='';
+  try{const P=window.parent;if(P!==window&&P.accAvatarHTML)inner=P.accAvatarHTML(d.a,c,s,p.name,d.h).replace(/(src=")(assets\/)/g,(m,q,u)=>q+new URL(u,P.document.baseURI).href)}catch(e){}
+  if(!inner)inner=`<i class="accav accavph" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.45)}px;background:${c}">${lgEsc(String(p.name||'').trim().charAt(0).toUpperCase())}</i>`;
+  return `<span class="pav" style="--pc:${c};width:${s}px;height:${s}px">${inner}</span>`;
+}
+/* dowolna liczba graczy: kolory dla kolejnych i zamiana powtórzonych */
+function lgColor(i){if(CZ_COLS[i])return CZ_COLS[i];const h=(i*137.508)%360,l=[.5,.34,.68][i%3],a=.75*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')}
+function lgUnique(list){const used=new Set();let k=0;return list.map(p=>{let c=String(p.color||'#2a9df4').toLowerCase();while(used.has(c))c=lgColor(k++);used.add(c);return {...p,color:c}})}
 </script>
 <script>
 /* ===== CZÓŁKO (online, pokoje) ===== */
@@ -195,7 +218,6 @@ async function czJoin(){
     const players=Object.values(room.players||{});
     if(!(room.players&&room.players[uid])){
       if(room.status!=='lobby')throw new Error('Ta rozgrywka już się rozpoczęła.');
-      if(players.length>=8)throw new Error('Pokój jest pełny (maksymalnie 8 osób).');
       await ref.child('players/'+uid).set({id:uid,name:czClean(CZ.nick)||'Gracz',color:CZ.col||'#2a9df4',order:Math.max(-1,...players.map(p=>Number(p.order)||0))+1});
     }
     czAttach(ref,code);
@@ -209,6 +231,7 @@ function czOnRoom(room){
   if(!room){CZ.msg='Pokój został usunięty.';czDetach();CZ.screen='start';czRefresh();return}
   CZ.host=room.host;CZ.status=room.status;CZ.test=!!room.test;CZ.cmode=room.cmode==='cat'?'cat':'all';CZ.category=String(room.category||'');
   CZ.players=Object.values(room.players||{}).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({id:p.id,name:String(p.name||'Gracz'),color:p.color}));
+  CZ.players=lgUnique(CZ.players);
   CZ.words=room.words||{};
   try{CZ.game=room.game?JSON.parse(room.game):null}catch(e){CZ.game=null}
   if(CZ.game&&Array.isArray(CZ.game.log)){
@@ -232,7 +255,7 @@ function czOnRoom(room){
 function czLobbyHTML(m){
   const isHost=CZ.host===onlinePlayerId,n=CZ.players.length;
   return obShell({key:'cz-lobby',host:'#cz',theme:'cz',words:['CZÓŁKO'],compact:true,msg:m,
-  body:obRoom({code:CZ.code,copy:'CZ.code',max:8,players:CZ.players.map(p=>({name:p.name,color:p.color,host:p.id===CZ.host,me:p.id===onlinePlayerId})),
+  body:obRoom({code:CZ.code,copy:'CZ.code',players:CZ.players.map(p=>({id:p.id,name:p.name,color:p.color,host:p.id===CZ.host,me:p.id===onlinePlayerId})),
     extra:`<div class="ob-pane ob-center"><label>Tryb gry</label><p class="ob-note" style="margin:6px 0 0"><b>${CZ.cmode==='cat'?'wybierz kategorię':'wszystkie hasła'}</b></p></div>`,
     test:tgBox('CZ.ref',CZ.test),
     note:isHost?(n>=2?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy co najmniej jeden gracz.'):'Czekaj, aż host rozpocznie grę.',
@@ -261,7 +284,7 @@ function czWordsHTML(){
   const waiting=CZ.players.filter(p=>!CZ.words[p.id]).map(p=>lgEsc(p.name)).join(', ');
   const cb=czCatBanner();
   if(mine)return `<h2>Hasło zapisane</h2>${cb}<p>Wpisałeś hasło dla gracza <b>${lgEsc(target.name)}</b>: <b>${lgEsc(mine)}</b>. Czekamy na pozostałych${waiting?': <b>'+waiting+'</b>':''}…</p>`;
-  return `<h2>Wpisz hasło dla gracza ${lgDot(target.color)}${lgEsc(target.name)}</h2>${cb}
+  return `<h2>Wpisz hasło dla gracza ${czAv(target)} ${lgEsc(target.name)}</h2>${cb}
   <p class="lgnote">${CZ.cmode==='cat'&&CZ.category?'Hasło musi pasować do kategorii (do 30 znaków).':'Wymyśl osobę, zwierzę, przedmiot albo miejsce (do 30 znaków).'} ${lgEsc(target.name)} nie zobaczy hasła, ale zobaczą je wszyscy pozostali.</p>
   <div class="lgrow"><input id="czin" maxlength="30" autocomplete="off" value="${lgEsc(CZ.draft)}" oninput="CZ.draft=this.value" onkeydown="if(event.key==='Enter')czSendWord()" aria-label="Hasło dla ${lgEsc(target.name)}"><button class="lgbtn go" onclick="czSendWord()">Zatwierdź</button></div>
   <p class="lgnote">Czekamy jeszcze na: ${waiting||'—'}</p>`;
@@ -332,10 +355,10 @@ function czPlayHTML(){
     const rest=pl.map((_,i)=>i).filter(i=>!g.solved.includes(i)),rank=g.solved.concat(rest);
     h+=`<div class="lgwin">Wygrywa <b>${lgEsc(pl[rank[0]].name)}</b>!<small>${rank.map((i,k)=>(k+1)+'. '+lgEsc(pl[i].name)).join(' · ')}</small></div>`;
   }else{
-    h+=`<div class="lgturn">${lgDot(pl[turn].color)}Tura: <b>${lgEsc(pl[turn].name)}</b>${me===turn?' (Ty)':''}</div>`;
+    h+=`<div class="lgturn">${czAv(pl[turn])} Tura: <b>${lgEsc(pl[turn].name)}</b>${me===turn?' (Ty)':''}</div>`;
     if(pd){
       const asker=pl[pd.p],auth=czAuthor(pd.p,n),authName=lgEsc(pl[auth].name);
-      h+=`<div class="czpend">${lgDot(asker.color)}<b>${lgEsc(asker.name)}</b> ${pd.k==='q'?'pyta':'zgaduje'}: <b>„${lgEsc(pd.t)}”</b></div>`;
+      h+=`<div class="czpend">${czAv(asker)} <b>${lgEsc(asker.name)}</b> ${pd.k==='q'?'pyta':'zgaduje'}: <b>„${lgEsc(pd.t)}”</b></div>`;
       if(me===auth)h+=pd.k==='q'
         ?`<div class="lgrow"><span>Odpowiedz (hasło: <b>${lgEsc(czWordOf(pd.p))}</b>):</span><button class="lgbtn go" onclick="czAnswer(true)">Tak</button><button class="lgbtn" onclick="czAnswer(false)">Nie</button></div>`
         :`<div class="lgrow"><span>Czy to hasło (<b>${lgEsc(czWordOf(pd.p))}</b>)?</span><button class="lgbtn go" onclick="czAnswer(true)">Zgadza się</button><button class="lgbtn" onclick="czAnswer(false)">Nie zgadza się</button></div>`;
@@ -347,7 +370,7 @@ function czPlayHTML(){
   h+='<div class="lgcards">'+pl.map((p,j)=>{
     const solvedAt=g.solved.indexOf(j),isMe=j===me,w=czWordOf(j);
     const shown=isMe&&solvedAt<0&&!g.done?'???':lgEsc(w.toUpperCase());
-    return `<div class="lgcard ${!g.done&&turn===j?'act':''}">${lgDot(p.color)}<b>${lgEsc(p.name)}</b>${isMe?' (Ty)':''}<div class="czw">${shown}</div><div class="lghint">${solvedAt>=0?'Zgadnięte — miejsce '+(solvedAt+1):(isMe?'Twoje czółko — nie znasz hasła':'')}</div></div>`;
+    return `<div class="lgcard ${!g.done&&turn===j?'act':''}">${czAv(p)} <b>${lgEsc(p.name)}</b>${isMe?' (Ty)':''}<div class="czw">${shown}</div><div class="lghint">${solvedAt>=0?'Zgadnięte — miejsce '+(solvedAt+1):(isMe?'Twoje czółko — nie znasz hasła':'')}</div></div>`;
   }).join('')+'</div>';
   const historyPlayer=CZ.historyPlayer||'all';
   const myHistory=historyPlayer==='me';
@@ -355,8 +378,8 @@ function czPlayHTML(){
   const historyItems=g.log.slice().reverse().filter(x=>historyPlayer==='all'||(myHistory?(x.k==='q'&&x.p===me):(selectedPlayer>=0&&x.p===selectedPlayer)));
   const hist=historyItems.map(x=>{const p=pl[x.p],by=pl[x.by];
     return x.k==='q'
-      ?`<div class="lghist">${lgDot(p.color)}<b>${lgEsc(p.name)}</b> pyta: „${lgEsc(x.t)}” — <b>${x.a}</b> <small>(odpowiada ${lgEsc(by.name)})</small></div>`
-      :`<div class="lghist">${lgDot(p.color)}<b>${lgEsc(p.name)}</b> zgaduje: „${lgEsc(x.t)}” — ${x.ok?'<b>poprawnie!</b>':'niepoprawnie'} <small>(sprawdza ${lgEsc(by.name)})</small></div>`}).join('');
+      ?`<div class="lghist">${czAv(p)} <b>${lgEsc(p.name)}</b> pyta: „${lgEsc(x.t)}” — <b>${x.a}</b> <small>(odpowiada ${lgEsc(by.name)})</small></div>`
+      :`<div class="lghist">${czAv(p)} <b>${lgEsc(p.name)}</b> zgaduje: „${lgEsc(x.t)}” — ${x.ok?'<b>poprawnie!</b>':'niepoprawnie'} <small>(sprawdza ${lgEsc(by.name)})</small></div>`}).join('');
   const historyOptions=[`<option value="all" ${historyPlayer==='all'?'selected':''}>Cała historia</option>`,`<option value="me" ${myHistory?'selected':''}>Moja historia</option>`,...pl.map((p,j)=>`<option value="${lgEsc(p.id)}" ${historyPlayer===p.id?'selected':''}>${lgEsc(p.name)}</option>`) ].join('');
   const emptyHistory=myHistory?'Nie zadałeś jeszcze żadnych pytań.':selectedPlayer>=0?'Ten gracz nie wykonał jeszcze żadnych ruchów.':'Jeszcze nie było pytań.';
   h+=`<div class="lgrow" style="margin-top:16px;flex-wrap:wrap"><h3 style="margin:0">Historia</h3><label class="lgnote" for="czHistoryPlayer">Pokaż:</label><select id="czHistoryPlayer" onchange="czSetHistory(this.value)" aria-label="Historia gracza">${historyOptions}</select></div>${hist||( `<div class="lgnote">${emptyHistory}</div>` )}`;
