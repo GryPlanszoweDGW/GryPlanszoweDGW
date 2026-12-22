@@ -31,13 +31,12 @@
       }
     },0);
   }
-  /* o: {key,host,theme,words:[..],small:[..],tiles:[..],floats:[..],sub,body,msg,back:{label,onclick},compact} */
+  /* o: {key,host,theme,words:[..],small:[..],tiles:[..],floats:[..],sub,body,msg,compact} */
   window.obShell=function(o){
     const still=last===o.key;last=o.key;
     const lines=(o.words||[]).map(w=>{const ch=[...w];let i=0;return `<div class="ob-line" style="--n:${ch.length}">${ch.map(c=>c===' '?'<b style="width:.3em"></b>':`<b style="--i:${i++};--n:${ch.length}">${esc(c)}</b>`).join('')}</div>`}).join('');
     ensureBg(o.host||'body',o.floats||FL[o.theme]);
     return `<div class="ob${o.compact?' ob-compact':''}${still?' ob-still':''}" data-t="${esc(o.theme)}">
-      ${o.back?`<button class="ob-back" onclick="${o.back.onclick}">${esc(o.back.label||'← Wstecz')}</button>`:''}
       <div class="ob-wrap">
         <div class="ob-logo" role="img" aria-label="${esc((o.words||[]).join(' '))}">${lines}</div>
         ${o.tiles&&o.tiles.length?`<div class="ob-tiles" aria-hidden="true">${o.tiles.map(t=>`<i>${esc(t)}</i>`).join('')}</div>`:''}
@@ -51,22 +50,22 @@
   };
   window.obRules=function(html){return `<details class="ob-rules"><summary>📖 Zasady gry</summary>${html}</details>`};
   window.obChip=function(label,on,onclick,disabled){return `<button class="ob-chip${on?' on':''}" ${disabled?'disabled':''} onclick="${onclick}">${label}</button>`};
-  /* poczekalnia pokoju: o:{code,copy,players:[{name,color,host,me}],max,extra,test,note,start:{label,onclick,disabled}|null,leave:{label,onclick}} */
+  /* poczekalnia pokoju: o:{code,copy,players:[{name,color,host,me}],max,extra,note,start:{label,onclick,disabled}|null,leave:{label,onclick}} */
   window.obRoom=function(o){
     const pl=(o.players||[]).map((p,i)=>`<div class="ob-pl${p.me?' me':''}"><i style="background:${/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#888'}"></i><span>${i+1}. ${esc(p.name)}</span>${p.host?'<small>HOST</small>':(p.me?'<small>(Ty)</small>':'')}</div>`).join('');
     return `<div class="ob-pane ob-center"><label>Kod pokoju – podaj go znajomym</label><div class="ob-code">${esc(o.code)}</div>
         ${obBtn('Kopiuj kod','📋',`navigator.clipboard&amp;&amp;navigator.clipboard.writeText(${o.copy})`,'white',false,'ob-sm')}</div>
       <div class="ob-pane"><label>Gracze${o.max?` (${(o.players||[]).length}/${o.max})`:''}</label><div style="margin-top:8px">${pl}</div></div>
-      ${o.extra||''}${o.test||''}
+      ${o.extra||''}
       ${o.note?`<p class="ob-note">${o.note}</p>`:''}
       ${o.start?obBtn(o.start.label||'Rozpocznij grę','🚀',o.start.onclick,'gold',o.start.disabled):''}
       ${o.leave?obBtn(o.leave.label||'Wyjdź z pokoju','🚪',o.leave.onclick,'white'):''}`;
   };
 })();
 </script>
-<script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
+<script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby i pokojem) */
 (function(){
-  var sel='.ob:not(.ob-compact)';
+  var sel='.ob'; /* ekran startowy i pokój */
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -96,14 +95,6 @@
   window.onlineCode=function(){return Math.random().toString(36).slice(2,7).toUpperCase()};
   window.statsRecord=function(){if(PB)return PB.statsRecord.apply(null,arguments)};
   window.serverMarkRoomFinished=function(r){if(PB)PB.serverMarkRoomFinished(r)};
-  window.tgBox=function(refExpr,isTest){
-    if(typeof ACC!=='undefined'&&ACC.admin)return '<label class="lgnote tgbox" style="display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer"><input type="checkbox" '+(isTest?'checked':'')+' onchange="tgSet('+refExpr+',this.checked)"><span>🧪 <b>Gra testowa</b> (admin) – wyniki nie liczą się do statystyk</span></label>';
-    return isTest?'<div class="lgnote tgbox">🧪 <b>Gra testowa</b> – wyniki nie liczą się do statystyk</div>':'';
-  };
-  window.tgSet=function(ref,v){
-    if(!ref||typeof ACC==='undefined'||!ACC.admin)return;
-    ref.child('test').set(v?true:null).catch(function(e){alert('Nie udało się zmienić trybu gry testowej: '+(e&&e.message||e))});
-  };
 })();
 const lgEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function lgDot(c){return '<i class="lgd" style="background:'+(/^#[0-9a-f]{6}$/i.test(c)?c:'#888')+'"></i>'}
@@ -241,17 +232,11 @@ function kjClickDo(i){
 }
 /* ---------- start / lobby ---------- */
 function kjPane(){KJ.pane=KJ.pane==='join'?'':'join';kjRefresh();if(KJ.pane==='join')setTimeout(()=>{const e=document.getElementById('kjjoin');if(e)e.focus()},60)}
-/* jedyny przycisk „Menu główne” w lobby (jak w Monopoly) – klik w pasek rodzica, który jest wtedy ukryty */
-function kjHub(){
-  try{const g=parent.document.querySelector('#kim .gmenu')||parent.document.querySelector('.gmenu');if(g){g.click();return}}catch(e){}
-  try{parent.postMessage({type:'gmenu-back'},'*')}catch(e){}
-}
 function kjStartHTML(m){
   const net=kjNet(),last=kjLastGet(),pn=KJ.pane||'';
   const join=pn==='join'?`<div class="ob-pane ob-center"><label for="kjjoin">Kod pokoju od znajomego</label><input id="kjjoin" class="cd" maxlength="5" placeholder="A8K2Q" autocomplete="off" value="${lgEsc(KJ.joinCode||'')}" oninput="KJ.joinCode=this.value" onkeydown="if(event.key==='Enter')kjJoin()">
     ${obBtn('Dołącz','🚪','kjJoin()','gold',!net)}</div>`:'';
   return obShell({key:'kj-start',host:'#kj',theme:'kj',words:['KIM','JESTEM?'],tiles:['🕵️','👤','❓','🔍'],sub:'Zgadnij, kim jest postać przeciwnika.',msg:m,
-  back:{label:'← Menu główne',onclick:'kjHub()'},
   body:`${obBtn('Utwórz pokój','🏠','kjCreate()','gold',!net)}${obBtn('Dołącz do znajomego','🚪','kjPane()','white',!net)}
   ${join}
   ${net&&last&&!KJ.ref?obBtn('Wróć do ostatniej gry ('+lgEsc(last)+')','↩',"kjResume('"+lgEsc(last)+"')",'white','','ob-sm'):''}
@@ -288,7 +273,7 @@ function kjAttach(ref,code){
 function kjNewGame(){const t=Math.random()<.5?0:1;return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),turn:t,first:t,phase:'ask',pending:null,log:[],done:false,winner:null,guess:null}}
 function kjOnRoom(room){
   if(!room){KJ.msg='Pokój został usunięty.';kjLastSet('');kjDetach();KJ.screen='start';kjRefresh();return}
-  KJ.host=room.host;KJ.status=room.status;KJ.test=!!room.test;KJ.roomTheme=room.theme||'default';
+  KJ.host=room.host;KJ.status=room.status;KJ.roomTheme=room.theme||'default';
   KJ.players=Object.values(room.players||{}).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({id:p.id,name:String(p.name||'Gracz'),color:p.color}));
   KJ.picks=room.picks||{};KJ.cover=room.cover||{};
   try{KJ.board=room.board?kjFixIcons(JSON.parse(room.board)):null}catch(e){KJ.board=null}
@@ -317,7 +302,7 @@ function kjLobbyHTML(m){
     :`<div class="ob-pane ob-center"><label>Motyw</label><p class="ob-note" style="margin:6px 0 0"><b>${lgEsc(th.name)}</b></p></div>`;
   return obShell({key:'kj-lobby',host:'#kj',theme:'kj',words:['KIM','JESTEM?'],compact:true,msg:m,
   body:obRoom({code:KJ.code,copy:'KJ.code',max:2,players:KJ.players.map(p=>({name:p.name,color:p.color,host:p.id===KJ.host,me:p.id===onlinePlayerId})),
-    extra:themeBox,test:tgBox('KJ.ref',KJ.test),
+    extra:themeBox,
     note:isHost?(n===2?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy drugi gracz.'):'Czekaj, aż host rozpocznie grę.',
     start:isHost?{onclick:'kjHostStart()',disabled:n!==2}:null,leave:{onclick:'kjLeave()'}})});
 }
@@ -443,7 +428,7 @@ function kjRematch(){
 function statsKj(){
   const g=KJ.game;if(!g||!g.done||!g.id||typeof ACC==='undefined'||!ACC.user)return;
   const me=KJ.players.findIndex(p=>p.id===ACC.user.uid);if(me<0)return;
-  statsRecord('kj_'+g.id,'kj',g.draw?'d':g.winner===me?'w':'l',KJ.players.map(p=>({uid:p.id,name:p.name})),KJ.test);
+  statsRecord('kj_'+g.id,'kj',g.draw?'d':g.winner===me?'w':'l',KJ.players.map(p=>({uid:p.id,name:p.name})));
 }
 /* ---------- panel admina: motywy ---------- */
 function kjThemesOpen(){if(!kjIsAdmin())return;KJ.screen='themes';KJ.edit=null;KJ.msg='';kjThemesAttach();kjRefresh()}
