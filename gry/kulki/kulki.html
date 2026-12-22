@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kulki – gra jak z Squid Game</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="kulki.css"><script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="kulki.css"><script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby i pokojem) */
 (function(){
-  var sel='#menu.on';
+  var sel='#menu.on,#lobby.on'; /* ekran startowy i pokój */
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -24,7 +24,6 @@
 
 <section class="scr kl on" id="menu">
  <div class="kl-bg" aria-hidden="true"></div>
- <button class="kl-back" id="klBack" type="button">← Menu główne</button>
  <div class="kl-wrap">
   <div class="kl-shapes" aria-hidden="true"><i class="p">○</i><i class="t">△</i><i class="w">□</i></div>
   <div class="kl-logo" role="img" aria-label="Kulki"><div class="kl-l" data-t="KULKI"></div></div>
@@ -44,16 +43,14 @@
 
 <section class="scr kl" id="lobby">
  <div class="kl-bg" aria-hidden="true"></div>
- <div class="kl-wrap">
-  <div class="kl-shapes" aria-hidden="true"><i class="p">○</i><i class="t">△</i><i class="w">□</i></div>
-  <div class="kl-logo" role="img" aria-label="Pokój"><div class="kl-l" data-t="POKÓJ"></div></div>
-  <div class="kl-lobby">
-   <span class="kl-badge">⏳ Poczekalnia</span>
-   <div id="lobTxt" class="kl-lt">Podaj ten kod drugiemu graczowi</div>
-   <div class="code" id="codeBox"></div>
-   <div class="kl-wait">Czekam na przeciwnika<span class="dots"></span></div>
-   <div class="row"><button class="kl-btn kl-gold" id="bCopy">KOPIUJ KOD</button><button class="kl-btn kl-ghost" id="bCancel">ANULUJ</button></div>
-  </div>
+ <div class="kl-wrap kl-room">
+  <div class="kl-logo" role="img" aria-label="Kulki"><div class="kl-l" data-t="KULKI"></div></div>
+  <div class="kl-panel"><div class="kl-head">Kod pokoju – podaj go znajomym</div><div class="kl-code" id="codeBox"></div>
+   <button class="kl-btn kl-white kl-sm" id="bCopy" type="button"><span class="kl-ic">📋</span><span>Kopiuj kod</span></button></div>
+  <div class="kl-panel"><div class="kl-head" id="plHead"></div><div id="plList"></div></div>
+  <p class="kl-rnote" id="lobTxt"></p>
+  <button class="kl-btn kl-gold" id="bStart" type="button"><span class="kl-ic">🚀</span><span>Rozpocznij grę</span></button>
+  <button class="kl-btn kl-white" id="bCancel" type="button"><span class="kl-ic">🚪</span><span>Wyjdź z pokoju</span></button>
  </div>
 </section>
 
@@ -106,8 +103,8 @@ window.claude={use:async function(){
 </script>
 <script>
 const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let roomMod=null,room=null,G=null,isHost=false,guestPeer=null,hostPeer=null,curCode='',helloT=null,myName='Gracz',unsubs=[];
-const TOPICS=['hello','start','hid','guess','reveal'];
+let roomMod=null,room=null,G=null,isHost=false,guestPeer=null,hostPeer=null,curCode='',helloT=null,guestName='',hostName='',myName='Gracz',unsubs=[];
+const TOPICS=['hello','lobby','start','hid','guess','reveal'];
 // tło
 for(let i=0;i<16;i++){const s=document.createElement('span');s.textContent=['○','△','□'][i%3];s.style.cssText=`left:${Math.random()*100}%;animation-duration:${14+Math.random()*18}s;animation-delay:-${Math.random()*20}s;font-size:${24+Math.random()*40}px;color:${i%2?'#ed1b76':'#1fb5a6'}`;$('#bg').append(s)}
 // dźwięk
@@ -126,31 +123,46 @@ function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggl
 const accNick=()=>{try{return(window.__kulkiNick&&window.__kulkiNick()||'').trim()}catch(e){return''}};
 const nm=()=>(accNick()||'Gracz').slice(0,16);
 const goHub=()=>{try{window.parent.kulkiExit()}catch(e){toMenu()}};
-function leave(){clearInterval(helloT);unsubs.forEach(u=>u());unsubs=[];if(room){room.leave().catch(()=>{});room=null}G=null;guestPeer=null}
+function leave(){clearInterval(helloT);unsubs.forEach(u=>u());unsubs=[];if(room){try{const r=room.leave();if(r&&r.catch)r.catch(()=>{})}catch(e){}room=null}G=null;guestPeer=null;hostPeer=null}
 async function enter(code,host){
- myName=nm();isHost=host;guestPeer=null;hostPeer=null;curCode=code.toLowerCase();
+ leave();myName=nm();isHost=host;guestName='';hostName='';hostPeer=null;curCode=code.toLowerCase();
  try{room=await roomMod.join('kulki-'+code.toLowerCase())}catch(e){$('#net').textContent='Nie udało się wejść do pokoju ('+(e.code||'błąd')+')';return false}
  TOPICS.forEach(t=>unsubs.push(room.on(t,m=>{if(!m.isMe)onMsg(t,m.data||{},m)})));
- unsubs.push(room.onPeers(ch=>{if(G&&G.on&&!G.over&&G.mode==='online'&&ch.left.some(p=>!p.isMe)){G.over=true;ovl('Przeciwnik wyszedł','Gra została przerwana.','lose',[['MENU KULEK','g',toMenu],['MENU GŁÓWNE','g',goHub]])}}));
+ unsubs.push(room.onPeers(ch=>{if(!G&&ch.left.length){const gone=id=>id&&ch.left.some(p=>p.peer===id);
+   if(isHost&&gone(guestPeer)){guestPeer=null;guestName='';renderRoom()}
+   else if(!isHost&&gone(hostPeer)){toMenu();$('#net').textContent='Host zamknął pokój.'}}
+  if(G&&G.on&&!G.over&&G.mode==='online'&&ch.left.some(p=>!p.isMe)){G.over=true;ovl('Przeciwnik wyszedł','Gra została przerwana.','lose',[['MENU KULEK','g',toMenu],['MENU GŁÓWNE','g',goHub]])}}));
  return true}
 $('#bCreate').onclick=async()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.random()*A.length|0];
  if(!await enter(c,true))return;
- $('#codeBox').innerHTML=[...c].map(x=>`<b>${x}</b>`).join('');$('#lobTxt').textContent='Podaj ten kod drugiemu graczowi';show('lobby');beep(520,.15,'triangle')};
+ openRoom(c);show('lobby');beep(520,.15,'triangle')};
 $('#bJoin').onclick=async()=>{const c=$('#jc').value.trim().toUpperCase();if(c.length!==4){$('#jc').focus();return}
  if(!await enter(c,false))return;
- $('#codeBox').innerHTML=[...c].map(x=>`<b>${x}</b>`).join('');$('#lobTxt').textContent='Łączenie z pokojem';show('lobby');
+ openRoom(c);show('lobby');
  const hi=()=>room&&room.emit('hello',{name:myName}).catch(()=>{});hi();helloT=setInterval(hi,1500)};
-$('#bCopy').onclick=()=>{try{navigator.clipboard.writeText([...$('#codeBox').children].map(b=>b.textContent).join(''))}catch(e){}$('#bCopy').textContent='SKOPIOWANO ✓'};
-$('#klBack').onclick=goHub;$('#bCancel').onclick=toMenu;$('#bQuit').onclick=toMenu;
+function openRoom(c){$('#codeBox').textContent=c;$('#bCopy').lastElementChild.textContent='Kopiuj kod';renderRoom()}
+function renderRoom(){
+ const hn=isHost?myName:hostName,gn=isHost?guestName:(hostPeer?myName:''),list=$('#plList');list.innerHTML='';
+ [[hn,true],[gn,false]].forEach(([n,h])=>{if(!n)return;const me=h===isHost,row=document.createElement('div');row.className='kl-pl'+(me?' me':'');
+  row.innerHTML=`<i style="background:${h?'#ed1b76':'#1fb5a6'}"></i><span></span><small>${h?'HOST':me?'(Ty)':''}</small>`;
+  row.children[1].textContent=(list.children.length+1)+'. '+n;list.append(row)});
+ $('#plHead').textContent=`Gracze (${list.children.length}/2)`;
+ $('#bStart').style.display=isHost?'':'none';$('#bStart').disabled=!guestPeer;
+ $('#lobTxt').textContent=isHost?(guestPeer?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy drugi gracz.'):hostPeer?'Czekaj, aż host rozpocznie grę.':'Łączenie z pokojem…'}
+$('#bCopy').onclick=()=>{try{navigator.clipboard.writeText($('#codeBox').textContent).then(()=>{$('#bCopy').lastElementChild.textContent='Skopiowano ✓'},()=>{})}catch(e){}};
+$('#bStart').onclick=()=>{if(isHost&&room&&guestPeer&&!G)startOnline(guestName)};
+$('#bCancel').onclick=toMenu;$('#bQuit').onclick=toMenu;
 function toMenu(){leave();show('menu')}
 $('#bBot').onclick=()=>{myName=nm();newGame([myName,'Bot 067'],0,Math.random()<.5?0:1,'bot')};
+const me=()=>{const p=room&&room.peers().find(p=>p.sameTab);return p&&p.peer};
 function onMsg(t,d,m){
  if(t==='hello'){if(!isHost)return;if(guestPeer&&guestPeer!==m.peer)return;guestPeer=m.peer;
   if(G&&G.on&&G.startData){room.emit('start',G.startData).catch(()=>{});return}
-  startOnline(String(d.name||'Gracz').slice(0,16))}
- else if(t==='start'){if(isHost||(G&&G.on&&!G.over))return;clearInterval(helloT);hostPeer=m.peer;newGame(d.names,1,d.first,'online');G.gid=d.gid}
+  guestName=String(d.name||'Gracz').slice(0,16);room.emit('lobby',{host:myName,guest:guestPeer}).catch(()=>{});renderRoom()}
+ else if(t==='lobby'){if(isHost||G||d.guest!==me())return;hostPeer=m.peer;hostName=String(d.host||'Gracz').slice(0,16);renderRoom()}
+ else if(t==='start'){if(isHost||(G&&G.on&&!G.over)||d.guest!==me())return;clearInterval(helloT);hostPeer=m.peer;newGame(d.names,1,d.first,'online');G.gid=d.gid}
  else apply(t,d)}
-function startOnline(gn,first){const sd={names:[myName,gn],first:first??(Math.random()<.5?0:1),gid:Date.now().toString(36)};room.emit('start',sd).catch(()=>{});newGame(sd.names,0,sd.first,'online',sd);G.gid=sd.gid}
+function startOnline(gn,first){const sd={guest:guestPeer,names:[myName,gn],first:first??(Math.random()<.5?0:1),gid:Date.now().toString(36)};room.emit('start',sd).catch(()=>{});newGame(sd.names,0,sd.first,'online',sd);G.gid=sd.gid}
 // gra
 function newGame(names,me,first,mode,sd){G={names,me,m:[10,10],att:first,phase:'hide',pick:1,secret:0,bs:0,mode,on:true,over:false,startData:sd,rnd:1};
  $('#ov').classList.remove('on');$('#pm').innerHTML='';$('#po').innerHTML='';$('#pm')._n=$('#po')._n=0;$('#hand').textContent='✊';$('#shown').innerHTML='';show('game');beep(330,.2,'triangle');beep(660,.3,'triangle');render();tick()}
@@ -206,7 +218,6 @@ function end(w){G.over=true;const win=w===G.me;render();
  const b=[];if(G.mode==='bot')b.push(['JESZCZE RAZ','',()=>newGame(G.names,0,Math.random()<.5?0:1,'bot')]);else if(isHost)b.push(['JESZCZE RAZ','',()=>startOnline(G.names[1])]);
  b.push(['MENU KULEK','g',toMenu]);b.push(['MENU GŁÓWNE','g',goHub]);
  setTimeout(()=>ovl(win?'ZWYCIĘSTWO':'ELIMINACJA',win?`${G.names[w]} zgarnia wszystkie kulki!`:`${G.names[w]} zabrał Ci wszystkie kulki.`,win?'win':'lose',b,!isHost&&G.mode==='online'),1100)}
-syncNick();
 window.__kulkiLeave=leave;
 function ovl(t,s,c,btns,wait){$('#ov').className='on '+c;$('#ovT').textContent=t;$('#ovS').textContent=s+(wait?' Czekaj, aż host zacznie rewanż.':'');const B=$('#ovB');B.innerHTML='';
  btns.forEach(([l,k,f])=>{const e=document.createElement('button');e.className='btn '+k;e.textContent=l;e.onclick=f;B.append(e)})}
