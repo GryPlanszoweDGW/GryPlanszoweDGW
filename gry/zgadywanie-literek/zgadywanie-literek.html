@@ -97,14 +97,6 @@
   window.statsRecord=function(){if(PB)return PB.statsRecord.apply(null,arguments)};
   window.serverMarkRoomFinished=function(r){if(PB)PB.serverMarkRoomFinished(r)};
   window.serverReopenRoom=function(r){if(PB)PB.serverReopenRoom(r)};
-  window.tgBox=function(refExpr,isTest){
-    if(typeof ACC!=='undefined'&&ACC.admin)return '<label class="lgnote tgbox" style="display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer"><input type="checkbox" '+(isTest?'checked':'')+' onchange="tgSet('+refExpr+',this.checked)"><span>🧪 <b>Gra testowa</b> (admin) – wyniki nie liczą się do statystyk</span></label>';
-    return isTest?'<div class="lgnote tgbox">🧪 <b>Gra testowa</b> – wyniki nie liczą się do statystyk</div>':'';
-  };
-  window.tgSet=function(ref,v){
-    if(!ref||typeof ACC==='undefined'||!ACC.admin)return;
-    ref.child('test').set(v?true:null).catch(function(e){alert('Nie udało się zmienić trybu gry testowej: '+(e&&e.message||e))});
-  };
 })();
 </script>
 <script>
@@ -441,7 +433,7 @@ function lgHostStart(){
         <span class="og-badge" id="ogBadge"></span>
         <div class="og-codewrap">Kod pokoju<div class="og-code" id="roomCodeLabel"></div></div>
         <div id="onlineStatus">Oczekiwanie na graczy…</div>
-        <div id="onlinePlayers"></div><div id="onlineMoney"></div><div id="onlineTest"></div>
+        <div id="onlinePlayers"></div><div id="onlineMoney"></div>
         <button id="startOnline" class="og-btn og-gold" style="display:none">Rozpocznij grę</button>
         <button id="copyRoom" class="og-btn og-ghost" style="margin-top:10px">📋 Kopiuj kod pokoju</button>
       </div>
@@ -496,8 +488,6 @@ function lgHostStart(){
     $('#onlineStatus').textContent=`Gracze: ${LG.players.length}. ${isHost?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Czekaj, aż host rozpocznie grę.'}`;
     $('#onlinePlayers').innerHTML=LG.players.map((p,i)=>`<div style="padding:6px 0;border-bottom:1px solid #254433">${pav(p.id,p.color,38,p.name)} ${i+1}. ${lgEsc(p.name)}${p.id===LG.host?' <b style="color:#f2c230">(host)</b>':''}${p.id===onlinePlayerId?' <b>(Ty)</b>':''}</div>`).join('');
     $('#onlineMoney').textContent=`Tryb gry: ${LG.dir==='rev'?'od tyłu':'klasyczny'} · ${LG.cmode==='cat'?'kategoria':'dowolne hasła'}`;
-    const tb=$('#onlineTest'),t=tgBox('LG.ref',LG.test);
-    if(tb.dataset.h!==t){tb.dataset.h=t;tb.innerHTML=t}
     $('#startOnline').style.display=isHost?'block':'none';
   };
 
