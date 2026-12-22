@@ -6,7 +6,7 @@
 <title>Zgadywanie literek</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="zgadywanie-literek.css">
+<link rel="stylesheet" href="zgadywanie-literek.css?v=2">
 <script>
 /* Wspólne klocki ekranów lobby (patrz lobby.css). */
 (function(){
@@ -66,7 +66,7 @@
 </script>
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sel='.ob:not(.ob-compact)';
+  var sel='#onlineGate';
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -161,6 +161,10 @@ const lgWordErr='Hasło musi mieć co najmniej 2 litery (same litery alfabetu, b
 const lgRefresh=(keepFocus)=>{
   const c=document.getElementById('lgc');if(!c)return;
   const a=document.activeElement,fid=keepFocus&&a&&a.id&&c.contains(a)?a.id:null,pos=fid?a.selectionStart:0;
+  const lg=document.getElementById('lg');
+  if(LG.screen==='start'||LG.screen==='olobby'){c.innerHTML='';lg.hidden=true;lgGate();return}
+  const gate=document.getElementById('onlineGate');if(gate)gate.remove();
+  lg.hidden=false;
   c.innerHTML=lgScreen();
   if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}
 };
@@ -174,22 +178,12 @@ function lgDot(c){return `<i class="lgd" style="background:${/^#[0-9a-f]{6}$/i.t
 function lgScreen(){
   const m=LG.msg?`<div class="lgmsg" role="alert">${lgEsc(LG.msg)}</div>`:'';
   switch(LG.screen){
-    case 'start':return lgStartHTML(m);
     case 'lsetup':return lgSetupHTML(m);
     case 'category':return lgCatHTML(m);
     case 'words':return lgWordsHTML(m);
-    case 'olobby':return lgLobbyHTML(m);
     case 'play':case 'end':return lgPlayHTML()+m;
   }
   return '';
-}
-function lgStartHTML(){
-  const online=typeof fbDB!=='undefined'&&fbDB&&typeof onlineEnsureAuth==='function';
-  return `<h2>Zgadywanie literek</h2>
-  <p class="lgrules">Każdy gracz wpisuje swoje tajne hasło. Potem gracze zgadują po kolei: pierwszy hasło drugiego, drugi hasło trzeciego… a ostatni hasło pierwszego. Po każdej propozycji dostajesz wskazówkę o pierwszej niepasującej literze: czy w polskim alfabecie jest <b>przed</b> twoją literą, czy <b>po</b> niej. Gdy trafisz pierwszą literę, wskazówki dotyczą drugiej, i tak dalej. Kto pierwszy zgadnie całe hasło, wygrywa (runda jest dokańczana, więc każdy ma tyle samo prób).</p>
-  <div class="lgrow"><button class="lgbtn" onclick="lgGo('lsetup',{mode:'local',names:[],n:3})">Gra lokalna (jedno urządzenie)</button>
-  <button class="lgbtn" ${online?'':'disabled'} onclick="lgGo('olobby',{mode:'online'})">Gra online</button></div>
-  ${online?'':'<p class="lgnote">Tryb online działa tylko po wgraniu gry na własny hosting (z Firebase).</p>'}`;
 }
 function lgSetupHTML(){
   const n=LG.n;
@@ -204,8 +198,6 @@ function lgLocalStart(){
 }
 const lgCatBanner=()=>(LG.mode==='online'&&LG.cmode==='cat'&&LG.category)?`<div class="lgnote lgcat">Kategoria: <b>${lgEsc(LG.category)}</b></div>`:'';
 const lgShellOpt={host:'#lg',theme:'lg'};
-const lgModeCard=(fn,ic,t,sm)=>`<button class="ob-mode" onclick="${fn}"><span class="ob-mode-ic">${ic}</span><b>${t}</b></button>`;
-const lgModeCards=fn=>lgModeCard(fn.replace('%','\'fwd\''),'🔤','Klasyczny','Litery odgadujesz od początku hasła')+lgModeCard(fn.replace('%','\'rev\''),'⏪','Od tyłu','Litery odgadujesz od końca hasła');
 function lgCatHTML(m){
   const isHost=LG.host===onlinePlayerId,tiles=['K','A','T'];
   if(!isHost)return obShell(Object.assign({key:'lg-cat-wait',compact:true,words:['KATEGORIA'],tiles,sub:'Host wybiera kategorię…',msg:m,
@@ -309,22 +301,7 @@ function lgExit(){
   LG=Object.assign(LG,{screen:'start',pane:'',mode:null,draft:'',msg:'',players:[],words:{},game:null,status:null,showHistory:false});
   lgRefresh();
 }
-/* przełączanie paneli bez przerysowania ekranu (jak w Monopoly) */
-const LG_PANES={create:'lgpCreate',join:'lgpJoin',local:'lgpLocal'};
-function lgPane(k){
-  LG.pane=LG.pane===k?'':k;LG.msg='';
-  document.querySelectorAll('#lgc .lgmsg').forEach(e=>e.remove());
-  Object.keys(LG_PANES).forEach(n=>{const e=document.getElementById(LG_PANES[n]);if(e)e.style.display=LG.pane===n?'block':'none'});
-  const t=LG.pane?document.getElementById(LG_PANES[LG.pane]):null;
-  if(t)setTimeout(()=>{try{t.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}if(LG.pane==='join'){const e=document.getElementById('lgjoin');if(e)e.focus({preventScroll:true})}},40);
-}
 function lgLocalMode(d){lgGo('lsetup',{mode:'local',names:[],n:3,dir:d==='rev'?'rev':'fwd'})}
-function lgSetCmode(v){
-  LG.cmode=v==='cat'?'cat':'all';const cat=LG.cmode==='cat';
-  const a=document.getElementById('lgcAll'),b=document.getElementById('lgcCat'),n=document.getElementById('lgcNote');
-  if(a)a.classList.toggle('on',!cat);if(b)b.classList.toggle('on',cat);
-  if(n)n.textContent=cat?'Host wybierze kategorię dla wszystkich graczy.':'Każdy może wpisać dowolne hasło.';
-}
 function lgToggleHistory(){LG.showHistory=!LG.showHistory;lgRefresh(true)}
 function lgAddLetter(c){LG.draft=(LG.draft||'')+c;lgRefresh();const e=document.getElementById('lgin');if(e){e.focus();const l=e.value.length;try{e.setSelectionRange(l,l)}catch(x){}}}
 function lgSubmitGuess(){
@@ -360,24 +337,6 @@ function lgRematch(){
   Promise.all(LG.players.map(p=>r.child('players/'+p.id+'/ready').set(false))).then(()=>r.child('status').set(cat?'category':'words'));
 }
 /* ---- online ---- */
-function lgLobbyHTML(){
-  const st=LG.status;
-  if(!LG.ref){
-    return `<h2>Gra online</h2>
-    <div class="lgrow"><label>Twój nick <input id="lgnick" maxlength="14" value="${lgEsc(LG.nick||'Gracz')}" oninput="LG.nick=this.value;LG.nickT=1"></label>
-    <label>Kolor <input id="lgcol" type="color" value="${lgEsc(LG.col||'#2a9df4')}" oninput="LG.col=this.value;LG.colT=1"></label></div>
-    <div class="lgrow">Tryb gry: <button class="lgbtn ${LG.cmode==='cat'?'':'on'}" onclick="LG.cmode='all';lgRefresh()">Wszystkie słowa</button><button class="lgbtn ${LG.cmode==='cat'?'on':''}" onclick="LG.cmode='cat';lgRefresh()">Wybierz kategorię</button></div>
-    <p class="lgnote">${LG.cmode==='cat'?'Na początku partii host wpisze kategorię, w której wszyscy wymyślają hasła.':'Hasła mogą być dowolnymi słowami.'}</p>
-    <div class="lgrow"><button class="lgbtn go" onclick="lgCreate()">Utwórz pokój</button></div>
-    <div class="lgrow"><input id="lgjoin" maxlength="5" placeholder="Kod pokoju" value="${lgEsc(LG.joinCode||'')}" oninput="LG.joinCode=this.value" style="text-transform:uppercase"><button class="lgbtn" onclick="lgJoin()">Dołącz</button></div>
-    <div class="lgrow"><button class="lgbtn" onclick="lgBackToStart()">Wstecz</button></div>`;
-  }
-  const list=LG.players.map((p,i)=>`<div class="lghist">${lgDot(p.color)}${i+1}. ${lgEsc(p.name)}${p.id===LG.host?' <b>(host)</b>':''}${p.id===onlinePlayerId?' (Ty)':''}</div>`).join('');
-  const isHost=LG.host===onlinePlayerId;
-  return `<h2>Pokój: <span class="lgcode">${lgEsc(LG.code)}</span></h2><p class="lgnote">Tryb: <b>${LG.cmode==='cat'?'wybierz kategorię':'wszystkie słowa'}</b></p>${list}${tgBox('LG.ref',LG.test)}
-  <p class="lgnote">${isHost?(LG.players.length>=2?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy co najmniej jeden gracz.'):'Czekaj, aż host rozpocznie grę.'} (Gracze: ${LG.players.length}/6)</p>
-  <div class="lgrow">${isHost?`<button class="lgbtn go" ${LG.players.length>=2?'':'disabled'} onclick="lgHostStart()">Rozpocznij grę</button>`:''}<button class="lgbtn" onclick="navigator.clipboard&&navigator.clipboard.writeText(LG.code)">Kopiuj kod</button></div>`;
-}
 async function lgCreate(dir){
   if(dir)LG.dir=dir==='rev'?'rev':'fwd';
   try{
@@ -432,45 +391,122 @@ function lgHostStart(){
   LG.ref.child('status').set(LG.cmode==='cat'?'category':'words');
 }
 
-/* ===== ZGADYWANIE LITEREK — wygląd lobby ===== */
+/* ===== ZGADYWANIE LITEREK — menu i poczekalnia (układ jak w Monopoly) ===== */
 (function(){
   window.lgBackToStart=()=>lgGo('start');
-  const L={host:'#lg',theme:'lg',words:['LITERKI']};
-  window.lgStartHTML=function(m){
+  /* avatary i czapki ze strony (jak w Monopoly) */
+  const AVC={};let avT=null;
+  function avData(uid){
+    if(!uid)return {};
+    const A=typeof ACC!=='undefined'?ACC:null;
+    if(A&&A.user&&A.user.uid===uid)return {a:A.avatar,h:A.hat};
+    if(!AVC[uid]&&typeof fbDB!=='undefined'&&fbDB){
+      AVC[uid]={};
+      fbDB.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(!v)return;AVC[uid]={a:v.avatar,h:v.hat};clearTimeout(avT);avT=setTimeout(()=>{if(LG.screen==='olobby')lgRefresh()},60)}).catch(e=>console.warn('Avatar:',e));
+    }
+    return AVC[uid]||{};
+  }
+  function pav(uid,color,size,name){
+    const c=/^#[0-9a-f]{6}$/i.test(color)?color:'#888888',d=avData(uid);
+    let inner='';
+    try{
+      const P_=window.parent;
+      if(P_!==window&&P_.accAvatarHTML)inner=P_.accAvatarHTML(d.a,c,size,name,d.h).replace(/(src=")(assets\/)/g,(m,q,p)=>q+new URL(p,P_.document.baseURI).href);
+    }catch(e){}
+    if(!inner)inner='<i class="accav accavph" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.45)+'px;background:'+c+'">'+lgEsc(String(name||'').trim().charAt(0).toUpperCase())+'</i>';
+    return '<span class="pav" style="--pc:'+c+';width:'+size+'px;height:'+size+'px">'+inner+'</span>';
+  }
+  function lgAccSync(){try{const a=String((typeof ACC!=='undefined'&&ACC.nick)||'').trim().slice(0,14),c=(typeof ACC!=='undefined'&&/^#[0-9a-f]{6}$/i.test(ACC.col||''))?ACC.col:'';if(a&&!LG.nickT)LG.nick=a;if(c&&!LG.colT)LG.col=c}catch(e){}}
+
+  function build(){
+    const el=document.createElement('div');el.id='onlineGate';
+    const fl=['🔤','✏️','💬','❓','🧠','📖','🔠','💡','🔡','🏆','📝','🎯'].map((e,i)=>`<span style="left:${(i*8.7+3)%96}%;animation-duration:${14+(i*5)%11}s;animation-delay:-${(i*3.3)%14}s">${e}</span>`).join('');
+    el.innerHTML=`<div class="og-bg" aria-hidden="true">${fl}</div>
+    <div class="og-wrap">
+      <div class="og-logo" role="img" aria-label="Literki">${'LITERKI'.split('').map((c,i)=>`<b style="--i:${i}">${c}</b>`).join('')}</div>
+      <p class="og-sub">Zgadnij hasło. Przechytrz znajomych.</p>
+      <div class="og-main">
+        <button id="createOnline" class="og-btn og-gold"><span class="og-ic">🏠</span><span>Utwórz pokój</span></button>
+        <button id="showJoin" class="og-btn og-red"><span class="og-ic">🚪</span><span>Dołącz do znajomego</span></button><button class="og-btn og-ghost" id="localMode" type="button"><span class="og-ic">🎲</span><span>Gra lokalnie na jednym urządzeniu</span></button>
+      </div>
+      <div id="ogMode" class="og-pane"><h3>Jaką grę tworzysz?</h3>
+        <div class="og-words" id="ogWords"><button type="button" data-w="all">Dowolne hasła</button><button type="button" data-w="cat">Kategoria</button></div>
+        <div class="og-modes">
+          <button class="og-mode" data-m="fwd"><span>🔤</span><b>Klasyczny</b><small>Litery od początku hasła</small></button>
+          <button class="og-mode" data-m="rev"><span>⏪</span><b>Od tyłu</b><small>Litery od końca hasła</small></button>
+        </div></div>
+      <div id="joinArea" class="og-pane"><label for="roomCode"><b>Kod pokoju od znajomego</b></label>
+        <div class="og-join"><input id="roomCode" maxlength="5" placeholder="A8K2Q" autocomplete="off"><button id="joinOnline" class="og-btn og-green">Dołącz</button></div></div>
+      <div id="onlineLobby" class="og-lobby">
+        <span class="og-badge" id="ogBadge"></span>
+        <div class="og-codewrap">Kod pokoju<div class="og-code" id="roomCodeLabel"></div></div>
+        <div id="onlineStatus">Oczekiwanie na graczy…</div>
+        <div id="onlinePlayers"></div><div id="onlineMoney"></div><div id="onlineTest"></div>
+        <button id="startOnline" class="og-btn og-gold" style="display:none">Rozpocznij grę</button>
+        <button id="copyRoom" class="og-btn og-ghost" style="margin-top:10px">📋 Kopiuj kod pokoju</button>
+      </div>
+      <div id="onlineError" role="alert"></div>
+    </div>`;
+    document.body.appendChild(el);
+    const $=s=>el.querySelector(s),open=s=>$(s).style.display==='block',show=(s,on)=>{$(s).style.display=on?'block':'none'};
+    const err=t=>{LG.msg=t;$('#onlineError').textContent=t};
+    let kind='';
+    const mode=k=>{
+      const was=open('#ogMode')&&kind===k;kind=k;
+      show('#joinArea',false);show('#ogWords',false);$('#ogWords').style.display=k==='online'?'flex':'none';
+      show('#ogMode',!was);err('');
+    };
+    const words=()=>el.querySelectorAll('#ogWords button').forEach(b=>b.classList.toggle('on',(b.dataset.w==='cat')===(LG.cmode==='cat')));
+    words();
+    el.querySelectorAll('#ogWords button').forEach(b=>b.onclick=()=>{LG.cmode=b.dataset.w;words()});
+    $('#createOnline').onclick=()=>mode('online');
+    $('#localMode').onclick=()=>mode('local');
+    $('#showJoin').onclick=()=>{show('#ogMode',false);const o=open('#joinArea');show('#joinArea',!o);err('');if(!o)setTimeout(()=>$('#roomCode').focus(),60)};
+    el.querySelectorAll('.og-mode').forEach(b=>b.onclick=async()=>{
+      if(kind==='local')return lgLocalMode(b.dataset.m);
+      if(el.dataset.busy)return;el.dataset.busy='1';
+      try{await lgCreate(b.dataset.m)}finally{delete el.dataset.busy}
+    });
+    $('#roomCode').value=LG.joinCode||'';
+    $('#roomCode').oninput=e=>{LG.joinCode=e.target.value};
+    $('#roomCode').onkeydown=e=>{if(e.key==='Enter')lgJoin()};
+    $('#joinOnline').onclick=()=>lgJoin();
+    $('#startOnline').onclick=()=>{
+      if(LG.players.length<2)return err('Nie udało się rozpocząć gry: Do gry potrzebne są co najmniej 2 osoby.');
+      lgHostStart();
+    };
+    $('#copyRoom').onclick=()=>{if(LG.code)navigator.clipboard?.writeText(LG.code).then(()=>err('Kod pokoju skopiowany.')).catch(()=>err('Kod pokoju: '+LG.code))};
+    return el;
+  }
+
+  window.lgGate=function(){
     lgAccSync();
-    const online=typeof fbDB!=='undefined'&&fbDB&&typeof onlineEnsureAuth==='function',cat=LG.cmode==='cat',pn=LG.pane;
-    const d=k=>`style="display:${pn===k?'block':'none'}"`;
-    const create=`<div class="ob-subdrop" id="lgpCreate" ${d('create')}><label>RODZAJ HASEŁ</label>
-        <div class="ob-opt ob-word-types" style="margin-top:12px"><div class="ob-chips">${obChip('Dowolne',!cat,"lgSetCmode('all')").replace('class="ob-chip','id="lgcAll" class="ob-chip')}${obChip('Kategoria',cat,"lgSetCmode('cat')").replace('class="ob-chip','id="lgcCat" class="ob-chip')}</div></div>
-        <p class="ob-note" id="lgcNote" style="margin-top:0">${cat?'Host wybierze kategorię dla wszystkich graczy.':'Każdy może wpisać dowolne hasło.'}</p>
-        <div class="ob-modes">${lgModeCards('lgCreate(%)')}</div></div>`;
-    const join=`<div class="ob-subdrop" id="lgpJoin" ${d('join')}><label for="lgjoin">Kod pokoju od znajomego</label><input id="lgjoin" class="cd" maxlength="5" placeholder="KOD" autocomplete="off" value="${lgEsc(LG.joinCode||'')}" oninput="LG.joinCode=this.value" onkeydown="if(event.key==='Enter')lgJoin()">
-        ${obBtn('Dołącz','🚪','lgJoin()','gold')}</div>`;
-    const local=`<div class="ob-subdrop" id="lgpLocal" ${d('local')}><label>Jaką grę tworzysz?</label><div class="ob-modes">${lgModeCards('lgLocalMode(%)')}</div></div>`;
-    const gap='<div style="height:12px"></div>';
-    return obShell(Object.assign({key:'lg-start',tiles:['Ł','A','B','C'],sub:'Zgadnij hasło. Przechytrz znajomych.',msg:m,
-    body:`<div class="ob-pane">${obBtn('Utwórz pokój','🏠',"lgPane('create')",'gold',!online)}${create}${gap}
-      ${obBtn('Dołącz do znajomego','🚪',"lgPane('join')",'white',!online)}${join}${gap}
-      ${obBtn('Gra lokalnie na jednym urządzeniu','🎲',"lgPane('local')",'ghost',false,'ob-sm')}${local}</div>
-    ${online?'':'<p class="ob-net">Gra online wymaga uruchomienia na hostingu z Firebase.</p>'}
-    ${obRules('<p>Gracze kolejno zgadują hasła pozostałych. Po każdej próbie otrzymują informację o pierwszej niepasującej literze. Wygrywa osoba, która jako pierwsza odgadnie całe hasło.</p><p>W trybie „Od tyłu” wszystko działa tak samo, ale litery odgadujesz od końca: najpierw ostatnia, potem przedostatnia i tak dalej.</p>')}`},L));
+    const inRoom=!!LG.ref&&LG.screen==='olobby';
+    let el=document.getElementById('onlineGate');
+    /* po wyjściu z pokoju budujemy menu od nowa */
+    if(el&&!inRoom&&el.classList.contains('inlobby')){el.remove();el=null}
+    if(!el)el=build();
+    const $=s=>el.querySelector(s);
+    $('#onlineError').textContent=LG.msg||'';
+    el.classList.toggle('inlobby',inRoom);
+    if(!inRoom)return;
+    const isHost=LG.host===onlinePlayerId;
+    $('#ogMode').style.display=$('#joinArea').style.display='none';
+    $('#roomCodeLabel').textContent=LG.code;
+    $('#onlineStatus').textContent=`Gracze: ${LG.players.length}. ${isHost?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Czekaj, aż host rozpocznie grę.'}`;
+    $('#onlinePlayers').innerHTML=LG.players.map((p,i)=>`<div style="padding:6px 0;border-bottom:1px solid #254433">${pav(p.id,p.color,38,p.name)} ${i+1}. ${lgEsc(p.name)}${p.id===LG.host?' <b style="color:#f2c230">(host)</b>':''}${p.id===onlinePlayerId?' <b>(Ty)</b>':''}</div>`).join('');
+    $('#onlineMoney').textContent=`Tryb gry: ${LG.dir==='rev'?'od tyłu':'klasyczny'} · ${LG.cmode==='cat'?'kategoria':'dowolne hasła'}`;
+    const tb=$('#onlineTest'),t=tgBox('LG.ref',LG.test);
+    if(tb.dataset.h!==t){tb.dataset.h=t;tb.innerHTML=t}
+    $('#startOnline').style.display=isHost?'block':'none';
   };
+
+  const L={host:'#lg',theme:'lg',words:['LITERKI']};
   window.lgSetupHTML=function(m){
     const n=LG.n;
     const rows=[...Array(n)].map((_,i)=>`<div class="ob-prow"><i style="background:${LG_COLS[i]}"></i><input id="lgname${i}" maxlength="14" value="${lgEsc(LG.names[i]||'Gracz '+(i+1))}" oninput="LG.names[${i}]=this.value" aria-label="Nick gracza ${i+1}"></div>`).join('');
     return obShell(Object.assign({key:'lg-setup',compact:true,sub:'Gra lokalna · tryb: '+(LG.dir==='rev'?'od tyłu':'klasyczny'),back:{onclick:'lgBackToStart()'},msg:m,
     body:`<div class="ob-pane"><label>Liczba graczy</label><div class="ob-chips">${[2,3,4,5,6].map(k=>obChip(k,k===n,'LG.n='+k+';lgRefresh()')).join('')}</div><div style="height:10px"></div>${rows}<div style="height:6px"></div>${obBtn('Dalej — wpisywanie haseł','➡️','lgLocalStart()','gold')}</div>`},L));
-  };
-  function lgAccSync(){try{const a=String((typeof ACC!=='undefined'&&ACC.nick)||'').trim().slice(0,14),c=(typeof ACC!=='undefined'&&/^#[0-9a-f]{6}$/i.test(ACC.col||''))?ACC.col:'';if(a&&!LG.nickT)LG.nick=a;if(c&&!LG.colT)LG.col=c}catch(e){}}
-window.lgLobbyHTML=function(m){lgAccSync();
-    if(!LG.ref)return lgStartHTML(m);
-    const isHost=LG.host===onlinePlayerId,n=LG.players.length;
-    return obShell(Object.assign({key:'lg-lobby',compact:true,msg:m,
-    body:obRoom({code:LG.code,copy:'LG.code',max:6,players:LG.players.map(p=>({name:p.name,color:p.color,host:p.id===LG.host,me:p.id===onlinePlayerId})),
-      extra:`<div class="ob-pane ob-center"><label>Tryb gry</label><p class="ob-note" style="margin:6px 0 0"><b>${LG.dir==='rev'?'od tyłu':'klasyczny'}</b> · <b>${LG.cmode==='cat'?'wybierz kategorię':'wszystkie słowa'}</b></p></div>`,
-      test:tgBox('LG.ref',LG.test),
-      note:isHost?(n>=2?'Wszyscy gotowi? Możesz rozpocząć grę.':'Udostępnij kod znajomym i poczekaj na gracza.'):'Czekaj, aż host rozpocznie grę.',
-      start:isHost?{onclick:'lgHostStart()',disabled:n<2}:null,leave:{label:'Opuść pokój',onclick:"lgLeaveRoom();lgGo('start',{mode:null})"}})},L));
   };
 })();
 
