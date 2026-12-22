@@ -202,3 +202,10 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 .tb-room .tb-lobby{display:block}.tb-player{display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 2px;border-bottom:1px solid #ffffff2a;font-size:18px;flex-wrap:wrap}.tb-player-tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tb-host{color:#f2c230}.tb-player small{font-size:14px}.tb-players{margin:10px 0;text-align:left}.tb-modeinfo{margin:10px 0;font-size:18px}.tb-status{font-size:16px;opacity:.92}
 .tb-team label{display:block;margin:12px 0 8px}.tb-team button,.tb-settings button{font-family:inherit;background:#ffffff1c;border:2px solid #ffffff55;font-size:16px;padding:10px}.tb-settings{text-align:left;margin:12px 0}.tb-settings summary{cursor:pointer;text-align:center;opacity:.9}.tb-settings .row{margin:10px 0}.tb-lobby>.tb-ghost{margin-top:10px}.tb-btn:disabled{opacity:.5;cursor:default;animation:none}.tb-describer{display:inline-flex;align-items:center;gap:10px;vertical-align:middle;line-height:1.4}.tb-game-player{text-align:center;padding:12px 0}.pl{display:flex;align-items:center;gap:10px;min-height:56px;flex-wrap:wrap}
 @media(max-width:440px){.tb-logo b{font-size:clamp(25px,8.3vw,38px)}.tb-wrap{padding-top:44px}.tb-lobby{padding:16px}.tb-btn{font-size:20px}.tb-home{padding:18px}}
+
+/* Dołączanie i komunikaty błędów identyczne jak w Literkach. */
+.tb-err{color:#ffe08a!important;min-height:1.2em;font-weight:600;overflow-wrap:anywhere;margin:0}
+.tb-join{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.tb-home .tb-join input{font:inherit;font-weight:700;font-size:22px;letter-spacing:.2em;text-transform:uppercase;text-align:center;width:min(100%,190px);padding:11px 12px;border-radius:12px;border:3px solid #fff;background:#1a0a40;color:#fff;outline:none}
+.tb-home .tb-join input:focus{border-color:#ffd84a;box-shadow:0 0 0 4px #ffd84a44}
+.tb-join .tb-green{width:auto;flex:0 0 auto;padding:14px 26px}
