@@ -6,7 +6,7 @@
 <title>Monopoly</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="monopoly.css?v=7">
+<link rel="stylesheet" href="monopoly.css?v=8">
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
   var sel='#onlineGate';
@@ -417,7 +417,7 @@ function thmPrune(){if(!THE)return;Object.keys(THE.map).forEach(k=>{if(!String(T
 function thmSaveOnly(){thmPrune();thmSave();if(THM.active===THE.id)thmApply(true);thmOpen()}
 function thmSaveEdit(){thmPrune();THM.active=THE.id;thmSave();thmApply(true);thmOpen()}
 
-let gen=0,pot=0,startMoney=1500,localMode=FOOTBALL?'football':'classic';
+let gen=0,pot=0,startMoney=1000,localMode=FOOTBALL?'football':'classic';
 let vol=(()=>{try{const v=parseFloat(localStorage.getItem('fm_vol'));return isNaN(v)?1:Math.max(0,Math.min(1,v))}catch(e){return 1}})();
 function setVol(v){vol=Math.max(0,Math.min(1,+v||0));try{localStorage.setItem('fm_vol',vol)}catch(e){}const e=document.getElementById('vv');if(e)e.textContent=Math.round(vol*100)+'%'}
 function stepSnd(){try{const c=SND4.cloneNode();c.volume=vol;c.play().catch(()=>{})}catch(e){}}
@@ -434,7 +434,7 @@ function uniqueColors(list){const used=new Set();let k=0;return list.map(p=>{let
 function start(n){n=Math.max(2,Math.floor(+n)||2);const s=document.getElementById('setup');
 s.innerHTML='<h1 style="margin:0;font-size:clamp(28px,6vw,40px)">Gracze</h1><div>Wpisz nick i wybierz kolor pionka</div>'+[...Array(n)].map((_,i)=>`<div class=sr><input id=nm${i} maxlength=14 value='${pName(i)}' aria-label='Nick gracza ${i+1}'><input type=color id=cl${i} value='${pColor(i)}' aria-label='Kolor gracza ${i+1}'></div>`).join('')+`<label class=smw>Pieniądze na start (€) <input id=sm type=number min=100 max=100000 step=100 value=${startMoney}></label><div><button onclick='showSetup()'>Wstecz</button><button onclick='begin(${n})'>Start</button></div>`}
 showSetup();
-function begin(n){const sm=Math.max(100,Math.min(100000,Math.round(+(document.getElementById('sm')||{}).value)||1500));startMoney=sm;P=[...Array(n)].map((_,i)=>({n:document.getElementById('nm'+i).value.replace(/[<>&]/g,'').trim()||pName(i),c:document.getElementById('cl'+i).value,m:sm,pos:0,jail:0,out:false}));if(localMode==='classic'){CM.startLocal(P.map(p=>({n:p.n,c:p.c})),sm);P=[];return}document.getElementById('setup').remove();ui()}
+function begin(n){const sm=Math.max(100,Math.min(100000,Math.round(+(document.getElementById('sm')||{}).value)||1000));startMoney=sm;P=[...Array(n)].map((_,i)=>({n:document.getElementById('nm'+i).value.replace(/[<>&]/g,'').trim()||pName(i),c:document.getElementById('cl'+i).value,m:sm,pos:0,jail:0,out:false}));if(localMode==='classic'){CM.startLocal(P.map(p=>({n:p.n,c:p.c})),sm);P=[];return}document.getElementById('setup').remove();ui()}
 function openField(i){const s=B[i];if(s.t==='st'){openStadiumMatch(i);return}closeMenu();const o=s.o,club=s.t==='club';
 const row=(a,b)=>`<div>${a}</div><b>${b}</b>`;
 let h=`<div class=box><div class=fh style='background:${club?G[s.g]:'#555'}'></div>`;
@@ -739,7 +739,7 @@ async function onlineCreateRoom(mode){
     mode=mode==='classic'?'classic':'football';onlineMode=mode;
     const uid=await onlineEnsureAuth(); onlineRoomCode=onlineCode(); onlineHostId=uid;
     onlineRoom=fbDB.ref('rooms/'+onlineRoomCode);
-    await onlineRoom.set({status:'waiting',mode,startMoney:1500,host:uid,createdAt:firebase.database.ServerValue.TIMESTAMP,players:{[uid]:{id:uid,name:onlineNick(),color:onlineColor(),order:0}}});
+    await onlineRoom.set({status:'waiting',mode,startMoney:1000,host:uid,createdAt:firebase.database.ServerValue.TIMESTAMP,players:{[uid]:{id:uid,name:onlineNick(),color:onlineColor(),order:0}}});
     onlineListenRoom();
   }catch(e){onlineShowError('Nie udało się utworzyć pokoju. '+e.message+' Jeśli widzisz „permission denied”, włącz logowanie anonimowe i sprawdź reguły bazy.');}
   finally{onlineCreating=false}
@@ -789,8 +789,8 @@ function onlineListenRoom(){
     window.lobbyDraw=()=>{if(list&&list.isConnected)list.innerHTML=onlineLobbyPlayers.map((p,i)=>`<div style="padding:6px 0;border-bottom:1px solid #254433">${pav(p.id,p.color,38,p.name)} ${i+1}. ${String(p.name||'Gracz').replace(/[<>&]/g,'')}${p.id===room.host?' <b style="color:#f2c230">(host)</b>':''}${p.id===onlinePlayerId?' <b>(Ty)</b>':''}</div>`).join('')};
     window.lobbyDraw();
     const mb=gate.querySelector('#onlineMoney');
-    if(mb){const sm=Number(room.startMoney)||1500;
-      if(room.host===onlinePlayerId&&room.status==='waiting'){if(!mb.querySelector('input')){mb.innerHTML='Pieniądze na start (€): <input id="startMoneyIn" type="number" min="100" max="100000" step="100" value="'+sm+'" class="og-money">';mb.querySelector('input').onchange=e=>{const v=Math.max(100,Math.min(100000,Math.round(+e.target.value)||1500));e.target.value=v;onlineRoom.child('startMoney').set(v)}}}
+    if(mb){const sm=Number(room.startMoney)||1000;
+      if(room.host===onlinePlayerId&&room.status==='waiting'){if(!mb.querySelector('input')){mb.innerHTML='Pieniądze na start (€): <input id="startMoneyIn" type="number" min="100" max="100000" step="100" value="'+sm+'" class="og-money">';mb.querySelector('input').onchange=e=>{const v=Math.max(100,Math.min(100000,Math.round(+e.target.value)||1000));e.target.value=v;onlineRoom.child('startMoney').set(v)}}}
       else mb.textContent='Pieniądze na start: '+sm+' €'}
     if(room.status==='waiting'&&onlineMode!=='classic'){
       let tb=gate.querySelector('#onlineTest');
@@ -817,8 +817,8 @@ async function onlineStartGame(){
     const players=Object.values(room?.players||{}).sort((a,b)=>(a.order||0)-(b.order||0));
     if(players.length<2)throw new Error('Do gry potrzebne są co najmniej 2 osoby.');
     players.splice(0,players.length,...uniqueColors(players));
-    if(onlineMode==='classic'){const mo=Math.max(100,Math.min(100000,Math.round(Number(document.getElementById('startMoneyIn')?.value||room?.startMoney))||1500));await CM.hostStart(players,mo,onlineRoom);return}
-    P=players.map(p=>({uid:p.id,n:String(p.name||'Gracz').replace(/[<>&]/g,'').slice(0,14),c:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e63946',m:Math.max(100,Math.min(100000,Math.round(Number(document.getElementById('startMoneyIn')?.value||room?.startMoney))||1500)),pos:0,jail:0,out:false}));
+    if(onlineMode==='classic'){const mo=Math.max(100,Math.min(100000,Math.round(Number(document.getElementById('startMoneyIn')?.value||room?.startMoney))||1000));await CM.hostStart(players,mo,onlineRoom);return}
+    P=players.map(p=>({uid:p.id,n:String(p.name||'Gracz').replace(/[<>&]/g,'').slice(0,14),c:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e63946',m:Math.max(100,Math.min(100000,Math.round(Number(document.getElementById('startMoneyIn')?.value||room?.startMoney))||1000)),pos:0,jail:0,out:false}));
     cur=0;rolled=false;dbl=0;last=0;pot=0;moving=false;pulled=null;
     B.forEach(s=>{s.o=null;s.sq=[null,null,null,null,null];s.fm='1-1-1-2'});
     PL.forEach(x=>{x.o=null;x.at=null;x.paid=false;x.sl=null});
@@ -852,6 +852,6 @@ window.__setCol=function(c){var e=document.getElementById('onlineColor');if(e)e.
 window.__inRoom=function(){return !!onlineRoom};
 window.__joinFromHub=function(c){return new Promise(function(r){setTimeout(function(){var i=document.getElementById('roomCode');if(i){i.value=c;onlineJoinRoom()}r()},250)})};
 </script>
-<script src="monopoly-classic.js?v=7"></script>
+<script src="monopoly-classic.js?v=8"></script>
 </body>
 </html>
