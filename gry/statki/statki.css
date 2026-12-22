@@ -493,3 +493,13 @@ body.stkdragging #stk{overflow:hidden}
 .stkresult.win b{color:#8dffbf}
 .stkresult.lose{background:linear-gradient(180deg,#ff6b6b33,#ff6b6b14);border-color:#ff9a9a99}
 .stkresult.lose b{color:#ff9a9a}
+
+/* ===== poziom bota w kafelkach (jak wybór wyspy w Tukanie) ===== */
+.ob .stk-lvls{display:flex;gap:10px;margin:12px 0 16px}
+.ob .stk-lvl{flex:1 1 0;min-width:0;width:auto!important;display:flex!important;flex-direction:column;align-items:center;gap:4px;margin:0!important;padding:14px 6px!important;color:#fff!important;background:#ffffff1f!important;border:2px solid #ffffff55!important;border-radius:16px!important;box-shadow:none!important;cursor:pointer;transition:transform .18s cubic-bezier(.2,1.5,.4,1),background .15s,border-color .15s}
+.ob .stk-lvl:hover{background:#ffffff38!important;border-color:#ffd84a!important;transform:translateY(-3px)}
+.ob .stk-lvl:active{transform:scale(.97)}
+.ob .stk-lvl.on{background:#ffd84a40!important;border-color:#ffd84a!important;box-shadow:0 0 0 3px #ffd84a!important}
+.ob .stk-lvl-ic{font-size:44px;line-height:1}
+.ob .stk-lvl b{font-size:clamp(15px,3.6vw,19px)}
+.ob .stk-lvl small{font-size:12px;line-height:1.2;opacity:.85}
