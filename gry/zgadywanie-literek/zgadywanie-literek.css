@@ -375,3 +375,10 @@ body:has(.ob[data-t="lg"]) #obBg{background:radial-gradient(circle at 50% 18%,#b
 .og-words button{font:inherit;font-weight:600;font-size:16px;color:#fff;background:#ffffff1c;border:2px solid #ffffff55;border-radius:999px;padding:7px 16px;cursor:pointer}
 .og-words button.on{background:#ffd84a;border-color:#ffd84a;color:#3b2400}
 
+
+/* avatary w trakcie gry (czapki nie mogą być przycinane) */
+.lgturn .pav,.lgcard .pav,.lghist .pav{margin-right:10px}
+.lgturn{margin:18px 0 10px}
+.lgcard{overflow:visible;padding-top:18px}
+.lgcards{row-gap:14px}
+.lghist{padding:12px 0 6px}

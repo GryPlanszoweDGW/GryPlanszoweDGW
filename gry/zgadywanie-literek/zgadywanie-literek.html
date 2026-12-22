@@ -6,7 +6,7 @@
 <title>Zgadywanie literek</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="zgadywanie-literek.css?v=2">
+<link rel="stylesheet" href="zgadywanie-literek.css?v=3">
 <script>
 /* Wspólne klocki ekranów lobby (patrz lobby.css). */
 (function(){
@@ -241,6 +241,8 @@ function lgSubmitWord(){
   LG.ref.child('words/'+uid).set(w).catch(e=>{LG.msg='Nie udało się zapisać hasła: '+e.message;lgRefresh()});
   lgRefresh();
 }
+/* avatar zamiast kropki; w grze lokalnej (bez kont) kółko z pierwszą literą nicku */
+const lgAva=(p,size)=>lgPav(LG.mode==='online'?p.id:null,p.color,size,p.name);
 function lgPlayHTML(){
   const v=lgView(),g=v.game,pl=v.players,n=pl.length;
   if(!g)return '<h2>Przygotowanie gry…</h2>';
@@ -251,7 +253,7 @@ function lgPlayHTML(){
     const w=g.winners.map(i=>lgEsc(pl[i].name));
     h+=`<div class="lgwin">${w.length>1?'Remis! Zgadli w tej samej rundzie: <b>'+w.join(', ')+'</b>':'Wygrywa <b>'+w[0]+'</b>!'}<small>Liczba prób: ${g.round}</small></div>`;
   }else{
-    h+=`<div class="lgturn">${lgDot(pl[act].color)}<b>${lgEsc(pl[act].name)}</b> zgaduje hasło gracza <b>${lgEsc(pl[tgt].name)}</b></div>`;
+    h+=`<div class="lgturn">${lgAva(pl[act],36)}<b>${lgEsc(pl[act].name)}</b> zgaduje hasło gracza <b>${lgEsc(pl[tgt].name)}</b></div>`;
     if(my===act)h+=`<div class="lgrow"><input id="lgin"  autocomplete="off" value="${lgEsc(LG.draft)}" placeholder="Twoja propozycja" oninput="LG.draft=this.value" onkeydown="if(event.key==='Enter')lgSubmitGuess()" aria-label="Propozycja hasła"><button class="lgbtn go" onclick="lgSubmitGuess()">Zgaduj</button></div>`;
     else h+=`<div class="lgnote">Czekaj na ruch gracza ${lgEsc(pl[act].name)}…</div>`;
     const own=LG.mode==='local'?act:v.me;
@@ -271,14 +273,14 @@ function lgPlayHTML(){
     else if(k.lo||k.hi)hint=`Litera ${k.k+1}${g.rev?' od końca':''}: ${k.lo?'po '+k.lo.toUpperCase():''}${k.lo&&k.hi?' i ':''}${k.hi?'przed '+k.hi.toUpperCase():''}`;
     else if(k.more)hint='Hasło jest dłuższe';
     const reveal=g.done?`<div class="lgrev">Hasło: <b>${lgEsc((v.words[t.id]||'').toUpperCase())}</b></div>`:'';
-    return `<div class="lgcard ${act===i?'act':''}">${lgDot(p.color)}<b>${lgEsc(p.name)}</b> → hasło: ${lgEsc(t.name)}<div class="lgbx">${boxes}</div><div class="lghint">${hint}</div>${reveal}</div>`;
+    return `<div class="lgcard ${act===i?'act':''}">${lgAva(p,34)}<b>${lgEsc(p.name)}</b> → hasło: ${lgEsc(t.name)}<div class="lgbx">${boxes}</div><div class="lghint">${hint}</div>${reveal}</div>`;
   }).join('')+'</div>';
   const myHistory=!!LG.showHistory;
   // Online: filtruj po indeksie zalogowanego gracza. Lokalnie: pokazuj próby gracza, którego jest aktualna tura.
   const historyOwner=LG.mode==='online'?v.me:(g.done?null:act);
   const historyItems=g.guesses.slice().reverse().filter(x=>!myHistory||historyOwner==null||x.p===historyOwner);
   const hist=historyItems.map(x=>{const p=pl[x.p],t=pl[(x.p+1)%n];
-    return `<div class="lghist">${lgDot(p.color)}<b>${lgEsc(p.name)}</b> → ${lgEsc(t.name)}: <span class="lgw">${lgEsc(x.g.toUpperCase())}</span> — ${lgEsc(lgMsg(x.fb,g.rev))}</div>`}).join('');
+    return `<div class="lghist">${lgAva(p,28)}<b>${lgEsc(p.name)}</b> → ${lgEsc(t.name)}: <span class="lgw">${lgEsc(x.g.toUpperCase())}</span> — ${lgEsc(lgMsg(x.fb,g.rev))}</div>`}).join('');
   h+=`<div class="lgrow" style="margin-top:16px"><h3 style="margin:0">${myHistory?'Moja historia':'Historia'}</h3><button class="lgbtn" onclick="lgToggleHistory()">${myHistory?'Pokaż całą historię':'Moja historia'}</button></div>${hist||(myHistory?'<div class="lgnote">Nie masz jeszcze żadnych prób.</div>':'<div class="lgnote">Jeszcze nie było prób.</div>')}`;
   if(g.done){
     const canAgain=LG.mode==='local'||LG.host===(typeof onlinePlayerId!=='undefined'?onlinePlayerId:null);
@@ -394,7 +396,7 @@ function lgHostStart(){
     if(A&&A.user&&A.user.uid===uid)return {a:A.avatar,h:A.hat};
     if(!AVC[uid]&&typeof fbDB!=='undefined'&&fbDB){
       AVC[uid]={};
-      fbDB.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(!v)return;AVC[uid]={a:v.avatar,h:v.hat};clearTimeout(avT);avT=setTimeout(()=>{if(LG.screen==='olobby')lgRefresh()},60)}).catch(e=>console.warn('Avatar:',e));
+      fbDB.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(!v)return;AVC[uid]={a:v.avatar,h:v.hat};clearTimeout(avT);avT=setTimeout(()=>{lgRefresh(true)},60)}).catch(e=>console.warn('Avatar:',e));
     }
     return AVC[uid]||{};
   }
@@ -408,6 +410,7 @@ function lgHostStart(){
     if(!inner)inner='<i class="accav accavph" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.45)+'px;background:'+c+'">'+lgEsc(String(name||'').trim().charAt(0).toUpperCase())+'</i>';
     return '<span class="pav" style="--pc:'+c+';width:'+size+'px;height:'+size+'px">'+inner+'</span>';
   }
+  window.lgPav=pav;
   function lgAccSync(){try{const a=String((typeof ACC!=='undefined'&&ACC.nick)||'').trim().slice(0,14),c=(typeof ACC!=='undefined'&&/^#[0-9a-f]{6}$/i.test(ACC.col||''))?ACC.col:'';if(a&&!LG.nickT)LG.nick=a;if(c&&!LG.colT)LG.col=c}catch(e){}}
 
   function build(){
