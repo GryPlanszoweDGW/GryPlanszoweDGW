@@ -22,7 +22,6 @@
 </head><body>
 <div id="tkStart" role="dialog" aria-label="Tukan – ekran startowy">
   <div class="tk-bg" aria-hidden="true" id="tkBg"></div>
-  <button class="tk-back" id="tkBack">← Menu główne</button>
   <div class="tk-wrap">
     <div class="tk-logo" role="img" aria-label="Tukan" id="tkLogo"></div>
     <div class="tk-bird" aria-hidden="true">🦜</div>
@@ -396,11 +395,6 @@ startGame(randCode());
   document.getElementById('tkLocal').onclick=function(){var k=document.getElementById('tkLKind');k.style.display=k.style.display==='flex'?'none':'flex'};
   document.getElementById('tkLKind').addEventListener('click',function(e){var b=e.target.closest('.tk-kbtn');if(!b)return;
     try{unseed();setVariant(b.dataset.v);startGame(randCode())}catch(x){}hide()});
-  /* jedyny przycisk „Menu główne” w lobby (jak w Monopoly) – klik w pasek rodzica, który jest wtedy ukryty */
-  document.getElementById('tkBack').onclick=function(){
-    try{var g=parent.document.querySelector('#tukan .gmenu')||parent.document.querySelector('.gmenu');if(g){g.click();return}}catch(e){}
-    try{parent.postMessage({type:'gmenu-back'},'*')}catch(e){}
-  };
   var inFrame=false;try{inFrame=parent!==window}catch(e){inFrame=true}
   var $=function(i){return document.getElementById(i)},ja=$('tkJoinArea');
   function post(o){try{parent.postMessage(Object.assign({isla:1,type:'lobby'},o),'*')}catch(e){}}
