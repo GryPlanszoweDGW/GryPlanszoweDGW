@@ -1,5 +1,5 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tabu HARD</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="tabu.css"><script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="tabu.css"><script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
   var sel='.tb-home';
   if(window.parent===window)return;
@@ -155,22 +155,42 @@ if(!PREF.col)PREF.col=rndCol;
 const viewers=()=>peers.filter(p=>p.presence&&p.presence.name);
 const members=t=>L?[{peer:"L",presence:{name:TN[t],col:""}}]:viewers().filter(p=>p.presence.team===t).sort((a,b)=>a.peer<b.peer?-1:1);
 const dot=c=>`<i class="dot" style="background:${esc(colOf(c))}"></i>`;
-const pname=p=>`${dot(p.presence.col)}<span style="color:${esc(colOf(p.presence.col))}">${esc(p.presence.name)}</span>`;
+/* Awatary i czapki: ten sam renderer konta co w Zgadywaniu literek. */
+const tbAvCache={};let tbAvTimer=null;
+function tbAvatarData(uid){
+ try{
+  const P=window.parent,bridge=P!==window?P.PLATFORM_BRIDGE:null,A=bridge&&bridge.ACC||P.ACC;
+  if(A&&A.user&&(A.user.uid===uid||uid==='L'))return {a:A.avatar,h:A.hat};
+  const db=bridge&&bridge.fbDB||P.fbDB;
+  if(uid&&db&&!tbAvCache[uid]){tbAvCache[uid]={};db.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(!v)return;tbAvCache[uid]={a:v.avatar,h:v.hat};clearTimeout(tbAvTimer);tbAvTimer=setTimeout(()=>{if(R)draw();else join()},60)}).catch(()=>{});}
+ }catch(e){}
+ return tbAvCache[uid]||{};
+}
+function tbPav(uid,color,size,name,avatar,hat){
+ const c=colOf(color),d=tbAvatarData(uid);let inner='';
+ try{const P=window.parent;if(P!==window&&P.accAvatarHTML)inner=P.accAvatarHTML(Object.prototype.hasOwnProperty.call(d,"a")?d.a:avatar,c,size,name,Object.prototype.hasOwnProperty.call(d,"h")?d.h:hat).replace(/(src=")(assets\/)/g,(m,q,path)=>q+new URL(path,P.document.baseURI).href)}catch(e){}
+ if(!inner)inner='<i class="accav accavph" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.45)+'px;background:'+esc(c)+'">'+esc(String(name||'Gracz').trim().charAt(0).toUpperCase())+'</i>';
+ return '<span class="pav" style="--pc:'+esc(c)+';width:'+size+'px;height:'+size+'px">'+inner+'</span>';
+}
+const pname=p=>`${tbPav(p.peer,p.presence.col,38,p.presence.name,p.presence.avatar,p.presence.hat)}<span>${esc(p.presence.name)}</span>`;
+function tbFloats(){return ["🚫","🗣","⏱","❓","💬","🙊","🎤","🔥","🚫","💬","⏱","🎤"].map((x,i)=>`<span style="left:${(i*8.7+3)%96}%;animation-duration:${14+(i*5)%11}s;animation-delay:-${(i*3.3)%14}s">${x}</span>`).join('')}
+function tbLogo(){return `<h1 class="tb-logo" aria-label="Tabu Hard">${"TABU HARD".split('').map((c,i)=>c===' '?'<b class="tb-space"></b>':`<b style="--i:${i}">${c}</b>`).join('')}</h1>`}
+async function tbCopyCode(){try{await navigator.clipboard.writeText(code);document.getElementById('tbCopy').textContent='✓ Kod pokoju skopiowany'}catch(e){document.getElementById('tbCopy').textContent='Kod pokoju: '+code}}
 function tick2(){const e=document.getElementById("tm");if(e&&S&&S.ph==="turn")e.textContent=Math.max(0,Math.ceil(S.left-(Date.now()-rcv)/1000))}
 function join(){
  const an=accNick(),ac=accCol();
- const logo="TABUHARD".split("").map((c,i)=>`<b class="${i>3?'h':''}" style="--i:${i}">${c}</b>`).join("");
+ const logo=tbLogo();
  const fl=["🚫","🗣","⏱","❓","💬","🙊","🎤","🔥","🚫","💬","⏱","🎤"].map((x,i)=>`<span style="left:${(i*8.7+3)%96}%;animation-duration:${14+(i*5)%11}s;animation-delay:-${(i*3.3)%14}s">${x}</span>`).join("");
  const info=!netOk()?"Pokoje online są niedostępne (brak połączenia z Firebase). Możesz zagrać lokalnie.":an?`Grasz jako ${esc(an)} – wyniki z pokoi trafią do Twoich statystyk.`:"";
  $.innerHTML=`<div class="tb-home${err?' again':''}"><div class="tb-bg" aria-hidden="true">${fl}</div>
  <button class="tb-back" id="tbBack">← Menu główne</button>
- <div class="tb-wrap"><h1 class="tb-logo" aria-label="Tabu Hard">${logo}</h1>
+ <div class="tb-wrap">${logo}
  <p class="tb-sub">Opisuj. Zgaduj. Nie wymawiaj zakazanych słów.</p>
  <div class="tb-main"><button class="tb-btn tb-gold" id="mk"><span class="tb-ic">🏠</span><span>Utwórz pokój</span></button><button class="tb-btn tb-white" id="showJoin"><span class="tb-ic">🚪</span><span>Dołącz do znajomego</span></button><button class="tb-btn tb-ghost" id="lc" type="button"><span class="tb-ic">🎲</span><span>Gra lokalnie na jednym urządzeniu</span></button></div>
  <div id="tbMode" class="tb-pane tb-sw"><h3>Jaką grę tworzysz?</h3><div class="tb-modes">
   <button class="tb-mode" data-a="0"><span>🎭</span><b>Zwykłe Tabu</b><small>Hasła bez kart 18+</small></button>
   <button class="tb-mode" data-a="1"><span>🔥</span><b>Tabu 18+</b><small>Pełna talia, także dla dorosłych</small></button></div></div>
- <div id="tbJoin" class="tb-pane tb-sw"><label for="cd"><b>Kod pokoju od znajomego</b></label><div class="tb-row" style="margin-top:8px"><input id="cd" maxlength="4" placeholder="A8KQ" autocomplete="off" style="text-transform:uppercase"><button class="tb-btn tb-green tb-small" id="jn">Dołącz</button></div></div>
+ <div id="tbJoin" class="tb-pane tb-sw"><label for="cd"><b>Kod pokoju od znajomego</b></label><div class="tb-row" style="margin-top:8px"><input id="cd" maxlength="5" placeholder="A8K2Q" autocomplete="off" style="text-transform:uppercase"><button class="tb-btn tb-green tb-small" id="jn">Dołącz</button></div></div>
  <p class="msg tb-err">${esc(err)}</p>${info?`<p class="tb-info">${info}</p>`:""}
  </div></div>`;
  const g=id=>document.getElementById(id);
@@ -182,12 +202,13 @@ function join(){
  document.querySelectorAll(".tb-mode").forEach(b=>b.onclick=async()=>{const n=prefs();
   opt.adult=b.dataset.a==="1";
   const A="ABCDEFGHJKLMNPRSTUWZ";
-  for(let t=0;t<6;t++){let c="";for(let i=0;i<4;i++)c+=A[Math.random()*A.length|0];const r=await enter(n,c,true);if(r!=="busy")return}
+  for(let t=0;t<6;t++){let c="";for(let i=0;i<5;i++)c+=A[Math.random()*A.length|0];const r=await enter(n,c,true);if(r!=="busy")return}
   err="Nie udało się utworzyć pokoju – spróbuj ponownie.";join()});
- g("jn").onclick=()=>{const n=prefs(),c=g("cd").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length<3){err="Wpisz kod pokoju.";return join()}enter(n,c,false)};
+ g("jn").onclick=()=>{const n=prefs(),c=g("cd").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(!/^[A-Z0-9]{5}$/.test(c)){err="Kod pokoju musi mieć dokładnie 5 znaków.";return join()}enter(n,c,false)};
  g("cd").addEventListener("keydown",e=>{if(e.key==="Enter")g("jn").click()});
  g("lc").onclick=()=>{prefs();local()}}
 async function enter(n,c,host){
+ if(!/^[A-Z0-9]{5}$/.test(c)){err="Kod pokoju musi mieć dokładnie 5 znaków.";join();return"err"}
  if(!netOk()){err="Pokoje online są niedostępne (brak połączenia z Firebase).";join();return"err"}
  let r;try{r=await window.__tbJoin("tabu-"+c.toLowerCase())}catch(e){err="Nie udało się połączyć.";join();return"err"}
  const others=r.peers().filter(p=>!p.isMe).length;
@@ -207,12 +228,12 @@ async function enter(n,c,host){
  if(host){HS={ph:"lobby"};S=HS;ivs.push(setInterval(()=>HS&&push(true),2500))}
  else r.emit("req",{}).catch(()=>{});
  ivs.push(setInterval(tick2,250));draw();return"ok"}
-function pres(){if(!R||L)return Promise.resolve();return R.presence({name:me.name,team:me.team,host:me.host,col:me.col}).catch(()=>{})}
+function pres(){if(!R||L)return Promise.resolve();return R.presence({name:me.name,team:me.team,host:me.host,col:me.col,avatar:tbAvatarData(mp).a||null,hat:tbAvatarData(mp).h||null}).catch(()=>{})}
 function local(){L=true;R={emit(t,d){if(t==="act")onAct({peer:"L",data:d})},presence(){},leave(){return Promise.resolve()}};code="LOKALNY";me={name:"",team:null,host:true,col:""};mp="L";HS={ph:"lobby"};S=HS;ivs.push(setInterval(tick2,250));draw()}
 function leaveRoom(){ivs.forEach(clearInterval);ivs=[];clearInterval(tm);const r=R;R=null;if(r&&r.leave)r.leave().catch(()=>{});L=false;S=null;HS=null;peers=[];mp=null;code="";err="";used=[];recd="";me={name:"",team:null,host:false,col:""};join()}
 function push(q){if(!HS)return;S=HS;rcv=Date.now();R.emit("st",HS);if(!q)draw()}
 function pickCard(){let pool=CARDS.map((c,i)=>i).filter(i=>!used.includes(i)&&(opt.adult||!CARDS[i].a));if(!pool.length){used=[];return pickCard()}const i=pool[Math.random()*pool.length|0];used.push(i);HS.c=i}
-function nextTurn(){if(HS.ti>=opt.rounds*2){HS.ph="end";return push()}const t=HS.ti%2,m=members(t),k=Math.floor(HS.ti/2),d=m.length?m[k%m.length]:null;Object.assign(HS,{ph:"ready",t,d:d&&d.peer,dn:d?d.presence.name:"(brak gracza)",dc:d?d.presence.col||"":"",c:-1,m:""});push()}
+function nextTurn(){if(HS.ti>=opt.rounds*2){HS.ph="end";return push()}const t=HS.ti%2,m=members(t),k=Math.floor(HS.ti/2),d=m.length?m[k%m.length]:null;Object.assign(HS,{ph:"ready",t,d:d&&d.peer,dn:d?d.presence.name:"(brak gracza)",dc:d?d.presence.col||"":"",da:d?d.presence.avatar||tbAvatarData(d.peer).a||null:null,dh:d?d.presence.hat||tbAvatarData(d.peer).h||null:null,c:-1,m:""});push()}
 function tick(){HS.left=Math.max(0,Math.round((HS.end-Date.now())/1000));if(HS.left<=0){clearInterval(tm);HS.ti++;nextTurn()}else push()}
 function onAct(m){if(!me.host||!HS)return;const t=m.data&&m.data.t,p=peers.find(x=>x.peer===m.peer);
  if(HS.ph==="ready"&&t==="go"&&m.peer===HS.d){HS.ph="turn";HS.end=Date.now()+opt.time*1000;HS.left=opt.time;HS.m="";pickCard();clearInterval(tm);tm=setInterval(tick,1000);push()}
@@ -235,22 +256,24 @@ function draw(){if(!R){return}const head=`<h1>TABU <span>HARD</span></h1><p clas
  const hostGone=!L&&!me.host&&!peers.some(p=>p.presence&&p.presence.host);
  const warn=hostGone?`<div class="box big" style="color:var(--bad)">Host opuścił pokój – gra nie może toczyć się dalej.</div>`:"";
  const tbtn=(t)=>`<button class="${me.team===t?"on":""}" onclick="setTeam(${t})">${TN[t]}</button>`;
- if(S.ph==="lobby"){const col=t=>members(t).map(p=>`<div class="pl">${pname(p)}${p.presence.host?" 👑":""}</div>`).join("")||`<div class="mu">pusto</div>`;
-  const un=viewers().filter(p=>p.presence.team==null).map(p=>pname(p)).join(", ");
-  $.innerHTML=head+warn+(L?"":`<div class="box"><div class="mu" style="text-align:center">Kod pokoju – podaj go znajomym</div><div class="code">${esc(code)}</div></div><div class="box"><div class="row">${tbtn(0)}${tbtn(1)}</div><div class="row" style="margin-top:10px"><div><b class="A">${TN[0]}</b>${col(0)}</div><div><b class="B">${TN[1]}</b>${col(1)}</div></div>${un?`<p class="mu">Bez zespołu: ${un}</p>`:""}</div>`)+
-  (me.host?`<div class="box"><div class="row">${[45,60,90].map(v=>`<button class="${opt.time==v?"on":""}" onclick="opt.time=${v};draw()">${v}s</button>`).join("")}</div><div class="row" style="margin:10px 0">${[2,3,4].map(v=>`<button class="${opt.rounds==v?"on":""}" onclick="opt.rounds=${v};draw()">${v} rund</button>`).join("")}</div><button class="${opt.adult?"on":""}" onclick="opt.adult=!opt.adult;draw()">Karty +18: ${opt.adult?"TAK":"NIE"}</button><br><br><button class="p" onclick="start()">Start gry</button><p class="mu">Potrzeba min. 1 gracza w każdym zespole.</p></div>`:`<p class="sub">Czekam aż host wystartuje grę…</p>`)+leaveBtn();return}
+ if(S.ph==="lobby"){
+  const pl=L?[{peer:'L',presence:{name:accNick()||PREF.nick||'Gracz',col:accCol()||PREF.col,host:true}}]:viewers();
+  const ready=members(0).length>0&&members(1).length>0;
+  const list=pl.map((p,i)=>`<div class="tb-player">${pname(p)}<span class="tb-player-tags">${p.presence.host?'<b class="tb-host">(host)</b>':''}${p.peer===mp?'<b>(Ty)</b>':''}${p.presence.team!=null?`<small class="${p.presence.team?'B':'A'}">${TN[p.presence.team]}</small>`:''}</span></div>`).join('');
+  const settings=me.host?`<details class="tb-settings"><summary>Ustawienia gry</summary><div class="row">${[45,60,90].map(v=>`<button class="${opt.time==v?'on':''}" onclick="opt.time=${v};draw()">${v}s</button>`).join('')}</div><div class="row">${[2,3,4].map(v=>`<button class="${opt.rounds==v?'on':''}" onclick="opt.rounds=${v};draw()">${v} rund</button>`).join('')}</div><button onclick="opt.adult=!opt.adult;draw()">Karty +18: ${opt.adult?'TAK':'NIE'}</button></details>`:'';
+  $.innerHTML=`<div class="tb-home tb-room"><div class="tb-bg" aria-hidden="true">${tbFloats()}</div><button class="tb-back" onclick="leaveRoom()">← ${L?'Wyjdź z gry':'Wyjdź z pokoju'}</button><div class="tb-wrap">${tbLogo()}<p class="tb-sub">Opisuj. Zgaduj. Nie wymawiaj zakazanych słów.</p><div class="tb-lobby">${warn}<div class="tb-codewrap">${L?'Tryb lokalny':'Kod pokoju'}<div class="tb-code">${esc(code)}</div></div><div class="tb-status">${L?'Gra na jednym urządzeniu.':`Gracze: ${pl.length}. ${me.host?'Możesz rozpocząć grę, gdy w każdym zespole będzie co najmniej 1 osoba.':'Czekaj, aż host rozpocznie grę.'}`}</div><div class="tb-players">${list}</div>${L?'':`<div class="tb-team"><label>Wybierz zespół</label><div class="row">${tbtn(0)}${tbtn(1)}</div></div>`}<div class="tb-modeinfo">Tryb gry: ${opt.adult?'Tabu 18+':'zwykłe Tabu'} · dwa zespoły</div>${settings}${me.host?`<button class="tb-btn tb-gold" onclick="start()" ${ready?'':'disabled'}>Rozpocznij grę</button>`:''}${L?'':`<button class="tb-btn tb-ghost" id="tbCopy" onclick="tbCopyCode()">📋 Kopiuj kod pokoju</button>`}</div></div></div>`;return}
  if(S.ph==="end"){const w=S.sc[0]==S.sc[1]?"Remis!":S.sc[0]>S.sc[1]?TN[0]+" wygrywa!":TN[1]+" wygrywa!";
   const ros=t=>members(t).map(p=>`<div class="pl">${pname(p)}</div>`).join("");
   $.innerHTML=head+warn+`<div class="box big">🏆 ${w}</div>`+scores()+(L?"":`<div class="box"><div class="row"><div><b class="A">${TN[0]}</b>${ros(0)}</div><div><b class="B">${TN[1]}</b>${ros(1)}</div></div></div>`)+(me.host?`<button class="p" onclick="HS={ph:'lobby'};push()">Wróć do lobby</button>`:"")+leaveBtn();
   recStats();return}
  const iD=S.d===mp,opp=me.team!=null&&me.team!==S.t,col=S.t?"B":"A";
- const dn=`<span style="color:${esc(colOf(S.dc))}">${S.dc?dot(S.dc):""}${esc(S.dn)}</span>`;
+ const dn=`<span class="tb-describer">${tbPav(S.d,S.dc,42,S.dn,S.da,S.dh)}<span>${esc(S.dn)}</span></span>`;
  if(S.ph==="ready"){$.innerHTML=head+warn+scores()+`<div class="box big">Kolej: <span class="${col}">${TN[S.t]}</span><br>Opisuje: ${dn}</div>`+(iD?`<button class="p" onclick="act('go')">Zaczynam turę!</button>`:`<p class="sub">${opp?"Będziesz pilnować zakazanych słów 🚫":"Zgadujecie na głos, nie podglądaj!"}</p>`)+(me.host?`<button onclick="clearInterval(tm);HS.ti++;nextTurn()">Pomiń kolejkę (host)</button>`:"")+leaveBtn();return}
  const c=CARDS[S.c];let mid;
  if(iD)mid=`<div class="card"><h2>${esc(c.w)}</h2>${c.t.map(x=>`<div class="t">${esc(x)}</div>`).join("")}</div><div class="row"><button class="ok" onclick="act('ok')">✓ Odgadnięte</button><button onclick="act('sk')">⏭ Pomiń</button></div>${L?`<button class="bad" onclick="act('bz')">🚫 TABU! (−1)</button>`:""}`;
  else if(opp)mid=`<div class="card"><h2>${esc(c.w)}</h2>${c.t.map(x=>`<div class="t">${esc(x)}</div>`).join("")}</div><button class="bad" onclick="act('bz')">🚫 TABU!</button><p class="mu" style="text-align:center">Naciśnij, gdy opisujący powie zakazane słowo.</p>`;
  else mid=`<div class="box big">🤔 Zgadujcie na głos!<br><span class="mu">${dn} opisuje hasło</span></div>`;
- $.innerHTML=head+warn+scores()+`<div class="tm ${col}"><span id="tm">${S.left}</span>s</div><div class="msg">${esc(S.m||"")}</div>`+mid+(me.host&&!L?"":leaveBtn())}
+ $.innerHTML=head+warn+scores()+`<div class="tm ${col}"><span id="tm">${S.left}</span>s</div><div class="msg">${esc(S.m||"")}</div>`+`<div class="tb-game-player">Opisuje: ${dn}</div>`+mid+(me.host&&!L?"":leaveBtn())}
 /* hooki huba */
 window.__tabuLeave=()=>{try{if(R)leaveRoom()}catch(e){}};
 window.__tabuRefresh=()=>{try{if(!R)join()}catch(e){}};
