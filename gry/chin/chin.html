@@ -40,7 +40,7 @@
   <div id="ogMode" class="og-pane"><h3>Jaką grę tworzysz?</h3>
     <div class="og-modes">
       <button class="og-mode" data-m="classic"><span>🎲</span><b>Klasyczny</b><small>Szóstka wyprowadza pionek, bicie, dokładne wejście do domu</small></button>
-      <button class="og-mode" data-m="special"><span>✨</span><b>Z dodatkami</b><small>Teleport o 10 pól i bezpieczne pola startowe</small></button>
+      <button class="og-mode" data-m="special"><span>✨</span><b>Z dodatkami</b><small>Teleport, bezpieczne pola i kostka mocy 🎯</small></button>
     </div></div>
   <div id="joinArea" class="og-pane"><label for="ci"><b>Kod pokoju od znajomego</b></label>
     <div class="og-join"><input id="ci" maxlength="5" placeholder="A8K2Q" autocomplete="off"><button class="og-btn og-green" id="bJ">Dołącz</button></div></div>
@@ -195,10 +195,12 @@ const LAYOUT=[[],[0],[0,2],[0,1,2],[0,1,2,3]];
 
 /* ================= SILNIK (host / lokalnie) ================= */
 const bc=()=>{if(R&&isHost&&S)R.emit('state',clone(S)).catch(()=>{})};
-function doRoll(s){
+function doRoll(s,pick){
   if(!S||S.ph!=='play'||S.turn!==s||S.phase!=='roll')return;
-  const d=1+Math.random()*6|0,mv=legal(S.pegs,s,d);
-  const o={dice:d,rollId:S.rollId+1,phase:'move',log:nm(s)+' rzuca '+d};
+  const sp=S.mode==='special',pw=(S.pw||[0,0,0,0]).slice(),use=sp&&pw[s]>0&&[1,2,3,4,5,6].includes(pick);
+  const d=use?pick:1+Math.random()*6|0,mv=legal(S.pegs,s,d);
+  let got='';if(use)pw[s]--;else if(sp&&pw[s]<2&&Math.random()<.18){pw[s]++;got=' · 🎯 drop: kostka mocy!'}
+  const o={dice:d,rollId:S.rollId+1,phase:'move',pw,log:nm(s)+(use?' wybiera ':' rzuca ')+d+got};
   if(!mv.length){o.phase='roll';const base=S.pegs.slice(s*4,s*4+4).every(x=>x<0||x==44);
     if(base&&S.tries<2)o.tries=S.tries+1;else{o.turn=nextSeat(S.pl,s);o.tries=0;o.log+=' – brak ruchu'}}
   S={...S,...o};bc();render();schedule()}
@@ -209,6 +211,9 @@ function doPeg(s,i){
   const o={pegs:r.pg,phase:'roll',tries:0,log:nm(s)+': '+(r.msg||'ruch')};
   if(won){o.winner=s;o.ph='done'}else if(!r.extra)o.turn=nextSeat(S.pl,s);
   S={...S,...o};bc();render();schedule()}
+/* bot zużywa kostkę mocy, gdy może wyjść z bazy, zbić albo wejść do domu */
+function botPick(s){if(!(S.pw&&S.pw[s]>0))return;
+  for(const d of[6,5,4,3,2,1])for(const i of legal(S.pegs,s,d)){const r=apply(S.pegs,s,i,d,true);if(S.pegs[s*4+i]<0||r.pg[s*4+i]==44||r.msg.startsWith('💥'))return d}}
 function botMove(b){
   const m=legal(S.pegs,b,S.dice);if(!m.length)return;
   const base=S.pegs.filter((x,j)=>j>>2!=b&&x<0).length;let bi=m[0],bs=-1;
@@ -223,13 +228,13 @@ function schedule(){
   const k=[S.sid,S.rollId,S.phase,S.turn,S.pegs.join()].join('|');if(k===botKey)return;botKey=k;
   clearTimeout(botT);const g=GEN;
   botT=setTimeout(()=>{if(g!==GEN||!S||S.ph!=='play'||S.turn!==s)return;const q=S.pl[s];if(!q||!(q.bot||q.gone))return;
-    if(S.phase==='roll')doRoll(s);else botMove(s)},S.phase==='roll'?1500:1300)}
+    if(S.phase==='roll')doRoll(s,botPick(s));else botMove(s)},S.phase==='roll'?1500:1300)}
 function startGame(){
   if(!S||S.ph!=='lobby'||S.pl.filter(Boolean).length<2)return toast('Potrzeba min. 2 graczy');
   GEN++;botKey='';
   const hum=S.pl.filter(p=>p&&!p.bot);
   S={...S,ph:'play',sid:S.sid+1,gid:Date.now().toString(36),all:ctx.mode==='net'?hum.map(p=>({uid:p.p,name:p.n})):[],
-    pegs:Array(16).fill(-1),turn:firstSeat(S.pl),phase:'roll',dice:0,rollId:0,tries:0,winner:-1,log:''};
+    pegs:Array(16).fill(-1),turn:firstSeat(S.pl),phase:'roll',dice:0,rollId:0,tries:0,winner:-1,log:'',pw:[0,0,0,0]};
   bc();render();schedule()}
 function backToLobby(){
   if(!isHost||!S)return;GEN++;clearTimeout(botT);botKey='';
@@ -237,7 +242,7 @@ function backToLobby(){
   if(ctx.mode==='net')sync();else{rebuildLocal();render()}}
 function normS(s){if(!s)return s;
   const pl=[null,null,null,null];for(let i=0;i<4;i++){const v=s.pl&&s.pl[i];pl[i]=v&&typeof v==='object'?v:null}
-  s.pl=pl;s.pegs=arr(s.pegs,16,-1).map(Number);s.all=arr(s.all);s.log=s.log||'';return s}
+  s.pl=pl;s.pegs=arr(s.pegs,16,-1).map(Number);s.all=arr(s.all);s.pw=arr(s.pw,4,0).map(Number);s.log=s.log||'';return s}
 
 /* ================= LOBBY / SYNC ================= */
 function buildPl(list){const seats=LAYOUT[list.length]||[],pl=[null,null,null,null];list.forEach((p,k)=>{pl[seats[k]]=p});return pl}
@@ -266,10 +271,11 @@ async function joinNet(code,host,m){
   $('#bC').disabled=$('#bJ').disabled=true;
   try{R=await window.__chJoin('chinczyk-'+code.toLowerCase())}catch(e){R=null;toast('Nie udało się połączyć');$('#bC').disabled=$('#bJ').disabled=!window.__chNet;return}
   $('#bC').disabled=$('#bJ').disabled=!window.__chNet;
+  if(!host&&!R.peers().some(p=>p.presence&&p.presence.host)){try{R.leave()}catch(e){}R=null;toast('Nie ma pokoju o takim kodzie');return}
   GEN++;ctx={mode:'net',code};isHost=host;ord=[];S=null;tS=0;V={};lastRoll=-1;shw.length=0;boardKey='';botKey='';
   R.on('state',m=>{if(isHost)return;const h=R.peers().find(p=>p.peer===m.peer);if(!h||!h.presence||!h.presence.host)return;if(!S)tS=Date.now();S=normS(m.data);render()});
   R.on('act',m=>{if(!isHost||!S||S.ph!=='play'||!m.data)return;const s=S.pl.findIndex(p=>p&&!p.bot&&p.p===m.peer);if(s<0)return;
-    if(m.data.k==='roll')doRoll(s);else if(m.data.k==='peg')doPeg(s,m.data.v)});
+    if(m.data.k==='roll')doRoll(s,m.data.v);else if(m.data.k==='peg')doPeg(s,m.data.v)});
   R.on('ask',()=>{if(isHost&&S)sync()});
   R.onPeers(()=>{
     if(isHost)sync();
@@ -277,7 +283,7 @@ async function joinNet(code,host,m){
   try{await R.presence({name:me.name,col:me.col,host,ts:Date.now()})}catch(e){}
   if(!R)return;
   if(host){S={ph:'lobby',mode:m||'classic',nb:0,pl:[null,null,null,null],sid:0};sync()}
-  else{show('lobby');$('#lw').innerHTML='<p id="onlineStatus">Łączenie z pokojem…</p>';R.emit('ask',{}).catch(()=>{});
+  else{R.emit('ask',{}).catch(()=>{});
     setTimeout(()=>{if(R&&!S)R.emit('ask',{}).catch(()=>{})},1500);
     setTimeout(()=>{if(R&&!S){toast('Nie znaleziono pokoju '+code);leave()}},6000)}}
 function leave(){GEN++;clearTimeout(botT);botKey='';if(R){try{R.leave()}catch(e){}R=null}S=null;ctx={mode:'menu'};isHost=false;V={};lastRoll=-1;shw.length=0;boardKey='';
@@ -350,6 +356,11 @@ function renderGame(){
   const canRoll=my&&S.phase==='roll'&&V.lock!==tk;$('#rb').disabled=!canRoll;$('#rb').style.display=s<0?'none':'';
   $('#st').textContent=S.ph==='done'?'Koniec gry!':canRoll?'Twoja kolej – rzuć kostką!':my?(mv.length>1?'Wybierz pionek, który ma się ruszyć':S.phase==='move'?'Ruszam…':'…'):(s<0?'Oglądasz grę · ':'')+(S.pl[S.turn]?'Kolej gracza: '+nm(S.turn):'')+(S.log?' · '+S.log:'');
   if(my&&S.phase==='move'&&mv.length===1){const id=S.sid+':'+S.rollId;if(autoId!==id){autoId=id;const sid=S.sid,rid=S.rollId;setTimeout(()=>{if(S&&S.sid===sid&&S.rollId===rid&&S.phase==='move'&&S.turn===s)act('peg',mv[0])},800)}}
+  let pb=$('#pwb');if(!pb){pb=document.createElement('div');pb.id='pwb';$('#rb').after(pb);
+    pb.onclick=e=>{const v=+e.target.dataset.d;if(v){act('roll',v);pb.innerHTML=''}}}
+  const have=S.mode==='special'&&s>=0&&S.pw?S.pw[s]:0;
+  if(have>(V.pw||0))toast('🎯 Drop! Masz kostkę mocy');V.pw=have;
+  pb.innerHTML=have&&play?`<b>🎯 Kostka mocy ×${have}</b><small>${canRoll?'Wybierz, ile wypadnie:':'Użyjesz w swojej turze'}</small><div>${[1,2,3,4,5,6].map(d=>`<button data-d="${d}"${canRoll?'':' disabled'}>${d}</button>`).join('')}</div>`:'';
   const w=$('#win');w.hidden=S.ph!=='done';
   if(S.ph==='done'){
     recStats();
@@ -368,7 +379,7 @@ function act(k,v){
   const s=mySeat();if(s<0||!S||S.ph!=='play'||S.turn!==s)return;
   const tk=S.turn+'|'+S.phase+'|'+S.rollId;
   if(k==='roll'){if(S.phase!=='roll'||V.lock===tk)return;V.lock=tk;$('#rb').disabled=true}
-  if(isHost)(k==='roll'?doRoll(s):doPeg(s,v));
+  if(isHost)(k==='roll'?doRoll(s,v):doPeg(s,v));
   else R.emit('act',{k,v:v===undefined?null:v}).catch(()=>toast('Błąd połączenia'))}
 
 /* ---- obsługa zdarzeń ---- */
