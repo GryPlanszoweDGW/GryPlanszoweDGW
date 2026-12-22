@@ -5,7 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="chin.css"><script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sel='#home';
+  var sel='#home:not([hidden]),#lobby:not([hidden])';
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -21,31 +21,34 @@
 </script>
 </head><body>
 <div id="app">
-<header>
+<header hidden>
 <div class="hl"><button class="chip" id="bk" hidden>←</button><div class="logo">🎲 Chińczyk</div></div>
 <div class="hr"><button class="chip" id="rl" aria-label="Zasady">❓</button><button class="chip" id="mt" aria-label="Dźwięk">🔊</button><button class="chip" id="cc" hidden></button></div>
 </header>
 
-<section id="home" class="card center">
-<div class="ch-bg" aria-hidden="true" id="chBg"></div>
-<button class="ch-back" id="chBack">← Menu główne</button>
-<div class="ch-wrap">
-  <div class="ch-logo" role="img" aria-label="Chińczyk" id="chLogo"></div>
-  <p class="ch-sub">Chińczyk dla 2–4 osób. Załóż pokój albo zagraj z botami.</p>
-  <div class="ch-main">
-    <button class="ch-btn ch-gold" id="bC"><span class="ch-ic">🎲</span><span>Utwórz pokój</span></button>
-    <button class="ch-btn ch-white" id="bSJ"><span class="ch-ic">🚪</span><span>Dołącz do znajomego</span></button>
+<section id="home">
+<div class="og-bg" aria-hidden="true"><span style="left:3.0%;animation-duration:14s;animation-delay:-0.0s">🎲</span><span style="left:11.7%;animation-duration:19s;animation-delay:-3.3s">♟️</span><span style="left:20.4%;animation-duration:24s;animation-delay:-6.6s">🏠</span><span style="left:29.1%;animation-duration:18s;animation-delay:-9.9s">🔵</span><span style="left:37.8%;animation-duration:23s;animation-delay:-13.2s">🔴</span><span style="left:46.5%;animation-duration:17s;animation-delay:-2.5s">🏆</span><span style="left:55.2%;animation-duration:22s;animation-delay:-5.8s">🟢</span><span style="left:63.9%;animation-duration:16s;animation-delay:-9.1s">🎲</span><span style="left:72.6%;animation-duration:21s;animation-delay:-12.4s">🟡</span><span style="left:81.3%;animation-duration:15s;animation-delay:-1.7s">♟️</span><span style="left:90.0%;animation-duration:20s;animation-delay:-5.0s">🏁</span><span style="left:2.7%;animation-duration:14s;animation-delay:-8.3s">🎯</span></div>
+<button class="og-back">← Menu główne</button>
+<div class="og-wrap">
+  <div class="og-logo" role="img" aria-label="Chińczyk"><b style="--i:0">C</b><b style="--i:1">H</b><b style="--i:2">I</b><b style="--i:3">Ń</b><b style="--i:4">C</b><b style="--i:5">Z</b><b style="--i:6">Y</b><b style="--i:7">K</b></div>
+  <p class="og-sub">Rzucaj. Zbijaj. Ograj znajomych.</p>
+  <div class="og-main">
+    <button class="og-btn og-gold" id="bC"><span class="og-ic">🏠</span><span>Utwórz pokój</span></button>
+    <button class="og-btn og-red" id="bSJ"><span class="og-ic">🚪</span><span>Dołącz do znajomego</span></button>
+    <button class="og-btn og-ghost" id="bL"><span class="og-ic">🎲</span><span>Gra lokalnie z botami</span></button>
   </div>
-  <div id="joinArea" class="ch-pane"><label for="ci">Kod pokoju od znajomego</label>
-    <div class="ch-join"><input id="ci" class="ch-code" maxlength="4" placeholder="KOD" autocomplete="off"><button class="ch-btn ch-green" id="bJ">Dołącz</button></div>
-  </div>
-  <button class="ch-btn ch-ghost" id="bL"><span class="ch-ic">🤖</span><span>Graj z botami</span></button>
-  <p class="ch-hint" id="nt2"></p>
+  <div id="joinArea" class="og-pane"><label for="ci"><b>Kod pokoju od znajomego</b></label>
+    <div class="og-join"><input id="ci" maxlength="4" placeholder="A8K2" autocomplete="off"><button class="og-btn og-green" id="bJ">Dołącz</button></div></div>
+  <p id="nt2"></p>
 </div>
-<div class="me" hidden><span class="av" id="mav"></span><input id="nick" readonly tabindex="-1" aria-hidden="true"></div>
+<div hidden><span id="mav"></span><input id="nick" readonly></div>
 </section>
 
-<section id="lobby" class="card center" hidden></section>
+<section id="lobby" hidden>
+<div class="og-bg" aria-hidden="true"><span style="left:3.0%;animation-duration:14s;animation-delay:-0.0s">🎲</span><span style="left:11.7%;animation-duration:19s;animation-delay:-3.3s">♟️</span><span style="left:20.4%;animation-duration:24s;animation-delay:-6.6s">🏠</span><span style="left:29.1%;animation-duration:18s;animation-delay:-9.9s">🔵</span><span style="left:37.8%;animation-duration:23s;animation-delay:-13.2s">🔴</span><span style="left:46.5%;animation-duration:17s;animation-delay:-2.5s">🏆</span><span style="left:55.2%;animation-duration:22s;animation-delay:-5.8s">🟢</span><span style="left:63.9%;animation-duration:16s;animation-delay:-9.1s">🎲</span><span style="left:72.6%;animation-duration:21s;animation-delay:-12.4s">🟡</span><span style="left:81.3%;animation-duration:15s;animation-delay:-1.7s">♟️</span><span style="left:90.0%;animation-duration:20s;animation-delay:-5.0s">🏁</span><span style="left:2.7%;animation-duration:14s;animation-delay:-8.3s">🎯</span></div>
+<button class="og-back">← Menu główne</button>
+<div class="og-wrap"><div class="og-logo" role="img" aria-label="Chińczyk"><b style="--i:0">C</b><b style="--i:1">H</b><b style="--i:2">I</b><b style="--i:3">Ń</b><b style="--i:4">C</b><b style="--i:5">Z</b><b style="--i:6">Y</b><b style="--i:7">K</b></div><div class="og-lobby" id="lw"></div></div>
+</section>
 
 <section id="game" hidden>
 <div class="card bw"><svg id="svg" viewBox="0 0 110 110"><g id="cells"></g><g id="pegs"></g></svg><div id="win" hidden></div></div>
@@ -64,6 +67,7 @@
 <li><b>Z dodatkami ✨:</b> ⚡ teleportuje o 10 pól i daje rzut, 🛡 pola startowe są bezpieczne.</li>
 </ul>
 <button class="btn" id="rx" style="width:100%">Zamknij</button></div></div>
+<button id="gmb" hidden>Menu</button>
 <div id="toast"></div><div id="conf"></div>
 
 <script>
@@ -134,9 +138,9 @@ const GO=[[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]],PIP=[[],[4],[0,8],[0,4,8]
 const xy=(s,pos,i)=>pos<0?BASE[s][i]:pos<40?RING[(s*10+pos)%40]:pos<44?LANE[s][pos-40]:[5.5+GO[i][0],5.5+GO[i][1]];
 
 /* ---- dźwięk ---- */
-let AC,muted=false;
+let AC,muted=false,vol=1;try{const v=parseFloat(localStorage.getItem('ch_vol'));if(v>=0&&v<=1)vol=v}catch(e){}
 document.addEventListener('pointerdown',()=>{if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC&&AC.state=='suspended')AC.resume()});
-function tone(f,t,d,ty='sine',v=.14,fe){if(!AC||muted)return;const n=AC.currentTime+t,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,n);if(fe)o.frequency.exponentialRampToValueAtTime(fe,n+d);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.05)}
+function tone(f,t,d,ty='sine',v=.14,fe){if(!AC||muted||!vol)return;v*=vol;const n=AC.currentTime+t,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,n);if(fe)o.frequency.exponentialRampToValueAtTime(fe,n+d);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.05)}
 const sfx={ui(){tone(440,0,.08,'square',.05)},step(q){tone(420+q*40,0,.1,'triangle',.16);tone(120,0,.06,'sine',.2,60)},
 roll(){for(let i=0;i<7;i++)tone(180+Math.random()*260,i*.065,.05,'square',.04)},
 tick(){tone(880,0,.12,'sine',.1);tone(1320,.05,.12,'sine',.07)},
@@ -156,7 +160,8 @@ const nm=s=>S.pl[s]?S.pl[s].n:'';
 const col=s=>S&&S.pl[s]?S.pl[s].c:PAL[s];
 const ini=n=>esc((n||'?').trim().charAt(0).toUpperCase());
 const av=(c,n)=>`<span class="av" style="background:${esc(c)}">${ini(n)}</span>`;
-const show=id=>['home','lobby','game'].forEach(k=>$('#'+k).hidden=k!==id);
+const show=id=>{['home','lobby','game'].forEach(k=>$('#'+k).hidden=k!==id);$('#gmb').hidden=id!=='game';if(id!=='game')closeMenu()};
+function closeMenu(){const d=$('#menu');if(d)d.remove()}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 
 /* ---- zasady ---- */
@@ -256,7 +261,7 @@ async function joinNet(code,host){
   try{await R.presence({name:me.name,col:me.col,host,ts:Date.now()})}catch(e){}
   if(!R)return;
   if(host){S={ph:'lobby',mode:'classic',nb:0,pl:[null,null,null,null],sid:0};sync()}
-  else{show('lobby');$('#lobby').innerHTML='<p>Łączenie z pokojem…</p>';R.emit('ask',{}).catch(()=>{});
+  else{show('lobby');$('#lw').innerHTML='<p id="onlineStatus">Łączenie z pokojem…</p>';R.emit('ask',{}).catch(()=>{});
     setTimeout(()=>{if(R&&!S)R.emit('ask',{}).catch(()=>{})},1500);
     setTimeout(()=>{if(R&&!S){toast('Nie znaleziono pokoju '+code);leave()}},6000)}}
 function leave(){GEN++;clearTimeout(botT);botKey='';if(R){try{R.leave()}catch(e){}R=null}S=null;ctx={mode:'menu'};isHost=false;V={};lastRoll=-1;shw.length=0;boardKey='';
@@ -272,12 +277,14 @@ const modeName=m=>m==='special'?'Z dodatkami ✨':'Klasyczny';
 function renderLobby(){
   const net=ctx.mode==='net',can=!net||isHost,cnt=S.pl.filter(Boolean).length;
   const hum=S.pl.filter(p=>p&&!p.bot).length;
-  $('#lobby').innerHTML=`${net?`<p style="margin:0">Kod pokoju</p><div class="code" id="lcode" title="Kopiuj kod">${esc(ctx.code)}</div><p>Podaj ten kod znajomym, aby dołączyli.</p>`:'<h1 style="font-size:24px">Gra z botami</h1>'}
-  <div class="seats">${S.pl.map((p,i)=>p?`<div class="seat full" style="border-color:${esc(p.c)}">${av(p.c,p.n)}<span>${esc(p.n)}${p.p===myPeer()&&!p.bot?' (Ty)':''}${p.host?' 👑':''}${p.bot?' 🤖':''}</span></div>`:`<div class="seat empty">Wolne miejsce</div>`).join('')}</div>
-  <div class="stp"><button class="chip" id="mi"${!can||S.nb<=0||(!net&&S.nb<=1)?' disabled':''}>−</button><span>${S.nb} ${S.nb===1?'bot':'boty'}</span><button class="chip" id="pu"${!can||hum+S.nb>=4?' disabled':''}>＋</button></div>
-  <div class="modes"><div class="mode ${S.mode!=='special'?'on':''}${can?'':' ro'}" data-m="classic"><b>Klasyczny</b>Szóstka wyprowadza pionek, bicie, dokładne wejście do domu.</div>
-  <div class="mode ${S.mode==='special'?'on':''}${can?'':' ro'}" data-m="special"><b>Z dodatkami ✨</b>⚡ teleport o 10 pól + rzut, 🛡 bezpieczne pola startowe.</div></div>
-  ${can?`<button class="btn" id="st0" style="width:100%"${cnt<2?' disabled':''}>Start gry</button><p class="hint">${net&&cnt<2?'Poczekaj na znajomych albo dodaj bota (2–4 graczy)':'Wybierz tryb i zacznij!'}</p>`:'<p>Czekamy aż gospodarz rozpocznie grę…</p>'}`}
+  const mode=(m,ic,d)=>`<button class="og-mode mode${(S.mode==='special')===(m==='special')?' on':''}" data-m="${m}"${can?'':' disabled'}><span>${ic}</span><b>${modeName(m)}</b><small>${d}</small></button>`;
+  $('#lw').innerHTML=`${net?`<div class="og-codewrap">Kod pokoju<div class="og-code" id="lcode">${esc(ctx.code)}</div></div>`:'<div class="og-codewrap"><b>Gra z botami</b></div>'}
+  <div id="onlineStatus">Gracze: ${cnt}. ${can?(cnt<2?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Wybierz tryb i zacznij!'):'Czekaj, aż host rozpocznie grę.'}</div>
+  <div id="onlinePlayers">${S.pl.map((p,i)=>p?`<div>${av(p.c,p.n)} ${i+1}. ${esc(p.n)}${p.host?' <b style="color:#f2c230">(host)</b>':''}${p.p===myPeer()&&!p.bot?' <b>(Ty)</b>':''}${p.bot?' 🤖':''}</div>`:'').join('')}</div>
+  <div class="og-step"><button class="og-btn og-ghost" id="mi" aria-label="Mniej botów"${!can||S.nb<=0||(!net&&S.nb<=1)?' disabled':''}>−</button><span>Boty: ${S.nb}</span><button class="og-btn og-ghost" id="pu" aria-label="Więcej botów"${!can||hum+S.nb>=4?' disabled':''}>＋</button></div>
+  <div class="og-modes">${mode('classic','🎲','Szóstka wyprowadza pionek, bicie, dokładne wejście do domu.')}${mode('special','✨','⚡ teleport o 10 pól + rzut, 🛡 bezpieczne pola startowe.')}</div>
+  ${can?`<button class="og-btn og-gold" id="st0"${cnt<2?' disabled':''}>Rozpocznij grę</button>`:''}
+  ${net?'<button class="og-btn og-ghost" id="cp" style="margin-top:10px">📋 Kopiuj kod pokoju</button>':''}`}
 
 function drawBoard(){
   const key=JSON.stringify([S.pl.map(p=>p&&p.c),S.mode]);if(key===boardKey)return;boardKey=key;
@@ -353,7 +360,7 @@ $('#rb').onclick=()=>{sfx.ui();act('roll')};
 $('#pegs').addEventListener('click',e=>{const g=e.target.closest('.peg');if(g&&g.classList.contains('can'))act('peg',+g.dataset.v)});
 $('#lobby').addEventListener('click',e=>{
   const t=e.target;
-  if(t.closest('#lcode')){try{navigator.clipboard.writeText(ctx.code);toast('Skopiowano kod')}catch(x){toast('Kod: '+ctx.code)}return}
+  if(t.closest('#lcode,#cp')){try{navigator.clipboard.writeText(ctx.code);toast('Skopiowano kod')}catch(x){toast('Kod: '+ctx.code)}return}
   const md=t.closest('.mode');if(md&&S&&(ctx.mode==='local'||isHost)){sfx.ui();S={...S,mode:md.dataset.m};bc();renderLobby();return}
   const b=t.closest('button');if(!b||b.disabled)return;
   if(b.id==='mi'||b.id==='pu'){sfx.ui();S={...S,nb:S.nb+(b.id==='pu'?1:-1)};if(ctx.mode==='net')sync();else{rebuildLocal();render()}}
@@ -366,6 +373,18 @@ $('#bJ').onclick=()=>{au();sfx.ui();const c=$('#ci').value.trim().toUpperCase();
 $('#bSJ').onclick=()=>{au();sfx.ui();const p=$('#joinArea'),o=p.style.display==='block';p.style.display=o?'none':'block';if(!o)setTimeout(()=>$('#ci').focus(),60)};
 $('#ci').onkeydown=e=>{if(e.key==='Enter')$('#bJ').click()};
 $('#bL').onclick=()=>{au();sfx.ui();GEN++;ctx={mode:'local'};isHost=true;V={};lastRoll=-1;shw.length=0;boardKey='';S={ph:'lobby',mode:'classic',nb:3,pl:[null,null,null,null],sid:0};rebuildLocal();render()};
+function openMenu(){closeMenu();const d=document.createElement('div');d.id='menu';
+d.innerHTML=`<div class="box"><h2>Menu</h2><div class="row">Głośność dźwięku: <b id="vv">${Math.round(vol*100)}%</b></div><input type="range" id="vs" min="0" max="100" value="${Math.round(vol*100)}" aria-label="Głośność"><button data-a="res">Wznów grę</button><button data-a="rules">Zasady</button>${ctx&&ctx.mode==='net'?`<button data-a="code">Kod pokoju: ${esc(ctx.code)}</button>`:''}<button data-a="new">Nowa gra</button><button data-a="hub">Menu główne</button></div>`;
+document.body.appendChild(d);
+d.querySelector('#vs').oninput=e=>{vol=e.target.value/100;d.querySelector('#vv').textContent=e.target.value+'%';try{localStorage.setItem('ch_vol',vol)}catch(x){}};
+d.onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+ if(a==='code'){$('#cc').click();return}
+ if(a==='new'||a==='hub'){d.querySelector('.box').innerHTML=`<h2>${a==='new'?'Zacząć od nowa?':'Wyjść do menu głównego?'}</h2><div class="row">Obecna gra zostanie przerwana.</div><button data-a="${a}Y">Tak</button><button class="skip" data-a="res">Anuluj</button>`;return}
+ closeMenu();if(a==='rules')$('#rules').hidden=false;if(a==='newY')leave();if(a==='hubY')toHub()}}
+function toHub(){let d=null;try{d=window.parent!==window&&window.parent.document}catch(e){}
+ const q=d&&(d.querySelector('[id*="chin" i] .gmenu')||d.querySelector('.gmenu'));if(q)q.click();else location.reload()}
+$('#gmb').onclick=()=>{sfx.ui();openMenu()};
+$$('.og-back').forEach(b=>b.onclick=()=>{if(!$('#lobby').hidden)leave();toHub()});
 $('#bk').onclick=()=>{sfx.ui();const b=$('#bk');if(b.dataset.ask){clearTimeout(b.t);b.dataset.ask='';b.textContent='←';leave();return}b.dataset.ask='1';b.textContent='Wyjść?';b.t=setTimeout(()=>{b.dataset.ask='';b.textContent='←'},3000)};
 $('#cc').onclick=()=>{try{navigator.clipboard.writeText(ctx.code);toast('Skopiowano kod')}catch(e){toast('Kod: '+ctx.code)}};
 $('#mt').onclick=()=>{muted=!muted;$('#mt').textContent=muted?'🔇':'🔊';if(!muted)sfx.ui()};
@@ -386,15 +405,5 @@ $('#nick').addEventListener('input',e=>{if(e.target.readOnly)return;me.name=clea
 window.__chLeave=function(){try{if(R||S)leave()}catch(e){}};
 window.__chRefresh=function(){if(!R&&!S)initPrefs()};
 initPrefs();render();
-</script><script>
-(function(){
-var lg=document.getElementById('chLogo');'CHIŃCZYK'.split('').forEach(function(c,i){var b=document.createElement('b');b.style.setProperty('--i',i);b.textContent=c;lg.appendChild(b)});
-var bg=document.getElementById('chBg'),CL=['#e63946','#2a7de1','#2a9d4f','#f0a202'];
-for(var i=0;i<14;i++){var s=document.createElement('span');s.className='ch-peg';
- s.style.cssText='--c:'+CL[i%4]+';--z:'+(34+(i*29)%44)+'px;left:'+((i*7.3+2)%94)+'%;animation-duration:'+(15+(i*5)%12)+'s,'+(3+(i%4))+'s;animation-delay:-'+((i*3.1)%15)+'s,-'+(i%3)+'s';bg.appendChild(s)}
-document.getElementById('chBack').onclick=function(){var d=null;try{d=window.parent.document}catch(e){}
- var q=d&&(d.querySelector('[id*="chin" i] .gmenu')||d.querySelector('.gmenu'));
- if(q)q.click();else location.reload()};
-})();
 </script>
 </body></html>
