@@ -66,7 +66,7 @@
 </script>
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sel='.ob:not(.ob-compact)';
+  var sel='.ob';
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -99,14 +99,6 @@
   window.statsRecord=function(){if(PB)return PB.statsRecord.apply(null,arguments)};
   window.lbMeta=function(){return PB?PB.lbMeta.apply(null,arguments):{}};
   window.lbRecord=function(){if(PB)return PB.lbRecord.apply(null,arguments)};
-  window.tgBox=function(refExpr,isTest){
-    if(typeof ACC!=='undefined'&&ACC.admin)return '<label class="lgnote tgbox" style="display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer"><input type="checkbox" '+(isTest?'checked':'')+' onchange="tgSet('+refExpr+',this.checked)"><span>🧪 <b>Gra testowa</b> (admin) – wyniki nie liczą się do statystyk</span></label>';
-    return isTest?'<div class="lgnote tgbox">🧪 <b>Gra testowa</b> – wyniki nie liczą się do statystyk</div>':'';
-  };
-  window.tgSet=function(ref,v){
-    if(!ref||typeof ACC==='undefined'||!ACC.admin)return;
-    ref.child('test').set(v?true:null).catch(function(e){alert('Nie udało się zmienić trybu gry testowej: '+(e&&e.message||e))});
-  };
 })();
 const lgEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function lgDot(c){return '<i class="lgd" style="background:'+(/^#[0-9a-f]{6}$/i.test(c)?c:'#888')+'"></i>'}
@@ -206,11 +198,6 @@ function pmChips(sel,editable,fn){
   return `<div class="ob-chips">${PM_CATS.map(c=>obChip(c[1],sel.includes(c[0]),fn+"('"+c[0]+"')",!editable)).join('')}</div>`;
 }
 function pmPane(p){PM.pane=PM.pane===p?'':p;pmRender();if(PM.pane==='join')setTimeout(()=>{const e=document.getElementById('pmjoin');if(e)e.focus()},60)}
-/* jedyny przycisk „Menu główne” w lobby (jak w Monopoly) – klik w pasek rodzica, który jest wtedy ukryty */
-function pmHub(){
-  try{const g=parent.document.querySelector('#panstwa .gmenu')||parent.document.querySelector('.gmenu');if(g){g.click();return}}catch(e){}
-  try{parent.postMessage({type:'gmenu-back'},'*')}catch(e){}
-}
 function pmStartHTML(m){
   const net=pmNet(),n=PM.sel.length,pn=PM.pane||'';
   const create=pn==='create'?`<div class="ob-pane"><label>Kategorie w rozgrywce</label>${pmChips(PM.sel,true,'pmToggleSel')}
@@ -222,7 +209,6 @@ function pmStartHTML(m){
   const join=pn==='join'?`<div class="ob-pane"><label for="pmjoin">Kod pokoju od znajomego</label><input id="pmjoin" class="cd" maxlength="5" placeholder="A8K2Q" autocomplete="off" value="${lgEsc(PM.joinCode||'')}" oninput="PM.joinCode=this.value" onkeydown="if(event.key==='Enter')pmJoin()">
     ${obBtn('Dołącz','🚪','pmJoin()','gold',!net)}</div>`:'';
   return obShell({key:'pm-start',host:'#pm',theme:'pm',words:['PAŃSTWA','MIASTA'],tiles:['🌍','🏙️','🐘','🍎'],sub:'Wpisz słowa na wylosowaną literę szybciej niż reszta.',msg:m,
-  back:{label:'← Menu główne',onclick:'pmHub()'},
   body:`${obBtn('Utwórz pokój','🏠',"pmPane('create')",'gold')}${obBtn('Dołącz do znajomego','🚪',"pmPane('join')",'white')}
   ${create}${join}
   ${net?'':'<p class="ob-net">Państwa Miasta wymagają pokoju online, bo każdy wpisuje słowa na swoim urządzeniu. Działa po wgraniu gry na własny hosting z Firebase.</p>'}
@@ -263,7 +249,7 @@ function pmAttach(ref,code){
 }
 function pmOnRoom(room){
   if(!room){PM.msg='Pokój został usunięty.';pmDetach();PM.screen='start';pmRender();return}
-  PM.host=room.host;PM.status=room.status;PM.test=!!room.test;
+  PM.host=room.host;PM.status=room.status;
   PM.players=Object.values(room.players||{}).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({id:p.id,name:String(p.name||'Gracz'),color:p.color}));
   PM.cats=pmCatList(room.cats);PM.rounds=Math.max(1,Number(room.rounds)||1);PM.cur=Number(room.cur)||0;PM.rd=room.rd||{};PM.gid=room.gid||'';
   const st=room.status;
@@ -284,7 +270,6 @@ function pmLobbyHTML(m){
   body:obRoom({code:PM.code,copy:'PM.code',max:PM_MAXP,players:PM.players.map(p=>({name:p.name,color:p.color,host:p.id===PM.host,me:p.id===pmMe()})),
     extra:`<div class="ob-pane"><label>Kategorie${isHost?' (kliknij, aby zmienić)':''}</label>${pmChips(PM.cats,isHost,'pmToggleRoom')}
       <label style="margin-top:12px!important">Liczba rund</label><div class="ob-chips">${[1,2,3,4,5].map(k=>obChip(k,k===PM.rounds,'pmSetRounds('+k+')',!isHost)).join('')}</div></div>`,
-    test:tgBox('PM.ref',PM.test),
     note:`Kategorie: ${n} · czas na rundę: ${n?pmTimeTxt(n):'—'}<br>`+(isHost?(pn>=2?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy co najmniej jeden gracz.'):'Czekaj, aż host rozpocznie grę.'),
     start:isHost?{onclick:'pmHostStart()',disabled:!(pn>=2&&n)}:null,leave:{onclick:'pmLeave()'}})});
 }
@@ -418,8 +403,8 @@ function statsPm(){
   const me=PM.players.findIndex(p=>p.id===ACC.user.uid);if(me<0)return;
   const T=pmTotals(),max=Math.max(0,...PM.players.map(p=>T.tot[p.id]||0)),top=PM.players.filter(p=>(T.tot[p.id]||0)===max);
   const won=top.some(p=>p.id===ACC.user.uid);
-  if(!PM.test)lbRecord('panstwa','pm_'+PM.gid+'_'+ACC.user.uid,T.tot[ACC.user.uid]||0,PM.players[me].name,lbMeta('online',PM.players.map(p=>p.name)));
-  statsRecord('pm_'+PM.gid,'panstwa',won?(top.length>1?'d':'w'):'l',PM.players.map(p=>({uid:p.id,name:p.name})),PM.test);
+  lbRecord('panstwa','pm_'+PM.gid+'_'+ACC.user.uid,T.tot[ACC.user.uid]||0,PM.players[me].name,lbMeta('online',PM.players.map(p=>p.name)));
+  statsRecord('pm_'+PM.gid,'panstwa',won?(top.length>1?'d':'w'):'l',PM.players.map(p=>({uid:p.id,name:p.name})));
 }
 
 
