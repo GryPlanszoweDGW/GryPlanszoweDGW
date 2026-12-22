@@ -66,7 +66,7 @@
 </script>
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sel='.ob:not(.ob-compact)';
+  var sel='.ob:not(.ob-compact), .ob .ob-code';   /* lobby lub ekran pokoju */
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -97,14 +97,6 @@
   window.statsRecord=function(){if(PB)return PB.statsRecord.apply(null,arguments)};
   window.serverMarkRoomFinished=function(r){if(PB)PB.serverMarkRoomFinished(r)};
   window.serverReopenRoom=function(r){if(PB)PB.serverReopenRoom(r)};
-  window.tgBox=function(refExpr,isTest){
-    if(typeof ACC!=='undefined'&&ACC.admin)return '<label class="lgnote tgbox" style="display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer"><input type="checkbox" '+(isTest?'checked':'')+' onchange="tgSet('+refExpr+',this.checked)"><span>🧪 <b>Gra testowa</b> (admin) – wyniki nie liczą się do statystyk</span></label>';
-    return isTest?'<div class="lgnote tgbox">🧪 <b>Gra testowa</b> – wyniki nie liczą się do statystyk</div>':'';
-  };
-  window.tgSet=function(ref,v){
-    if(!ref||typeof ACC==='undefined'||!ACC.admin)return;
-    ref.child('test').set(v?true:null).catch(function(e){alert('Nie udało się zmienić trybu gry testowej: '+(e&&e.message||e))});
-  };
 })();
 const LG_COLS=['#e63946','#2a9df4','#f2c230','#3a9b62','#b04fe0','#ff8c42'];
 const lgEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -250,11 +242,6 @@ function kodPadHTML(ban){
     :`<button class="kdd" onclick="kodPick('${d}')">${d}</button>`).join('')+'</div>';
 }
 function kodPane(p){KOD.pane=KOD.pane==='join'?'':p;kodRefresh();if(KOD.pane==='join')setTimeout(()=>{const e=document.getElementById('kodjoin');if(e)e.focus()},60)}
-/* jedyny przycisk „Menu główne” w lobby (jak w Monopoly) – klik w pasek rodzica, który jest wtedy ukryty */
-function kodHub(){
-  try{const g=parent.document.querySelector('#kod .gmenu')||parent.document.querySelector('.gmenu');if(g){g.click();return}}catch(e){}
-  try{parent.postMessage({type:'gmenu-back'},'*')}catch(e){}
-}
 function kodCreateNow(){kodAccSync();KOD.mode='online';kodCreate()}
 function kodJoinNow(){kodAccSync();KOD.mode='online';kodJoin()}
 function kodStartHTML(m){
@@ -262,7 +249,6 @@ function kodStartHTML(m){
   const join=pn==='join'?`<div class="ob-pane ob-center"><label for="kodjoin">Kod pokoju od znajomego</label><input id="kodjoin" class="cd" maxlength="5" placeholder="A8K2Q" autocomplete="off" value="${lgEsc(KOD.joinCode||'')}" oninput="KOD.joinCode=this.value" onkeydown="if(event.key==='Enter')kodJoinNow()">
     ${obBtn('Dołącz','🚪','kodJoinNow()','gold',!online)}</div>`:'';
   return obShell({key:'kod-start',host:'#kod',theme:'kod',words:['ŁAMANIE','KODU'],tiles:['4','7','1','9'],sub:'Złam tajny kod znajomych.',msg:m,
-  back:{label:'← Menu główne',onclick:'kodHub()'},
   body:`${obBtn('Utwórz pokój','🏠','kodCreateNow()','gold',!online)}${obBtn('Dołącz do znajomego','🚪',"kodPane('join')",'white',!online)}
   ${join}
   <button class="ob-local" onclick="kodGo('lsetup',{mode:'local',names:[],n:3})"><span>🎲</span><span>Gra lokalnie na jednym urządzeniu</span></button>
@@ -399,7 +385,6 @@ function kodLobbyHTML(m){kodAccSync();
   const me=kodMeId(),isHost=KOD.host===me,n=KOD.players.length;
   return obShell({key:'kod-lobby',host:'#kod',theme:'kod',words:['ŁAMANIE','KODU'],compact:true,msg:m,
   body:obRoom({code:KOD.code,copy:'KOD.code',max:6,players:KOD.players.map(p=>({name:p.name,color:p.color,host:p.id===KOD.host,me:p.id===me})),
-    test:tgBox('KOD.ref',KOD.test),
     note:isHost?(n>=2?'Możesz rozpocząć grę.':'Poczekaj, aż dołączy co najmniej jeden gracz.'):'Czekaj, aż host rozpocznie grę.',
     start:isHost?{onclick:'kodHostStart()',disabled:n<2}:null})});
 }
@@ -434,7 +419,7 @@ function kodAttach(ref,code){
 function kodOnRoom(room){
   if(!room){KOD.msg='Pokój został usunięty.';kodRefresh();return}
   const prev=KOD.screen;
-  KOD.host=room.host;KOD.status=room.status;KOD.test=!!room.test;
+  KOD.host=room.host;KOD.status=room.status;
   KOD.players=Object.values(room.players||{}).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({id:p.id,name:String(p.name||'Gracz'),color:p.color}));
   KOD.codes=room.codes||{};
   try{KOD.game=room.game?JSON.parse(room.game):null}catch(e){KOD.game=null}
@@ -460,7 +445,7 @@ function statsKod(){
   const g=KOD.game;if(!g||!g.done||!g.id||typeof ACC==='undefined'||!ACC.user)return;
   const me=KOD.players.findIndex(p=>p.id===ACC.user.uid);if(me<0)return;
   const w=g.winners||[];
-  statsRecord('kod_'+g.id,'kod',w.includes(me)?(w.length>1?'d':'w'):'l',KOD.players.map(p=>({uid:p.id,name:p.name})),KOD.test);
+  statsRecord('kod_'+g.id,'kod',w.includes(me)?(w.length>1?'d':'w'):'l',KOD.players.map(p=>({uid:p.id,name:p.name})));
 }
 
 
