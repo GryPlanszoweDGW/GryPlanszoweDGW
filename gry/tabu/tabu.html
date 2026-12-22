@@ -1,4 +1,4 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tabu HARD</title>
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TABU</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="tabu.css"><script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
   var sel='.tb-home';
@@ -174,7 +174,7 @@ function tbPav(uid,color,size,name,avatar,hat){
 }
 const pname=p=>`${tbPav(p.peer,p.presence.col,38,p.presence.name,p.presence.avatar,p.presence.hat)}<span>${esc(p.presence.name)}</span>`;
 function tbFloats(){return ["🚫","🗣","⏱","❓","💬","🙊","🎤","🔥","🚫","💬","⏱","🎤"].map((x,i)=>`<span style="left:${(i*8.7+3)%96}%;animation-duration:${14+(i*5)%11}s;animation-delay:-${(i*3.3)%14}s">${x}</span>`).join('')}
-function tbLogo(){return `<h1 class="tb-logo" aria-label="Tabu Hard">${"TABU HARD".split('').map((c,i)=>c===' '?'<b class="tb-space"></b>':`<b style="--i:${i}">${c}</b>`).join('')}</h1>`}
+function tbLogo(){return `<h1 class="tb-logo" aria-label="TABU">${"TABU".split('').map((c,i)=>c===' '?'<b class="tb-space"></b>':`<b style="--i:${i}">${c}</b>`).join('')}</h1>`}
 async function tbCopyCode(){try{await navigator.clipboard.writeText(code);document.getElementById('tbCopy').textContent='✓ Kod pokoju skopiowany'}catch(e){document.getElementById('tbCopy').textContent='Kod pokoju: '+code}}
 function tick2(){const e=document.getElementById("tm");if(e&&S&&S.ph==="turn")e.textContent=Math.max(0,Math.ceil((S.end-Date.now())/1000))}
 let tbJoinDraft='';
@@ -255,7 +255,7 @@ function local(){L=true;R={emit(t,d){if(t==="act")onAct({peer:"L",data:d})},pres
 function leaveRoom(){ivs.forEach(clearInterval);ivs=[];clearInterval(tm);const r=R;R=null;if(r&&r.leave)r.leave().catch(()=>{});L=false;S=null;HS=null;peers=[];mp=null;code="";err="";used=[];recd="";tbGuessDraft="";tbGuessFeedback="";tbGuessKey="";me={name:"",team:null,host:false,col:""};join()}
 function push(q){if(!HS)return;S=HS;rcv=Date.now();R.emit("st",HS);if(!q)draw()}
 function pickCard(){let pool=CARDS.map((c,i)=>i).filter(i=>!used.includes(i)&&(opt.adult||!CARDS[i].a));if(!pool.length){used=[];return pickCard()}const i=pool[Math.random()*pool.length|0];used.push(i);HS.c=i}
-function nextTurn(){if(HS.ti>=opt.rounds*2){HS.ph="end";return push()}const t=HS.ti%2,m=members(t),k=Math.floor(HS.ti/2),d=m.length?m[k%m.length]:null;Object.assign(HS,{ph:"ready",t,d:d&&d.peer,dn:d?d.presence.name:"(brak gracza)",dc:d?d.presence.col||"":"",da:d?d.presence.avatar||tbAvatarData(d.peer).a||null:null,dh:d?d.presence.hat||tbAvatarData(d.peer).h||null:null,c:-1,m:""});push()}
+function nextTurn(){if(HS.ti>=opt.rounds*2){HS.ph="end";return push()}const t=HS.ti%2,m=members(t),k=Math.floor(HS.ti/2),d=m.length?m[k%m.length]:null;Object.assign(HS,{ph:"ready",t,d:d&&d.peer,dn:d?d.presence.name:"(brak gracza)",dc:d?d.presence.col||"":"",da:d?d.presence.avatar||tbAvatarData(d.peer).a||null:null,dh:d?d.presence.hat||tbAvatarData(d.peer).h||null:null,c:-1,m:"",guesses:[]});push()}
 function tick(){HS.left=Math.max(0,Math.ceil((HS.end-Date.now())/1000));if(HS.left<=0){clearInterval(tm);HS.ti++;nextTurn()}else tick2()}
 function onAct(m){
  if(!me.host||!HS)return;
@@ -269,9 +269,12 @@ function onAct(m){
  if(Date.now()>=HS.end){clearInterval(tm);HS.ti++;nextTurn();return}
  const d=m.peer===HS.d;
  if(t==='guess'&&!L&&!d&&data.gid===HS.gid&&data.turn===HS.ti&&data.card===HS.c&&typeof data.guess==='string'){
-  const ok=normalizeGuess(data.guess.slice(0,100))===normalizeGuess(CARDS[HS.c].w);
+  const guess=data.guess.slice(0,100).trim();if(!guess)return;
+  const ok=normalizeGuess(guess)===normalizeGuess(CARDS[HS.c].w);
+  HS.guesses=[...(HS.guesses||[]),{name:cleanN(p.presence.name),guess,ok}].slice(-12);
   R.emit('guessResult',{to:m.peer,ok,card:HS.c,turn:HS.ti,gid:HS.gid});
-  if(ok){HS.sc[HS.t]++;HS.m='✅ '+cleanN(p.presence.name)+' odgaduje! +1 punkt';pickCard();push()}
+  if(ok){HS.sc[HS.t]++;HS.m='✅ '+cleanN(p.presence.name)+' odgaduje! +1 punkt';pickCard()}
+  push();
  }else if(d&&t==='ok'&&L){HS.sc[HS.t]++;HS.m='✅ Punkt!';pickCard();push()}
  else if(d&&t==='sk'){HS.m='⏭ Pominięto';pickCard();push()}
  else if(t==='bz'&&(L||d)){HS.sc[HS.t]--;HS.m='🚫 TABU! −1 punkt';pickCard();push();navigator.vibrate&&navigator.vibrate(200)}
@@ -303,7 +306,7 @@ function tbRenderLobby(html){
  room.scrollTop=scrollTop;
  if(action){const button=Array.from(lobby.querySelectorAll('[onclick]')).find(b=>b.getAttribute('onclick')===action);if(button)button.focus({preventScroll:true})}
 }
-function draw(){if(!R){return}const settingsOpen=!!($.querySelector(".tb-settings")?.open);const head=`<h1>TABU <span>HARD</span></h1><p class="sub">${L?"Tryb lokalny – jeden telefon":"Pokój: <b>"+esc(code)+"</b>"}</p>`;
+function draw(){if(!R){return}const settingsOpen=!!($.querySelector(".tb-settings")?.open);const head=`<h1>TABU</h1><p class="sub">${L?"Tryb lokalny – jeden telefon":"Pokój: <b>"+esc(code)+"</b>"}</p>`;
  if(!S){$.innerHTML=head+`<div class="box big">Łączenie z hostem…</div>`+leaveBtn();return}
  const hostGone=!L&&!me.host&&!peers.some(p=>p.presence&&p.presence.host);
  const warn=hostGone?`<div class="box big" style="color:var(--bad)">Host opuścił pokój – gra nie może toczyć się dalej.</div>`:"";
@@ -330,7 +333,8 @@ function draw(){if(!R){return}const settingsOpen=!!($.querySelector(".tb-setting
  else if(previousInput)tbGuessDraft=previousInput.value;
  if(iD)mid=`<div class="card"><h2>${esc(c.w)}</h2><p>Nie używaj tych słów:</p>${c.t.map(x=>`<div class="t">${esc(x)}</div>`).join("")}</div><div class="row">${L?`<button class="ok" onclick="act('ok')">✓ Odgadnięte</button>`:''}<button onclick="act('sk')">⏭ Pomiń</button></div><button class="lv" onclick="act('bz')">🚫 Użyłem zakazanego słowa (−1)</button><p class="mu" style="text-align:center">Tylko Ty widzisz kartę. Opisuj na głos — druga osoba wpisuje odpowiedź.${L?'':' Rozmawiajcie przez swoje połączenie głosowe.'}</p>`;
  else mid=`<div class="box big">🤔 Zgadujesz!<br><span class="mu">${dn} opisuje hasło. Nie widzisz karty ani zakazanych słów.</span></div><form id="tbGuessForm" class="box"><label for="tbGuess">Jakie to hasło?</label><input id="tbGuess" maxlength="100" placeholder="Wpisz swoją odpowiedź…" autocomplete="off" value="${esc(tbGuessDraft)}"><button class="p" type="submit">Zgaduję!</button><p id="tbGuessFeedback" role="status" aria-live="polite">${esc(tbGuessFeedback)}</p></form>`;
- $.innerHTML=head+warn+scores()+`<div class="tm ${col}"><span id="tm">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}</span>s</div><div class="msg" role="status">${esc(S.m||"")}</div>`+`<div class="tb-game-player">Opisuje: ${dn}</div>`+mid+leaveBtn();
+ const attempts=!L?`<section class="box tb-attempts" aria-label="Wysłane próby"><h2>Wysłane próby</h2><div aria-live="polite">${(S.guesses||[]).length?(S.guesses||[]).map(g=>`<div class="tb-attempt"><b>${esc(g.name)}</b><span>${esc(g.guess)}</span><small class="${g.ok?'tb-hit':'mu'}">${g.ok?'✓ Odgadnięte':'✕ Nietrafione'}</small></div>`).join(''):'<p class="mu">Odpowiedzi pojawią się tutaj po kliknięciu „Zgaduję!”.</p>'}</div></section>`:'';
+ $.innerHTML=head+warn+scores()+`<div class="tm ${col}"><span id="tm">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}</span>s</div><div class="msg" role="status">${esc(S.m||"")}</div>`+`<div class="tb-game-player">Opisuje: ${dn}</div>`+mid+attempts+leaveBtn();
  const form=document.getElementById('tbGuessForm');
  if(form){form.onsubmit=e=>{e.preventDefault();submitGuess()};const input=document.getElementById('tbGuess');input.oninput=()=>{tbGuessDraft=input.value};if(focused){input.focus({preventScroll:true});if(selection&&guessKey===tbGuessKey)input.setSelectionRange(Math.min(selection[0],input.value.length),Math.min(selection[1],input.value.length))}}
 }

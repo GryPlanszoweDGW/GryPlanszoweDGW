@@ -196,7 +196,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 @keyframes tbPane{0%{transform:translateY(-14px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
 @keyframes tbCode{50%{transform:scale(1.05)}}
 
-/* Zachowane niebieskie tło Tabuu, identyczne wymiary i układ poczekalni. */
+/* Zachowane wymiary i układ poczekalni. */
 .tb-home{align-items:center}.tb-wrap{margin:auto}h1.tb-logo{margin:0;letter-spacing:0;max-width:100%;padding:clamp(10px,2.6vw,20px) clamp(16px,4vw,38px);background:linear-gradient(180deg,#9a6bff,#5a24b8);border-color:#fff;box-shadow:0 0 0 clamp(3px,.7vw,5px) #0d0620,0 14px 0 #2a0f6e,0 26px 40px #000a}
 .tb-logo b,.tb-logo b.h{font-size:clamp(30px,9vw,64px);color:#fff;text-shadow:0 3px 0 #2a0f6e,0 6px 0 #1c0850,0 9px 14px #0008}.tb-logo b:nth-child(4){margin:0}.tb-logo .tb-space{width:.25em}
 .tb-room .tb-lobby{display:block}.tb-player{display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 2px;border-bottom:1px solid #ffffff2a;font-size:18px;flex-wrap:wrap}.tb-player-tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tb-host{color:#f2c230}.tb-player small{font-size:14px}.tb-players{margin:10px 0;text-align:left}.tb-modeinfo{margin:10px 0;font-size:18px}.tb-status{font-size:16px;opacity:.92}
@@ -212,3 +212,15 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 
 /* Aktualizacje lobby nie odtwarzają wejścia listy graczy. */
 .tb-room-updated .tb-players>div{animation:none}
+
+/* Brązowy motyw menu i tabliczki TABU. */
+.tb-home{background:radial-gradient(ellipse at 50% 20%,#a57249 0%,#69432c 45%,#2e1c14 100%);color:#fff6e8}
+h1.tb-logo{background:linear-gradient(180deg,#a8754b,#694127);border-color:#fff1d9;box-shadow:0 0 0 clamp(3px,.7vw,5px) #26160e,0 14px 0 #422719,0 26px 40px #0008}
+.tb-logo b,.tb-logo b.h{font-size:clamp(48px,12vw,88px);color:#fff6e8;text-shadow:0 3px 0 #59331e,0 6px 0 #352015,0 9px 14px #0008}
+.tb-white{color:#593820;background:linear-gradient(180deg,#fff9ef,#ecddc7);box-shadow:0 6px 0 #a68c70,0 14px 22px #0006}
+.tb-home .tb-join input{background:#3c261a;color:#fff6e8;border-color:#e8d2b4}
+.tb-code{text-shadow:0 3px 0 #422719}
+@media(max-width:440px){.tb-logo b,.tb-logo b.h{font-size:clamp(44px,12vw,64px)}}
+.tb-attempts h2{font-size:1.1rem;margin:0 0 12px}
+.tb-attempt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 12px;padding:10px 0;border-top:1px solid #ffffff20;overflow-wrap:anywhere}
+.tb-attempt small{grid-column:2}.tb-hit{color:var(--ok)}
