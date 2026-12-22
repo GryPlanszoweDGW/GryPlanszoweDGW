@@ -565,3 +565,7 @@ body:not(.fb) :is(#board,#side,#cards,#mb){display:none!important}
 #cm #cmb .cmc[style*="11/1;"],#cm #cmb .cmc[style$="11/1"]{border-bottom-left-radius:18px}
 #cm #cmb .cmc[style*="11/11"]{border-bottom-right-radius:18px}
 #cm #cmside{padding-top:12px}
+/* cieńsza żółta ramka, większe kwoty */
+#cm #cmb{border-width:3px}
+#cm .cmc .pr{font-size:1.25em;line-height:1.1;white-space:nowrap}
+#cm .cmc .pr.rent{font-size:1.25em}
