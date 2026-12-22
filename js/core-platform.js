@@ -1365,7 +1365,7 @@ function podRender(){const el=document.getElementById('podroom'),f=podFrame();if
     const pl=POD.players.map((q,i)=>`<div><i class="podcolor" style="background:${/^#[0-9a-f]{6}$/i.test(q.color||'')?q.color:'#888'}"></i>${i+1}. ${lgEsc(q.name||'Gracz')}${q.bot?' 🤖':''}${q.bot&&POD.host===onlinePlayerId?`<input type="color" value="${/^#[0-9a-f]{6}$/i.test(q.color||'')?q.color:'#888888'}" title="Zmień kolor bota" aria-label="Kolor bota" style="width:34px;height:26px;padding:0;margin-left:8px;border:2px solid #fff;border-radius:8px;background:none;cursor:pointer;vertical-align:middle" onchange="podSetBotColor('${lgEsc(q.id)}',this.value)">`:''}${q.id===POD.host?' <b class="pg-host">(host)</b>':''}${q.id===onlinePlayerId?' <b>(Ty)</b>':''}</div>`).join('');
     const isHost=POD.host===onlinePlayerId;
     el.innerHTML=`<div id="podGate" class="pg inlobby"><div class="og-bg" aria-hidden="true">${podFloat()}</div>
-    <button class="og-back" onclick="podExit()">← Wyjdź z pokoju</button>
+    <button class="gmenu" type="button" onclick="podExit()" aria-label="Menu główne">Menu główne</button>
     <div class="og-wrap"><div class="og-logo" role="img" aria-label="Podbój">${podLogo()}</div>
       <div class="og-lobby" style="display:block"><span class="og-badge">🗺️ Podbój online</span>
         <div class="og-codewrap">Kod pokoju<div class="og-code">${lgEsc(POD.code)}</div></div>
