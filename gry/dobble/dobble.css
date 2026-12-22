@@ -124,3 +124,33 @@ button.dh-btn:not(:disabled):active{transform:translateY(2px) scale(.98)}
 /* ===== brak widocznych pasków przewijania (przewijanie nadal działa) ===== */
 html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+/* ===== lobby 1:1 jak w literkach ===== */
+#lobby .dh-wrap{width:min(100%,560px);gap:16px;padding:44px 0 20px}
+#lobby .dh-logo{padding:clamp(10px,2.6vw,20px) clamp(16px,4vw,38px);background:linear-gradient(180deg,#9a6bff,#5a24b8);border-radius:14px;box-shadow:0 0 0 clamp(3px,.7vw,5px) #0d0620,0 14px 0 #2a0f6e,0 26px 40px #000a}
+#lobby .dh-logo b{font-size:clamp(34px,10.5vw,76px)}
+#lobby .dh-sub{margin:6px 0 4px}
+#lobby .dh-lobby{display:block;text-align:center;color:#fff}
+.lb-codewrap{margin:12px 0 4px;font-size:15px;opacity:.9}
+.lb-code{font-family:"Bowlby One",Impact,sans-serif;font-size:clamp(34px,9vw,52px);letter-spacing:.18em;color:#ffd84a;text-shadow:0 3px 0 #2a0f6e;animation:lbCode 2s ease-in-out infinite}
+@keyframes lbCode{50%{transform:scale(1.05)}}
+#lstat{opacity:.92;font-size:16px}
+#plist{margin:10px 0;text-align:left}
+#plist>div{min-height:58px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 2px;border-bottom:1px solid #ffffff2a;font-size:18px;animation:dhUp .4s both}
+.lb-host{color:#f2c230}
+#lmode{margin:10px 0;font-size:18px}
+#lobby #st.dh-gold{font-size:clamp(19px,4.4vw,26px);padding:clamp(14px,3.2vw,20px) 22px;animation:dhPulse 2.4s 2s ease-in-out infinite}
+#lobby #cp,#lobby #lv{margin-top:10px;font-size:17px;padding:11px 16px}
+#lobby .err{min-height:1.2em;color:#ffe08a}
+.pav{display:inline-block;position:relative;vertical-align:middle;flex:none;line-height:0;border-radius:50%;box-shadow:0 0 0 3px var(--pc)}
+.accav{display:inline-block;border-radius:50%;object-fit:cover;vertical-align:middle;flex:none}
+.accavph{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:800;line-height:1;text-shadow:0 1px 2px #0006}
+.acchatw{isolation:isolate;position:relative;display:inline-block;flex:none;line-height:0;overflow:visible}
+.acchatw>.accav{margin:0!important;position:relative;z-index:1}
+.acchatsh{position:absolute;inset:0;z-index:1;border-radius:50%;overflow:hidden;pointer-events:none}
+.pav .acchatsi,.pav .acchat{position:absolute;max-width:none;height:auto;pointer-events:none;user-select:none}
+.pav .acchat{z-index:2}
+.pav .acchat.bk{z-index:0}
+.acchatclone{display:none}
+#plist .pav{margin:6px 2px 0}
+@media(prefers-reduced-motion:reduce){#lobby .lb-code,#lobby #st.dh-gold{animation:none!important}}
