@@ -104,6 +104,8 @@
 const LG_ALPHA='aąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż';
 const LG_ORD=['pierwsza','druga','trzecia','czwarta','piąta','szósta','siódma','ósma','dziewiąta','dziesiąta','jedenasta','dwunasta','trzynasta','czternasta','piętnasta','szesnasta','siedemnasta','osiemnasta','dziewiętnasta','dwudziesta'];
 const LG_COLS=['#e63946','#2a9df4','#f2c230','#3a9b62','#b04fe0','#ff8c42'];
+/* kolor gracza nr i: pierwsze 6 z listy, kolejne generowane (liczba graczy bez limitu) */
+function lgColor(i){if(LG_COLS[i])return LG_COLS[i];const h=(i*137.508)%360,l=[.5,.34,.68][i%3],a=.75*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')}
 let LG={screen:'start',mode:null,draft:'',names:[],cols:[],n:3,wi:0,players:[],words:{},game:null,msg:'',ref:null,status:null,code:'',host:null,listener:null,promoting:false,showHistory:false,cmode:'all',dir:'fwd',pane:'',category:''};
 const lgEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lgRank=c=>LG_ALPHA.indexOf(c);
@@ -177,15 +179,9 @@ function lgScreen(){
   }
   return '';
 }
-function lgSetupHTML(){
-  const n=LG.n;
-  const rows=[...Array(n)].map((_,i)=>`<div class="lgrow"><i class="lgd" style="background:${LG_COLS[i]}"></i><input id="lgname${i}" maxlength="14" value="${lgEsc(LG.names[i]||'Gracz '+(i+1))}" oninput="LG.names[${i}]=this.value" aria-label="Nick gracza ${i+1}"></div>`).join('');
-  return `<h2>Gra lokalna</h2><div class="lgrow">Liczba graczy: ${[2,3,4,5,6].map(k=>`<button class="lgbtn ${k===n?'on':''}" onclick="LG.n=${k};lgRefresh()">${k}</button>`).join('')}</div>
-  ${rows}<div class="lgrow"><button class="lgbtn" onclick="lgBackToStart()">Wstecz</button><button class="lgbtn go" onclick="lgLocalStart()">Dalej — wpisywanie haseł</button></div>`;
-}
 function lgLocalStart(){
   const n=LG.n;
-  LG.players=[...Array(n)].map((_,i)=>({id:'p'+i,name:(String(LG.names[i]||'').replace(/[<>&]/g,'').trim().slice(0,14))||('Gracz '+(i+1)),color:LG_COLS[i]}));
+  LG.players=[...Array(n)].map((_,i)=>({id:'p'+i,name:(String(LG.names[i]||'').replace(/[<>&]/g,'').trim().slice(0,14))||('Gracz '+(i+1)),color:lgColor(i)}));
   LG.words={};LG.wi=0;LG.game=null;lgGo('words');
 }
 const lgCatBanner=()=>(LG.mode==='online'&&LG.cmode==='cat'&&LG.category)?`<div class="lgnote lgcat">Kategoria: <b>${lgEsc(LG.category)}</b></div>`:'';
@@ -349,7 +345,6 @@ async function lgJoin(){
     if(room.status!=='lobby'&&!(room.players&&room.players[uid]))throw new Error('Ta rozgrywka już się rozpoczęła.');
     const players=Object.values(room.players||{});
     if(!(room.players&&room.players[uid])){
-      if(players.length>=6)throw new Error('Pokój jest pełny (maksymalnie 6 osób).');
       const nick=(LG.nick||'Gracz').replace(/[<>&]/g,'').trim().slice(0,14)||'Gracz';
       await ref.child('players/'+uid).set({id:uid,name:nick,color:LG.col||'#2a9df4',order:Math.max(-1,...players.map(p=>Number(p.order)||0))+1});
     }
@@ -497,9 +492,9 @@ function lgHostStart(){
   const L={host:'#lg',theme:'lg',words:['LITERKI']};
   window.lgSetupHTML=function(m){
     const n=LG.n;
-    const rows=[...Array(n)].map((_,i)=>`<div class="ob-prow"><i style="background:${LG_COLS[i]}"></i><input id="lgname${i}" maxlength="14" value="${lgEsc(LG.names[i]||'Gracz '+(i+1))}" oninput="LG.names[${i}]=this.value" aria-label="Nick gracza ${i+1}"></div>`).join('');
+    const rows=[...Array(n)].map((_,i)=>`<div class="ob-prow"><i style="background:${lgColor(i)}"></i><input id="lgname${i}" maxlength="14" value="${lgEsc(LG.names[i]||'Gracz '+(i+1))}" oninput="LG.names[${i}]=this.value" aria-label="Nick gracza ${i+1}"></div>`).join('');
     return obShell(Object.assign({key:'lg-setup',compact:true,sub:'Gra lokalna · tryb: '+(LG.dir==='rev'?'od tyłu':'klasyczny'),back:{onclick:'lgBackToStart()'},msg:m,
-    body:`<div class="ob-pane"><label>Liczba graczy</label><div class="ob-chips">${[2,3,4,5,6].map(k=>obChip(k,k===n,'LG.n='+k+';lgRefresh()')).join('')}</div><div style="height:10px"></div>${rows}<div style="height:6px"></div>${obBtn('Dalej — wpisywanie haseł','➡️','lgLocalStart()','gold')}</div>`},L));
+    body:`<div class="ob-pane"><label>Liczba graczy</label><div class="ob-chips" style="align-items:center">${obChip('−',false,'LG.n--;lgRefresh()',n<=2)}<b style="min-width:2.5em;text-align:center;font-size:24px">${n}</b>${obChip('+',false,'LG.n++;lgRefresh()')}</div><div style="height:10px"></div>${rows}<div style="height:6px"></div>${obBtn('Dalej — wpisywanie haseł','➡️','lgLocalStart()','gold')}</div>`},L));
   };
 })();
 
