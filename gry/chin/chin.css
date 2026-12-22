@@ -162,3 +162,4 @@ body{background:#0b1440 radial-gradient(#ffffff17 2px,transparent 2.5px);backgro
 /* ===== brak widocznych pasków przewijania (przewijanie nadal działa) ===== */
 html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#onlineMoney{margin:10px 0;font-size:18px}

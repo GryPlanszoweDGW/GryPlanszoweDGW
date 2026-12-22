@@ -37,8 +37,13 @@
     <button class="og-btn og-red" id="bSJ"><span class="og-ic">🚪</span><span>Dołącz do znajomego</span></button>
     <button class="og-btn og-ghost" id="bL"><span class="og-ic">🎲</span><span>Gra lokalnie z botami</span></button>
   </div>
+  <div id="ogMode" class="og-pane"><h3>Jaką grę tworzysz?</h3>
+    <div class="og-modes">
+      <button class="og-mode" data-m="classic"><span>🎲</span><b>Klasyczny</b><small>Szóstka wyprowadza pionek, bicie, dokładne wejście do domu</small></button>
+      <button class="og-mode" data-m="special"><span>✨</span><b>Z dodatkami</b><small>Teleport o 10 pól i bezpieczne pola startowe</small></button>
+    </div></div>
   <div id="joinArea" class="og-pane"><label for="ci"><b>Kod pokoju od znajomego</b></label>
-    <div class="og-join"><input id="ci" maxlength="4" placeholder="A8K2" autocomplete="off"><button class="og-btn og-green" id="bJ">Dołącz</button></div></div>
+    <div class="og-join"><input id="ci" maxlength="5" placeholder="A8K2Q" autocomplete="off"><button class="og-btn og-green" id="bJ">Dołącz</button></div></div>
   <p id="nt2"></p>
 </div>
 <div hidden><span id="mav"></span><input id="nick" readonly></div>
@@ -245,7 +250,7 @@ function sync(){
     S={...S,pl:S.pl.map(p=>p?{...p,gone:!p.bot&&!alive.has(p.p)}:null)}}
   bc();render();schedule()}
 
-async function joinNet(code,host){
+async function joinNet(code,host,m){
   if(!window.__chJoin){toast('Gra online jest niedostępna w tym widoku');return}
   $('#bC').disabled=$('#bJ').disabled=true;
   try{R=await window.__chJoin('chinczyk-'+code.toLowerCase())}catch(e){R=null;toast('Nie udało się połączyć');$('#bC').disabled=$('#bJ').disabled=!window.__chNet;return}
@@ -260,7 +265,7 @@ async function joinNet(code,host){
     else{if(S&&Date.now()-tS>4000&&!R.peers().some(p=>p.presence&&p.presence.host)){toast('Host opuścił pokój');leave();return}if(S)render()}});
   try{await R.presence({name:me.name,col:me.col,host,ts:Date.now()})}catch(e){}
   if(!R)return;
-  if(host){S={ph:'lobby',mode:'classic',nb:0,pl:[null,null,null,null],sid:0};sync()}
+  if(host){S={ph:'lobby',mode:m||'classic',nb:0,pl:[null,null,null,null],sid:0};sync()}
   else{show('lobby');$('#lw').innerHTML='<p id="onlineStatus">Łączenie z pokojem…</p>';R.emit('ask',{}).catch(()=>{});
     setTimeout(()=>{if(R&&!S)R.emit('ask',{}).catch(()=>{})},1500);
     setTimeout(()=>{if(R&&!S){toast('Nie znaleziono pokoju '+code);leave()}},6000)}}
@@ -277,12 +282,11 @@ const modeName=m=>m==='special'?'Z dodatkami ✨':'Klasyczny';
 function renderLobby(){
   const net=ctx.mode==='net',can=!net||isHost,cnt=S.pl.filter(Boolean).length;
   const hum=S.pl.filter(p=>p&&!p.bot).length;
-  const mode=(m,ic,d)=>`<button class="og-mode mode${(S.mode==='special')===(m==='special')?' on':''}" data-m="${m}"${can?'':' disabled'}><span>${ic}</span><b>${modeName(m)}</b><small>${d}</small></button>`;
   $('#lw').innerHTML=`${net?`<div class="og-codewrap">Kod pokoju<div class="og-code" id="lcode">${esc(ctx.code)}</div></div>`:'<div class="og-codewrap"><b>Gra z botami</b></div>'}
-  <div id="onlineStatus">Gracze: ${cnt}. ${can?(cnt<2?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Wybierz tryb i zacznij!'):'Czekaj, aż host rozpocznie grę.'}</div>
+  <div id="onlineStatus">Gracze: ${cnt}. ${can?(cnt<2?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Możesz rozpocząć grę.'):'Czekaj, aż host rozpocznie grę.'}</div>
   <div id="onlinePlayers">${S.pl.map((p,i)=>p?`<div>${av(p.c,p.n)} ${i+1}. ${esc(p.n)}${p.host?' <b style="color:#f2c230">(host)</b>':''}${p.p===myPeer()&&!p.bot?' <b>(Ty)</b>':''}${p.bot?' 🤖':''}</div>`:'').join('')}</div>
   <div class="og-step"><button class="og-btn og-ghost" id="mi" aria-label="Mniej botów"${!can||S.nb<=0||(!net&&S.nb<=1)?' disabled':''}>−</button><span>Boty: ${S.nb}</span><button class="og-btn og-ghost" id="pu" aria-label="Więcej botów"${!can||hum+S.nb>=4?' disabled':''}>＋</button></div>
-  <div class="og-modes">${mode('classic','🎲','Szóstka wyprowadza pionek, bicie, dokładne wejście do domu.')}${mode('special','✨','⚡ teleport o 10 pól + rzut, 🛡 bezpieczne pola startowe.')}</div>
+  <div id="onlineMoney">Tryb gry: ${modeName(S.mode)}</div>
   ${can?`<button class="og-btn og-gold" id="st0"${cnt<2?' disabled':''}>Rozpocznij grę</button>`:''}
   ${net?'<button class="og-btn og-ghost" id="cp" style="margin-top:10px">📋 Kopiuj kod pokoju</button>':''}`}
 
@@ -367,12 +371,16 @@ $('#lobby').addEventListener('click',e=>{
   else if(b.id==='st0'){au();startGame()}});
 $('#win').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='ag')backToLobby();else if(b.id==='mn2')leave()});
 const au=()=>{if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC&&AC.state==='suspended')AC.resume()};
-const mkCode=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
-$('#bC').onclick=()=>{au();sfx.ui();joinNet(mkCode(),true)};
-$('#bJ').onclick=()=>{au();sfx.ui();const c=$('#ci').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c)){toast('Kod ma 4 znaki');return}joinNet(c,false)};
-$('#bSJ').onclick=()=>{au();sfx.ui();const p=$('#joinArea'),o=p.style.display==='block';p.style.display=o?'none':'block';if(!o)setTimeout(()=>$('#ci').focus(),60)};
+const mkCode=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
+let kind='';
+const pane=k=>{const p=$('#ogMode'),was=p.style.display==='block'&&kind===k;kind=k;$('#joinArea').style.display='none';p.style.display=was?'none':'block'};
+$('#bC').onclick=()=>{au();sfx.ui();pane('online')};
+$$('#ogMode .og-mode').forEach(x=>x.onclick=()=>{au();sfx.ui();$('#ogMode').style.display='none';kind==='local'?startLocal(x.dataset.m):joinNet(mkCode(),true,x.dataset.m)});
+$('#bJ').onclick=()=>{au();sfx.ui();const c=$('#ci').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){toast('Kod ma 5 znaków');return}joinNet(c,false)};
+$('#bSJ').onclick=()=>{au();sfx.ui();$('#ogMode').style.display='none';const p=$('#joinArea'),o=p.style.display==='block';p.style.display=o?'none':'block';if(!o)setTimeout(()=>$('#ci').focus(),60)};
 $('#ci').onkeydown=e=>{if(e.key==='Enter')$('#bJ').click()};
-$('#bL').onclick=()=>{au();sfx.ui();GEN++;ctx={mode:'local'};isHost=true;V={};lastRoll=-1;shw.length=0;boardKey='';S={ph:'lobby',mode:'classic',nb:3,pl:[null,null,null,null],sid:0};rebuildLocal();render()};
+$('#bL').onclick=()=>{au();sfx.ui();pane('local')};
+function startLocal(m){GEN++;ctx={mode:'local'};isHost=true;V={};lastRoll=-1;shw.length=0;boardKey='';S={ph:'lobby',mode:m,nb:3,pl:[null,null,null,null],sid:0};rebuildLocal();render()}
 function openMenu(){closeMenu();const d=document.createElement('div');d.id='menu';
 d.innerHTML=`<div class="box"><h2>Menu</h2><div class="row">Głośność dźwięku: <b id="vv">${Math.round(vol*100)}%</b></div><input type="range" id="vs" min="0" max="100" value="${Math.round(vol*100)}" aria-label="Głośność"><button data-a="res">Wznów grę</button><button data-a="rules">Zasady</button>${ctx&&ctx.mode==='net'?`<button data-a="code">Kod pokoju: ${esc(ctx.code)}</button>`:''}<button data-a="new">Nowa gra</button><button data-a="hub">Menu główne</button></div>`;
 document.body.appendChild(d);
