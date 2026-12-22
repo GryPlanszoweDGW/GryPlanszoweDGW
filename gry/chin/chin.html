@@ -72,7 +72,6 @@
 <li><b>Z dodatkami ✨:</b> ⚡ teleportuje o 10 pól i daje rzut, 🛡 pola startowe są bezpieczne.</li>
 </ul>
 <button class="btn" id="rx" style="width:100%">Zamknij</button></div></div>
-<button id="gmb" hidden>Menu</button>
 <div id="toast"></div><div id="conf"></div>
 
 <script>
@@ -177,7 +176,7 @@ function pegFaces(){
 }
 window.__chRedraw=()=>{if(!S)return;if(!$('#lobby').hidden)renderLobby();else if(!$('#game').hidden)render()};
 addEventListener('resize',pegFaces);
-const show=id=>{['home','lobby','game'].forEach(k=>$('#'+k).hidden=k!==id);$('#gmb').hidden=id!=='game';if(id!=='game')closeMenu()};
+const show=id=>{['home','lobby','game'].forEach(k=>$('#'+k).hidden=k!==id);if(id!=='game')closeMenu()};
 function closeMenu(){const d=$('#menu');if(d)d.remove()}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 
@@ -394,16 +393,8 @@ $('#bSJ').onclick=()=>{au();sfx.ui();$('#ogMode').style.display='none';const p=$
 $('#ci').onkeydown=e=>{if(e.key==='Enter')$('#bJ').click()};
 $('#bL').onclick=()=>{au();sfx.ui();pane('local')};
 function startLocal(m){GEN++;ctx={mode:'local'};isHost=true;V={};lastRoll=-1;shw.length=0;boardKey='';S={ph:'lobby',mode:m,nb:3,pl:[null,null,null,null],sid:0};rebuildLocal();render()}
-function openMenu(){closeMenu();const d=document.createElement('div');d.id='menu';
-d.innerHTML=`<div class="box"><h2>Menu</h2><button data-a="res">Wznów grę</button><button data-a="rules">Zasady</button>${ctx&&ctx.mode==='net'?`<button data-a="code">Kod pokoju: ${esc(ctx.code)}</button>`:''}<button data-a="new">Nowa gra</button><button data-a="hub">Menu główne</button></div>`;
-document.body.appendChild(d);
-d.onclick=e=>{const a=e.target.dataset.a;if(!a)return;
- if(a==='code'){$('#cc').click();return}
- if(a==='new'||a==='hub'){d.querySelector('.box').innerHTML=`<h2>${a==='new'?'Zacząć od nowa?':'Wyjść do menu głównego?'}</h2><div class="row">Obecna gra zostanie przerwana.</div><button data-a="${a}Y">Tak</button><button class="skip" data-a="res">Anuluj</button>`;return}
- closeMenu();if(a==='rules')$('#rules').hidden=false;if(a==='newY')leave();if(a==='hubY')toHub()}}
 function toHub(){let d=null;try{d=window.parent!==window&&window.parent.document}catch(e){}
  const q=d&&(d.querySelector('[id*="chin" i] .gmenu')||d.querySelector('.gmenu'));if(q)q.click();else location.reload()}
-$('#gmb').onclick=()=>{sfx.ui();openMenu()};
 $$('.og-back').forEach(b=>b.onclick=()=>{if(!$('#lobby').hidden)leave();toHub()});
 $('#bk').onclick=()=>{sfx.ui();const b=$('#bk');if(b.dataset.ask){clearTimeout(b.t);b.dataset.ask='';b.textContent='←';leave();return}b.dataset.ask='1';b.textContent='Wyjść?';b.t=setTimeout(()=>{b.dataset.ask='';b.textContent='←'},3000)};
 $('#cc').onclick=()=>{try{navigator.clipboard.writeText(ctx.code);toast('Skopiowano kod')}catch(e){toast('Kod: '+ctx.code)}};
