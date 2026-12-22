@@ -449,8 +449,7 @@ function lgHostStart(){
     const local=`<div class="ob-subdrop" id="lgpLocal" ${d('local')}><label>Jaką grę tworzysz?</label><div class="ob-modes">${lgModeCards('lgLocalMode(%)')}</div></div>`;
     const gap='<div style="height:12px"></div>';
     return obShell(Object.assign({key:'lg-start',tiles:['Ł','A','B','C'],sub:'Zgadnij hasło. Przechytrz znajomych.',msg:m,
-    body:`<div class="ob-pane"><label>Zgadywanie literek</label><p class="ob-note">Każdy gracz wpisuje tajne hasło, a pozostali próbują je odgadnąć. Wskazówki podpowiadają, czy szukana litera jest wcześniej, czy później w polskim alfabecie.</p>
-      ${obBtn('Utwórz pokój','🏠',"lgPane('create')",'gold',!online)}${create}${gap}
+    body:`<div class="ob-pane">${obBtn('Utwórz pokój','🏠',"lgPane('create')",'gold',!online)}${create}${gap}
       ${obBtn('Dołącz do znajomego','🚪',"lgPane('join')",'white',!online)}${join}${gap}
       ${obBtn('Gra lokalnie na jednym urządzeniu','🎲',"lgPane('local')",'ghost',false,'ob-sm')}${local}</div>
     ${online?'':'<p class="ob-net">Gra online wymaga uruchomienia na hostingu z Firebase.</p>'}
