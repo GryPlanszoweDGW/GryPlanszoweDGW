@@ -147,8 +147,6 @@ html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 
 /* przycisk „Menu główne” (jak w Monopoly) */
-.ms-back{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;z-index:5;margin:0;font:inherit;font-weight:600;font-size:16px;background:#00000040;color:#fff;border:2px solid #ffffff55;border-radius:999px;padding:7px 16px;cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .15s}
-.ms-back:hover{background:#00000066;transform:translateX(-3px)}
 .ms-wrap{padding-top:44px}
 .ms-panel #nmWrap[hidden]+label{margin-top:0}
 /* przyciski trybów lokalnych – półprzezroczysta ramka jak w Monopoly */
