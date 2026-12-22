@@ -66,7 +66,7 @@
 </script>
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sel='.ob:not(.ob-compact)';
+  var sel='.ob';
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -156,11 +156,6 @@ function czScreen(){
 }
 function czAccSync(){try{const a=String((typeof ACC!=='undefined'&&ACC.nick)||'').trim().slice(0,14),c=(typeof ACC!=='undefined'&&/^#[0-9a-f]{6}$/i.test(ACC.col||''))?ACC.col:'';if(a)CZ.nick=a;if(c)CZ.col=c}catch(e){}}
 function czPane(p){CZ.pane=CZ.pane===p?'':p;czRefresh();if(CZ.pane==='join')setTimeout(()=>{const e=document.getElementById('czjoin');if(e)e.focus()},60)}
-/* jedyny przycisk „Menu główne” w lobby (jak w Monopoly) – klik w pasek rodzica, który jest wtedy ukryty */
-function czHub(){
-  try{const g=parent.document.querySelector('#czolko .gmenu')||parent.document.querySelector('.gmenu');if(g){g.click();return}}catch(e){}
-  try{parent.postMessage({type:'gmenu-back'},'*')}catch(e){}
-}
 function czStartHTML(m){czAccSync();
   const net=czNet(),cat=CZ.cmode==='cat',pn=CZ.pane||'';
   const create=pn==='create'?`<div class="ob-pane">
@@ -170,7 +165,6 @@ function czStartHTML(m){czAccSync();
   const join=pn==='join'?`<div class="ob-pane"><label for="czjoin">Kod pokoju od znajomego</label><input id="czjoin" class="cd" maxlength="5" placeholder="A8K2Q" autocomplete="off" value="${lgEsc(CZ.joinCode||'')}" oninput="CZ.joinCode=this.value" onkeydown="if(event.key==='Enter')czJoin()">
     ${obBtn('Dołącz','🚪','czJoin()','gold',!net)}</div>`:'';
   return obShell({key:'cz-start',host:'#cz',theme:'cz',words:['CZÓŁKO'],tiles:['🧠','❓','💬','🎭'],sub:'Zgadnij swoje hasło, zadając pytania.',msg:m,
-  back:{label:'← Menu główne',onclick:'czHub()'},
   body:`${obBtn('Utwórz pokój','🏠',"czPane('create')",'gold')}${obBtn('Dołącz do znajomego','🚪',"czPane('join')",'white')}
   ${create}${join}
   ${net?'':'<p class="ob-net">Czółko wymaga pokoju online, bo każdy widzi inne hasła. Działa po wgraniu gry na własny hosting z Firebase.</p>'}
