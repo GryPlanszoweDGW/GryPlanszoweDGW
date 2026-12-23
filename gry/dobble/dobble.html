@@ -89,10 +89,12 @@ window.__dblJoin=async function(name){
   var uid=await B.auth();
   var path='tttRooms/'+String(name).toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
   var ref=B.db.ref(path),pr=ref.child('peers'),ms=ref.child('msgs');
-  var cache={},pc=[],h={},gone=false,first=true;
+  var cache={},pc=[],h={},gone=false,first=true,myP={t:B.ts};
   var startKey=ms.push().key;
   await pr.child(uid).set({t:B.ts});
   try{pr.child(uid).onDisconnect().remove()}catch(e){}
+  var conn=B.db.ref('.info/connected');
+  var onConn=conn.on('value',function(s){if(s.val()!==true||gone)return;pr.child(uid).onDisconnect().remove();pr.child(uid).set(myP).catch(function(){})});
   function fire(c){pc.forEach(function(f){try{f(c)}catch(e){console.error(e)}})}
   var onVal=pr.on('value',function(s){
     var v=s.val()||{},joined=[],left=[];
@@ -108,11 +110,11 @@ window.__dblJoin=async function(name){
   return{
     uid:uid,
     peers:function(){return Object.keys(cache).map(function(k){return{peer:k,isMe:k===uid,presence:cache[k]||{}}})},
-    presence:function(o){cache[uid]=o;return pr.child(uid).set({t:B.ts,p:o})},
+    presence:function(o){cache[uid]=o;myP={t:B.ts,p:o};return pr.child(uid).set(myP)},
     on:function(t,f){(h[t]=h[t]||[]).push(f);return function(){h[t]=(h[t]||[]).filter(function(x){return x!==f})}},
     onPeers:function(f){pc.push(f);return function(){pc=pc.filter(function(x){return x!==f})}},
     emit:function(t,d){if(gone)return Promise.resolve();var r=ms.push();var p=r.set({t:t,peer:uid,data:d===undefined?null:d,ts:B.ts});setTimeout(function(){r.remove().catch(function(){})},20000);return p},
-    leave:function(){if(gone)return Promise.resolve();gone=true;try{pr.off('value',onVal);q.off('child_added',onMsg)}catch(e){}
+    leave:function(){if(gone)return Promise.resolve();gone=true;try{conn.off('value',onConn);pr.off('value',onVal);q.off('child_added',onMsg)}catch(e){}
       try{pr.child(uid).onDisconnect().cancel()}catch(e){}
       return pr.child(uid).remove().then(function(){return pr.once('value')}).then(function(s){if(!s.val())return ref.remove()}).catch(function(){})}
   };
@@ -137,7 +139,7 @@ const MAXP=Infinity;
 function buildDeck(players){const need=players+Math.max(30,players*10),d=[];while(d.length<need)d.push(...shuffle([...CARDS.keys()]));return d.slice(0,need)}
 /* następna karta na środek: inna niż obecna i niż karty w rękach, o ile się da */
 function takeCard(deck,used){for(let i=deck.length-1;i>=0;i--)if(!used.includes(deck[i]))return deck.splice(i,1)[0];return deck.pop()}
-let room=null,myId=null,isHost=false,code='',st=null,sv=0,unsubs=[],lockUntil=0,pending=[],ptimer=null,doneRec='';
+let room=null,myId=null,isHost=false,code='',st=null,sv=0,unsubs=[],lockUntil=0,pending=[],ptimer=null,doneRec='',claimTimer=null;
 
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -206,9 +208,10 @@ function onPeers(ch){
   if(!st){renderLobby();return}
   if(isHost){
     if(ch.joined.length)emitState();
-    ch.left.forEach(l=>dropPlayer(l.peer));
+    ch.left.forEach(l=>setTimeout(()=>{if(room&&!room.peers().some(p=>p.peer===l.peer))dropPlayer(l.peer)},15000));
   }else if(ch.left.length&&!peerList().some(p=>p.presence.h)&&st.status!=='done'){
-    toast('Gospodarz wyszedł z pokoju.');setTimeout(()=>{if(room)leave()},1800);
+    const r=room;
+    setTimeout(()=>{if(room!==r||peerList().some(p=>p.presence.h))return;toast('Gospodarz wyszedł z pokoju.');setTimeout(()=>{if(room===r)leave()},1800)},15000);
   }
   if(st)render();
 }
@@ -253,7 +256,7 @@ function emitState(){
 function onClaim(m){
   if(!isHost||!st||st.status!=='play')return;
   const d=m.data||{};
-  if(d.round!==st.round||!st.hands[m.peer])return;
+  if(d.round!==st.round||!st.hands[m.peer]){emitState();return}
   if(!CARDS[st.center].includes(d.sym)||!CARDS[st.hands[m.peer]].includes(d.sym))return;
   pending.push({peer:m.peer,ts:m.ts});
   if(!ptimer)ptimer=setTimeout(resolveClaims,350); /* okno 350 ms: wygrywa najwcześniejszy czas serwera */
@@ -281,6 +284,7 @@ function onState(m){
   const s=m.data;if(!s||!s.v||s.v<(st&&st.v||0))return;
   if(!s.ord||!s.ord.some(p=>p.id===myId)){
     if(!st){err('Gra już trwa – poczekaj na kolejną rundę.')}
+    else{lockUntil=Infinity;toast('Połączenie zostało przerwane – nie bierzesz już udziału w tej rundzie.')}
     return;
   }
   st=s;render();
@@ -318,8 +322,11 @@ function scoreboard(sel,big){
 function pick(sym){
   if(!st||st.status!=='play'||Date.now()<lockUntil)return;
   if(CARDS[st.center].includes(sym)){
-    room.emit('claim',{round:st.round,sym}).catch(()=>{});
-    toast('Sprawdzam…');
+    const round=st.round,send=()=>room.emit('claim',{round,sym}).catch(()=>{});
+    const waiting=()=>room&&st&&st.status==='play'&&st.round===round&&Date.now()>=lockUntil;
+    send();toast('Sprawdzam…');
+    clearTimeout(claimTimer);
+    claimTimer=setTimeout(()=>{if(!waiting())return;send();claimTimer=setTimeout(()=>{if(waiting())toast('Brak odpowiedzi gospodarza – kliknij jeszcze raz.')},3000)},2000);
   }else{
     lockUntil=Date.now()+1500;$('#mine').classList.add('lock');toast('Pudło! Blokada 1,5 s');
     setTimeout(()=>{$('#mine').classList.remove('lock');if(st&&st.status==='play')toast('')},1500);
