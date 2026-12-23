@@ -121,7 +121,7 @@ async function islaJoin(){
 }
 function islaDetach(){try{if(ISL.ref&&ISL.listener)ISL.ref.off('value',ISL.listener)}catch(e){}ISL.ref=null;ISL.listener=null}
 function islaAttach(ref,code){
-  islaDetach();ISL.ref=ref;ISL.code=code;ISL.round=0;ISL.msg='';ISL.pendingSeed=null;ISL.boardSeed=null;
+  islaDetach();ISL_AV={};ISL.ref=ref;ISL.code=code;ISL.round=0;ISL.msg='';ISL.pendingSeed=null;ISL.boardSeed=null;
   ISL.listener=ref.on('value',snap=>islaOnRoom(snap.val()),err=>{ISL.msg='Błąd połączenia: '+err.message;islaLobby()});
   islaPost({cmd:'lock',label:islaLockMsg()});
   islaRender();islaLobby();
@@ -172,10 +172,23 @@ function islaRender(){
 }
 function islaCloseLobby(){const d=document.getElementById('islalobby');if(d)d.remove()}
 /* Ekran pokoju jest teraz rysowany w grze (gry/tukan/tukan.html) – tu tylko wysyłamy mu stan pokoju. */
+/* awatar + czapka graczy do ekranu pokoju Tukana (dane z publicUsers/{uid}) */
+let ISL_AV={};
+function islaAvatar(p,me){
+  const name=p.name||'Gracz';
+  let u=ISL_AV[p.id];
+  if(p.id===me&&ACC.user)u={avatar:ACC.avatar,hat:ACC.hat};
+  else if(!u){
+    u=ISL_AV[p.id]={};
+    fbDB.ref('publicUsers/'+p.id).once('value').then(s=>{const v=s.val();if(!v)return;u.avatar=accAvatarOk(v.avatar);u.hat=hatOk(v.hat);islaLobbyRefresh()}).catch(()=>{});
+  }
+  /* gra siedzi w gry/tukan/, więc ścieżki do obrazków czapek muszą być pełne */
+  return accAvatarHTML(u.avatar,p.color,40,name,u.hat).replace(/src="(assets\/[^"]+)"/g,(m,s)=>'src="'+new URL(s,document.baseURI).href+'"');
+}
 function islaRoomInfo(){
   const me=typeof onlinePlayerId!=='undefined'?onlinePlayerId:null;
   return{cmd:'room',code:ISL.code,variant:ISL.board==='isla-grande'?'grande':'petit',host:ISL.host===me,max:6,min:1,round:ISL.round,
-    players:ISL.players.map(p=>({name:p.name,color:p.color,host:p.id===ISL.host,me:p.id===me}))};
+    players:ISL.players.map(p=>({name:p.name,color:p.color,av:islaAvatar(p,me),host:p.id===ISL.host,me:p.id===me}))};
 }
 function islaLobbyRefresh(){if(ISL.ref)islaPost(islaRoomInfo())}
 function islaLobby(){
