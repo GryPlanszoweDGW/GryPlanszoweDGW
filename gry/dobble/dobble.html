@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="dobble.css">
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sel='#home.on';
+  var sel='#onlineGate';
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -28,38 +28,25 @@
 <h1>Dobble<span>!</span></h1>
 <p class="sub">Znajdź wspólny symbol szybciej niż reszta.</p>
 
-<section class="screen on" id="home">
-  <div class="dh-bg" aria-hidden="true" id="dhBg"></div>
-  <div class="dh-wrap">
-    <div class="dh-logo" role="img" aria-label="Dobble" id="dhLogo"></div>
-    <div class="dh-tiles" aria-hidden="true"><i>🍀</i><i>⚡</i><i>🎯</i><i>🌙</i></div>
-    <p class="dh-sub">Znajdź wspólny symbol szybciej niż reszta.</p>
-    <div class="dh-main">
-      <button class="dh-btn dh-gold" id="mk"><span class="dh-ic">🏠</span><span>Utwórz pokój</span></button>
-      <button class="dh-btn dh-white" id="dhJoinBtn" type="button"><span class="dh-ic">🚪</span><span>Dołącz do znajomego</span></button>
+<section class="screen on" id="onlineGate">
+  <div class="og-bg" aria-hidden="true" id="ogBg"></div>
+  <div class="og-wrap">
+    <div class="og-logo" role="img" aria-label="Dobble" id="ogLogo"></div>
+    <p class="og-sub">Znajdź wspólny symbol szybciej niż reszta.</p>
+    <div class="og-main">
+      <button id="createOnline" class="og-btn og-gold"><span class="og-ic">🏠</span><span>Utwórz pokój</span></button>
+      <button id="showJoin" class="og-btn og-red"><span class="og-ic">🚪</span><span>Dołącz do znajomego</span></button>
     </div>
-    <div id="dhJoinPane" class="dh-joinpane"><label for="jc">Kod pokoju od znajomego</label>
-      <div class="dh-join"><input id="jc" class="cd" maxlength="4" placeholder="KOD" autocomplete="off"><button class="dh-btn dh-green" id="jn"><span>Dołącz</span></button></div></div>
-    <div class="err" id="herr" role="alert"></div>
-    <p class="dh-net" id="net"></p>
-  </div>
-</section>
-
-<section class="screen" id="lobby">
-  <div class="dh-bg" aria-hidden="true" id="dhBg2"></div>
-  <div class="dh-wrap">
-    <div class="dh-logo" role="img" aria-label="Dobble" id="dhLogo2"></div>
-    <p class="dh-sub">Znajdź wspólny symbol szybciej niż reszta.</p>
-    <div class="dh-lobby">
-      <div class="lb-codewrap">Kod pokoju<div class="lb-code" id="lcode"></div></div>
-      <div id="lstat"></div>
-      <div id="plist"></div>
-      <div id="lmode">Tryb gry: klasyczny · 2+ graczy</div>
-      <button class="dh-btn dh-gold" id="st" style="display:none">Rozpocznij grę</button>
-      <button class="dh-btn dh-ghost" id="cp">📋 Kopiuj kod pokoju</button>
-      <button class="dh-btn dh-ghost" id="lv" style="display:none">Anuluj</button>
+    <div id="joinArea" class="og-pane"><label for="roomCode"><b>Kod pokoju od znajomego</b></label>
+      <div class="og-join"><input id="roomCode" maxlength="5" placeholder="A8K2Q" autocomplete="off"><button id="joinOnline" class="og-btn og-green">Dołącz</button></div></div>
+    <div id="onlineLobby" class="og-lobby">
+      <div class="og-codewrap">Kod pokoju<div class="og-code" id="roomCodeLabel"></div></div>
+      <div id="onlineStatus">Oczekiwanie na graczy…</div>
+      <div id="onlinePlayers"></div><div id="onlineMoney">Tryb gry: klasyczny · 2+ graczy</div>
+      <button id="startOnline" class="og-btn og-gold" style="display:none">Rozpocznij grę</button>
+      <button id="copyRoom" class="og-btn og-ghost" style="margin-top:10px">📋 Kopiuj kod pokoju</button>
     </div>
-    <div class="err" id="lerr" role="alert"></div>
+    <div id="onlineError" role="alert"></div>
   </div>
 </section>
 
@@ -92,6 +79,12 @@ window.__dblStats=function(code,gid,players,r){try{if(B)B.stats(code,gid,players
 window.__dblNet=!!(B&&B.net());
 window.__dblUser=function(uid){return B&&B.db?B.db.ref('publicUsers/'+uid).once('value').then(function(s){return s.val()}):Promise.resolve(null)};
 if(!B||!B.net())return;
+/* podgląd pokoju bez dołączania (żeby błędny kod nie otwierał poczekalni) */
+window.__dblPeek=async function(name){
+  var uid=await B.auth();
+  var s=await B.db.ref('tttRooms/'+name+'/peers').once('value');
+  return{uid:uid,peers:s.val()||{}};
+};
 window.__dblJoin=async function(name){
   var uid=await B.auth();
   var path='tttRooms/'+String(name).toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
@@ -128,9 +121,8 @@ window.__dblJoin=async function(name){
 </script>
 <script>
 const $=s=>document.querySelector(s);
-(function(){const lg2=document.getElementById('dhLogo2');'DOBBLE!'.split('').forEach((c,i)=>{const b=document.createElement('b');b.style.setProperty('--i',i);b.textContent=c;lg2.appendChild(b)});
-const lg=document.getElementById('dhLogo');'DOBBLE!'.split('').forEach((c,i)=>{const b=document.createElement('b');b.style.setProperty('--i',i);b.textContent=c;lg.appendChild(b)});
-document.querySelectorAll('.dh-bg').forEach(bg=>['🍀','⚡','🎯','🌙','🍎','⭐','🎈','🐞','🍀','🔑','🎲','🍕'].forEach((e,i)=>{const s=document.createElement('span');s.textContent=e;s.style.left=((i*8.7+3)%96)+'%';s.style.animationDuration=(14+(i*5)%11)+'s';s.style.animationDelay='-'+((i*3.3)%14)+'s';bg.appendChild(s)}))})();
+(function(){const lg=document.getElementById('ogLogo');'DOBBLE!'.split('').forEach((c,i)=>{const b=document.createElement('b');b.style.setProperty('--i',i);b.textContent=c;lg.appendChild(b)});
+const bg=document.getElementById('ogBg');['🍀','⚡','🎯','🌙','🍎','⭐','🎈','🐞','🍀','🔑','🎲','🍕'].forEach((e,i)=>{const s=document.createElement('span');s.textContent=e;s.style.left=((i*8.7+3)%96)+'%';s.style.animationDuration=(14+(i*5)%11)+'s';s.style.animationDelay='-'+((i*3.3)%14)+'s';bg.appendChild(s)})})();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const HEX=/^#[0-9a-f]{6}$/i;
@@ -152,14 +144,6 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const cleanN=v=>String(v||'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202f<>&]/g,'').trim().slice(0,14);
 function myName(){return cleanN(window.__dblNick&&window.__dblNick())||'Gracz'}
 function myCol(){const c=window.__dblCol&&window.__dblCol();return HEX.test(c||'')?c:'#2a9df4'}
-
-/* ---------- nick z konta ---------- */
-(function(){
-  const n=cleanN(window.__dblNick&&window.__dblNick());
-  if(!window.__dblNet){$('#net').textContent='Pokoje online są niedostępne (brak połączenia z Firebase).';$('#mk').disabled=true;$('#jn').disabled=true}
-  else if(n)$('#net').textContent='Grasz jako '+n+' – wyniki trafią do Twoich statystyk.';
-  else $('#net').textContent='Zaloguj się na konto, aby wyniki liczyły się do statystyk.';
-})();
 
 /* ---------- rysowanie kart ---------- */
 function rnd(seed){let s=seed*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280}}
@@ -185,33 +169,37 @@ function peerList(){
   const L=room?room.peers():[];
   return L.sort((a,b)=>(b.presence.h?1:0)-(a.presence.h?1:0)||(+a.presence.ts||0)-(+b.presence.ts||0)||(a.peer<b.peer?-1:1));
 }
+const err=t=>{$('#onlineError').textContent=t||''};
+let busy=false,me=null;
 async function connect(host){
-  $('#herr').textContent='';
-  let c=host?Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUWXYZ'[Math.floor(Math.random()*22)]).join(''):$('#jc').value.trim().toUpperCase();
-  if(c.length!==4){$('#herr').textContent='Kod ma 4 litery.';return}
-  $('#mk').disabled=$('#jn').disabled=true;
+  if(busy)return;busy=true;err('');
   try{
-    room=await window.__dblJoin('dobble-'+c.toLowerCase());
-    myId=room.uid;code=c;isHost=host;st=null;sv=0;pending=[];doneRec='';
-    await room.presence({n:myName(),c:myCol(),h:host,ts:Date.now()});
-    unsubs=[room.on('s',onState),room.on('claim',onClaim),room.onPeers(onPeers)];
-    setCode(c);show('lobby');renderLobby();$('#lerr').textContent='';
+    if(!window.__dblJoin)throw new Error('Brak połączenia z platformą — otwórz grę przez index.html.');
+    const c=host?Math.random().toString(36).slice(2,7).toUpperCase():$('#roomCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+    if(c.length!==5)throw new Error('Wpisz pięcioznakowy kod pokoju.');
+    const name='dobble-'+c.toLowerCase();
     if(!host){
-      await sleep(3000);
-      if(!room)return;
-      const L=peerList();
-      if(!L.some(p=>p.presence.h)){leave();$('#herr').textContent='Nie znaleziono pokoju o kodzie '+c+'.';return}
-      if(L.length>MAXP&&!L.slice(0,MAXP).some(p=>p.isMe)){leave();$('#herr').textContent='Pokój jest pełny (max '+MAXP+' graczy).'}
+      const r=await window.__dblPeek(name),all=Object.values(r.peers).map(p=>p&&p.p||{}),h=all.find(p=>p.h);
+      if(!h)throw new Error('Nie znaleziono pokoju o takim kodzie.');
+      if(h.g&&!r.peers[r.uid])throw new Error('Ta rozgrywka już się rozpoczęła.');
     }
+    room=await window.__dblJoin(name);
+    myId=room.uid;code=c;isHost=host;st=null;sv=0;pending=[];doneRec='';
+    me={n:myName(),c:myCol(),h:host,ts:Date.now()};
+    await room.presence(me);
+    unsubs=[room.on('s',onState),room.on('claim',onClaim),room.onPeers(onPeers)];
+    $('#roomCodeLabel').textContent=c;$('#joinArea').style.display='none';
+    $('#onlineGate').classList.add('inlobby');show('onlineGate');renderLobby();
   }catch(e){
-    room=null;$('#herr').textContent=e&&e.message||('Nie udało się połączyć ('+(e&&e.code||'błąd')+').');show('home');
-  }
-  $('#mk').disabled=$('#jn').disabled=!window.__dblNet;
+    if(room)leave();
+    err((host?'Nie udało się utworzyć pokoju: ':'Nie udało się dołączyć: ')+(e&&e.message||e&&e.code||'błąd'));
+  }finally{busy=false}
 }
 function leave(){
   unsubs.forEach(u=>u());unsubs=[];clearTimeout(ptimer);ptimer=null;pending=[];
   if(room)room.leave().catch(()=>{});
-  room=null;st=null;sv=0;show('home');
+  room=null;st=null;sv=0;
+  $('#onlineGate').classList.remove('inlobby');$('#joinArea').style.display='none';err('');show('onlineGate');
 }
 function onPeers(ch){
   if(!room)return;
@@ -224,7 +212,6 @@ function onPeers(ch){
   }
   if(st)render();
 }
-function setCode(c){$('#lcode').textContent=c}
 /* avatary i czapki ze strony (jak w literkach) */
 const AVC={};
 function pav(uid,color,size,name){
@@ -238,9 +225,9 @@ function pav(uid,color,size,name){
 function renderLobby(){
   if(!room||st)return;
   const L=peerList().slice(0,MAXP);
-  $('#plist').innerHTML=L.map((p,i)=>{const n=cleanN(p.presence.n)||'…';return `<div>${pav(p.peer,p.presence.c,38,n)} ${i+1}. ${esc(n)}${p.presence.h?' <b class="lb-host">(host)</b>':''}${p.isMe?' <b>(Ty)</b>':''}</div>`}).join('');
-  $('#lstat').textContent=`Gracze: ${L.length}. ${isHost?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Czekaj, aż host rozpocznie grę.'}`;
-  $('#st').style.display=isHost?'':'none';
+  $('#onlinePlayers').innerHTML=L.map((p,i)=>{const n=cleanN(p.presence.n)||'…';return `<div style="padding:6px 0;border-bottom:1px solid #254433">${pav(p.peer,p.presence.c,38,n)} ${i+1}. ${esc(n)}${p.presence.h?' <b style="color:#f2c230">(host)</b>':''}${p.isMe?' <b>(Ty)</b>':''}</div>`}).join('');
+  $('#onlineStatus').textContent=`Gracze: ${L.length}. ${isHost?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Czekaj, aż host rozpocznie grę.'}`;
+  $('#startOnline').style.display=isHost?'block':'none';
 }
 
 /* ---------- logika gospodarza (sędzia) ---------- */
@@ -252,7 +239,9 @@ function startGame(){
   const ord=L.map(p=>({id:p.peer,n:cleanN(p.presence.n)||'Gracz',c:HEX.test(p.presence.c||'')?p.presence.c:'#2a9df4'}));
   ord.forEach(p=>{hands[p.id]=deck.pop();scores[p.id]=0});
   st={status:'play',gid:Date.now().toString(36),ord,all:ord.map(p=>({uid:p.id,name:p.n})),hands,scores,center:takeCard(deck,Object.values(hands)),deck,round:1,last:null,note:''};
-  pending=[];emitState();
+  pending=[];
+  me.g=1;room.presence(me).catch(()=>{}); /* od teraz nie można dołączyć */
+  emitState();
 }
 function emitState(){
   if(!room||!st)return;
@@ -291,7 +280,7 @@ function onState(m){
   if(isHost||m.isMe)return;
   const s=m.data;if(!s||!s.v||s.v<(st&&st.v||0))return;
   if(!s.ord||!s.ord.some(p=>p.id===myId)){
-    if(!st){$('#lerr').textContent='Gra już trwa – poczekaj na kolejną rundę.'}
+    if(!st){err('Gra już trwa – poczekaj na kolejną rundę.')}
     return;
   }
   st=s;render();
@@ -350,16 +339,18 @@ function finish(){
 }
 
 /* ---------- przyciski ---------- */
-$('#mk').onclick=()=>connect(true);
-$('#jn').onclick=()=>connect(false);
-$('#jc').addEventListener('keydown',e=>{if(e.key==='Enter')connect(false)});
-$('#st').onclick=()=>{if(peerList().length<2){$('#lerr').textContent='Nie udało się rozpocząć gry: Do gry potrzebne są co najmniej 2 osoby.';return}startGame()};
+$('#createOnline').onclick=()=>connect(true);
+$('#showJoin').onclick=()=>{const jp=$('#joinArea'),o=jp.style.display==='block';jp.style.display=o?'none':'block';err('');if(!o)setTimeout(()=>$('#roomCode').focus(),60)};
+$('#joinOnline').onclick=()=>connect(false);
+$('#roomCode').onkeydown=e=>{if(e.key==='Enter')connect(false)};
+$('#startOnline').onclick=()=>{if(peerList().length<2){err('Nie udało się rozpocząć gry: Do gry potrzebne są co najmniej 2 osoby.');return}startGame()};
 $('#again').onclick=startGame;
-$('#lv').onclick=leave;$('#ex').onclick=leave;
+$('#ex').onclick=leave;
 $('#gq').onclick=()=>{if(confirm('Wyjść z gry? Stracisz możliwość zapisania wyniku.'))leave()};
-$('#cp').onclick=()=>{const say=t=>$('#lerr').textContent=t;navigator.clipboard?.writeText(code).then(()=>say('Kod pokoju skopiowany.')).catch(()=>say('Kod pokoju: '+code))};
-(function(){const jp=document.getElementById('dhJoinPane');document.getElementById('dhJoinBtn').onclick=function(){const on=jp.style.display!=='block';jp.style.display=on?'block':'none';if(on)setTimeout(()=>$('#jc').focus(),60)}})();
+$('#copyRoom').onclick=()=>{if(code)navigator.clipboard?.writeText(code).then(()=>err('Kod pokoju skopiowany.')).catch(()=>err('Kod pokoju: '+code))};
 addEventListener('resize',()=>{if(st&&st.status==='play'){$('#center').dataset.c='';$('#mine').dataset.c='';render()}});
+window.__inRoom=function(){return !!room};
+window.__joinFromHub=async function(c){$('#roomCode').value=c;await connect(false)};
 window.__dblLeave=function(){try{if(room)leave()}catch(e){}};
 </script>
 </body>
