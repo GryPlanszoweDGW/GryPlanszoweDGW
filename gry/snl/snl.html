@@ -6,9 +6,9 @@
 <title>Węże i Drabiny</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="snl.css">
-<script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
+<script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby i pokojem) */
 (function(){
-  var sel='#home.on';
+  var sel='#home.on,#lobby.on'; /* ekran startowy i pokój */
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -30,7 +30,7 @@
 <section class="screen sn on" id="home">
   <div class="sn-bg" aria-hidden="true"></div>
   <div class="sn-wrap">
-    <div class="sn-deco" aria-hidden="true"><i>🐍</i><i>🎲</i><i><img src="1fa9c.png" width=60 height=60></i></div>
+    <div class="sn-deco" aria-hidden="true"><i>🐍</i><i>🎲</i><i><img src="1fa9c.png" alt="🪜"></i></div>
     <div class="sn-logo" role="img" aria-label="Węże i Drabiny"><div class="sn-l1" data-t="WĘŻE"></div><div class="sn-l2" data-t="I DRABINY"></div></div>
     <p class="sn-sub">Zagraj ze znajomymi online – stwórz pokój i wyślij im kod!</p>
     <div class="sn-main">
@@ -47,7 +47,7 @@
 <section class="screen sn" id="lobby">
   <div class="sn-bg" aria-hidden="true"></div>
   <div class="sn-wrap">
-    <div class="sn-deco" aria-hidden="true"><i>🐍</i><i>🎲</i><i>🪜</i></div>
+    <div class="sn-deco" aria-hidden="true"><i>🐍</i><i>🎲</i><i><img src="1fa9c.png" alt="🪜"></i></div>
     <div class="sn-logo" role="img" aria-label="Pokój"><div class="sn-l1" data-t="POKÓJ"></div></div>
     <div class="sn-lobby">
       <span class="sn-badge">⏳ Poczekalnia</span>
@@ -285,7 +285,7 @@ $('#cd').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase()
   document.querySelectorAll('.sn-l1,.sn-l2').forEach(function(el){
     el.dataset.t.split('').forEach(function(c,i){var b=document.createElement('b');b.style.setProperty('--i',i+(el.className==='sn-l2'?4:0));b.textContent=c==' '?'\u00a0':c;el.appendChild(b)})});
   var em=['🐍','🪜','🎲','🍀','🐍','🪜','🎲','🏆','🐍','🪜','🎲','🍀'];
-  document.querySelectorAll('.sn-bg').forEach(function(bg){em.forEach(function(e,i){var s=document.createElement('span');s.textContent=e;s.style.left=((i*8.7+3)%96)+'%';s.style.animationDuration=(14+(i*5)%11)+'s';s.style.animationDelay='-'+((i*3.3)%14)+'s';bg.appendChild(s)})});
+  document.querySelectorAll('.sn-bg').forEach(function(bg){em.forEach(function(e,i){var s=document.createElement('span');if(e==='🪜'){var g=new Image();g.src='1fa9c.png';g.alt='';s.appendChild(g)}else s.textContent=e;s.style.left=((i*8.7+3)%96)+'%';s.style.animationDuration=(14+(i*5)%11)+'s';s.style.animationDelay='-'+((i*3.3)%14)+'s';bg.appendChild(s)})});
   var jp=document.getElementById('snJoinPane');
   document.getElementById('snJoinBtn').onclick=function(){var on=jp.style.display!=='block';jp.style.display=on?'block':'none';if(on)setTimeout(function(){document.getElementById('cd').focus()},60)};
   document.getElementById('cd').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('jn').click()});

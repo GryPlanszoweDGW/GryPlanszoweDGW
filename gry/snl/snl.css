@@ -146,3 +146,6 @@ body.ingame .sn-menu{display:none}
 /* ===== brak widocznych pasków przewijania (przewijanie nadal działa) ===== */
 html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+/* drabina jako obrazek – nie każde urządzenie ma emotkę 🪜 */
+.sn-deco img,.sn-bg img{width:1.15em;height:1.15em;vertical-align:middle}
