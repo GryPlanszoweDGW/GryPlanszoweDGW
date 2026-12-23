@@ -13,7 +13,7 @@ html,body{min-height:100%;background:var(--bg);color:var(--t);font-family:'Poppi
 main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:28px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:22px;min-height:100vh}
 h1{font-size:clamp(28px,7vw,40px);font-weight:800;letter-spacing:-.02em;text-align:center;background:linear-gradient(90deg,var(--a),var(--d));-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{color:var(--m);font-size:14px;text-align:center;margin-top:-14px}
-.lv{display:flex;gap:8px;padding:5px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px)}
+.lv{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:5px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px)}
 .lv button{border:0;background:none;color:var(--m);font:600 13px inherit;font-family:inherit;padding:9px 16px;border-radius:999px;cursor:pointer;transition:.3s}
 .lv button.on{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;box-shadow:0 6px 20px rgba(255,61,129,.4)}
 .scene{perspective:1400px;width:100%;max-width:360px;height:440px;margin:6px 0}
@@ -98,6 +98,7 @@ body:not(.menu) #start{display:none}
 
 .st-heat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .st-heat button{font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;background:#ffffff1c;border:3px solid #ffffff55;border-radius:16px;padding:12px 4px;margin:0;font-weight:600;font-size:15px;cursor:pointer;transition:transform .18s cubic-bezier(.2,1.5,.4,1),background .18s,border-color .18s}
+.st-heat button.mix{grid-column:1/-1}
 .st-heat button i{font-style:normal;font-size:20px;min-height:26px;transition:transform .3s}
 .st-heat button:hover{transform:translateY(-5px);background:#ffffff33;border-color:#ffd84a}
 .st-heat button:hover i{transform:scale(1.2) rotate(-10deg)}
