@@ -52,12 +52,12 @@
 
 <section class="screen table" id="game">
   <div class="top"><button class="w" id="gq">← wyjdź</button><span>Zostało kart: <b id="left"></b></span></div>
-  <div class="lbl">Karta środkowa</div>
-  <div id="center" class="cardc"></div>
-  <div id="toast" class="toast"></div>
-  <div class="lbl">Twoja karta – kliknij wspólny symbol</div>
-  <div id="mine" class="cardc me"></div>
   <div id="score" class="score"></div>
+  <div id="toast" class="toast"></div>
+  <div class="arena">
+    <div class="slot"><div class="lbl">Karta środkowa</div><div id="center" class="cardc"></div></div>
+    <div class="slot"><div class="lbl">Twoja karta – kliknij wspólny symbol</div><div id="mine" class="cardc me"></div></div>
+  </div>
 </section>
 
 <section class="screen" id="end">
@@ -216,7 +216,7 @@ function onPeers(ch){
 const AVC={};
 function pav(uid,color,size,name){
   const c=HEX.test(color||'')?color:'#888888';
-  if(!AVC[uid]){AVC[uid]={};window.__dblUser(uid).then(v=>{if(v){AVC[uid]={a:v.avatar,h:v.hat};renderLobby()}}).catch(e=>console.warn('Avatar:',e))}
+  if(!AVC[uid]){AVC[uid]={};window.__dblUser(uid).then(v=>{if(v){AVC[uid]={a:v.avatar,h:v.hat};if(!st)renderLobby();else scoreboard(st.status==='play'?'#score':'#final',st.status!=='play')}}).catch(e=>console.warn('Avatar:',e))}
   let inner='';
   try{const P=window.parent;if(P!==window&&P.accAvatarHTML)inner=P.accAvatarHTML(AVC[uid].a,c,size,name,AVC[uid].h).replace(/(src=")(assets\/)/g,(m,q,p)=>q+new URL(p,P.document.baseURI).href)}catch(e){}
   if(!inner)inner=`<i class="accav accavph" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.45)}px;background:${c}">${esc(String(name||'').trim().charAt(0).toUpperCase())}</i>`;
@@ -294,12 +294,12 @@ function render(){
   if(st.status==='play'){
     if(!$('#game').classList.contains('on')){show('game');$('#center').dataset.c='';$('#mine').dataset.c='';lockUntil=0}
     $('#left').textContent=st.deck.length;
+    scoreboard('#score',false);
     if($('#center').dataset.c!==String(st.center)){drawCard($('#center'),st.center);$('#center').dataset.c=st.center}
     const h=st.hands[myId];
     if(h!==undefined&&$('#mine').dataset.c!==String(h)){drawCard($('#mine'),h,pick);$('#mine').dataset.c=h;
       if(st.last&&st.last.id===myId){$('#mine').classList.remove('flash');void $('#mine').offsetWidth;$('#mine').classList.add('flash')}}
     if(st.last&&st.last.round===st.round-1&&Date.now()>=lockUntil)toast(st.last.id===myId?'Punkt dla Ciebie! 🎉':'Punkt: '+nm(st.last.id));
-    scoreboard('#score',false);
   }else{
     show('end');
     scoreboard('#final',true);
@@ -310,9 +310,9 @@ function render(){
 function scoreboard(sel,big){
   const ids=st.ord.map(p=>p.id).sort((a,b)=>(st.scores[b]||0)-(st.scores[a]||0));
   $(sel).innerHTML=ids.map((id,i)=>{
-    const p=st.ord.find(x=>x.id===id),c=HEX.test(p.c||'')?p.c:'#888';
-    return big?`<div class="pl ${id===myId?'me':''}"><i style="background:${c}"></i><span>${i==0?'🥇':(i+1)+'.'} ${esc(p.n)}${id===myId?' (Ty)':''}</span><small><b>${st.scores[id]||0}</b></small></div>`
-      :`<span class="chip ${id===myId?'you':''}"><i style="background:${c}"></i>${esc(p.n)}: <b>${st.scores[id]||0}</b></span>`}).join('');
+    const p=st.ord.find(x=>x.id===id);
+    return big?`<div class="pl ${id===myId?'me':''}">${pav(id,p.c,38,p.n)}<span>${i==0?'🥇':(i+1)+'.'} ${esc(p.n)}${id===myId?' (Ty)':''}</span><small><b>${st.scores[id]||0}</b></small></div>`
+      :`<span class="chip ${id===myId?'you':''}">${pav(id,p.c,34,p.n)}<span>${esc(p.n)}</span><b>${st.scores[id]||0}</b></span>`}).join('');
   if(big&&st.note)$(sel).insertAdjacentHTML('beforeend',`<p class="sub" style="margin:10px 0 0">${esc(st.note)}</p>`);
 }
 function pick(sym){

@@ -153,3 +153,17 @@ button.w{background:#ffffff1f;color:#fff;border:3px solid #ffffff66}
 /* ===== brak widocznych pasków przewijania ===== */
 html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+/* ===== gra na jednym ekranie: wyniki u góry, karty dopasowane do okna ===== */
+#app:has(#game.on)>h1,#app:has(#game.on)>.sub{display:none}
+#app:has(#game.on){max-width:1200px;height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:10px 14px}
+#game.on{display:flex;flex-direction:column;height:100%;animation:none}
+#game .top{margin:0}
+#game .score{margin:0;padding-top:16px;gap:12px}
+#game .chip{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 6px;border-radius:40px;font-size:17px}
+#game .chip>b{font-size:24px;color:var(--acc)}
+#game .toast{margin:6px 0 0}
+.arena{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slot{container-type:size;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#game .cardc{width:min(100cqw - 16px,100cqh - 50px,520px);flex:none;margin:0}
+@media(max-aspect-ratio:1/1){.arena{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
