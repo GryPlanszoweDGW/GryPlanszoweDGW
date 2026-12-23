@@ -6,9 +6,9 @@
 <title>Grzybobranie</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Bowlby+One&display=swap">
 <link rel="stylesheet" href="grzybobranie.css">
-<script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
+<script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby i pokojem) */
 (function(){
-  var sel='#home';
+  var sel=['#home','#lobby']; /* ekran startowy i pokój */
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -16,7 +16,7 @@
     return r.width>40&&r.height>40&&cs.display!=='none'&&cs.visibility!=='hidden';
   }
   function send(){
-    var l=false;try{l=shown(document.querySelector(sel))}catch(x){}
+    var l=false;try{l=sel.some(function(s){return shown(document.querySelector(s))})}catch(x){}
     try{window.parent.postMessage({type:'gmenu-lobby',lobby:l},'*')}catch(x){}
   }
   setInterval(send,250);send();
