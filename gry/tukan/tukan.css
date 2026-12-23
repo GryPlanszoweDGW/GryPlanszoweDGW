@@ -95,8 +95,20 @@ button:disabled{opacity:.5}
 .tk-rinfo{font-size:14px;opacity:.9;margin:0 0 10px}
 .tk-plist{list-style:none;margin:0 0 12px;padding:10px 0 0;border-top:1px solid #ffffff3a;text-align:left;display:flex;flex-direction:column;gap:6px}
 .tk-plist li{font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px}
-.tk-plist li i{width:10px;height:10px;border-radius:50%;background:#ffd84a;flex:0 0 auto}
+.tk-plist li>i:not(.accav){width:10px;height:10px;border-radius:50%;background:#ffd84a;flex:0 0 auto}
 .tk-plist em{font-style:normal;color:#ffd84a}
+/* awatary i czapki graczy (HTML przysyła index – accAvatarHTML + hats.js) */
+.tk-plist li:has(.accav){min-height:54px;padding-top:10px}
+.tk-plist .accav{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;flex:none}
+.tk-plist i.accav{color:#fff;font-style:normal;font-weight:800;text-shadow:0 1px 2px #0006}
+.tk-plist i.accavph{width:40px;height:40px}
+.tk-plist .acchatw{isolation:isolate;position:relative;display:inline-block;flex:none;line-height:0}
+.tk-plist .acchatw>.accav{position:relative;z-index:1}
+.tk-plist .acchatsh{position:absolute;inset:0;width:auto;height:auto;background:none;z-index:1;border-radius:50%;overflow:hidden;pointer-events:none}
+.tk-plist .acchatsi{position:absolute;max-width:none;height:auto;pointer-events:none}
+.tk-plist .acchat{position:absolute;z-index:2;max-width:none;height:auto;pointer-events:none;filter:drop-shadow(0 .5px 1px #0006)}
+.tk-plist .acchat.bk{z-index:0}
+.tk-plist .acchatclone{display:none}
 .tk-rstart{width:100%;margin-top:4px}
 .tk-rcopy{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:inherit;font-weight:600;font-size:15px;background:#0000004d;color:#fff;border:1px solid #ffffff59;border-radius:14px;padding:11px 16px;margin:10px 0 0;cursor:pointer;transition:background .15s}
 .tk-rcopy:hover{background:#00000070}
