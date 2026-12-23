@@ -108,7 +108,7 @@ function lgDot(c){return '<i class="lgd" style="background:'+(/^#[0-9a-f]{6}$/i.
 const PM_CATS=[['panstwa','Państwa'],['miasta','Miasta'],['imie_m','Imię męskie'],['imie_z','Imię żeńskie'],['zwierze','Zwierzę'],['rzecz','Rzecz'],['roslina','Roślina'],['piosenka','Tytuł piosenki'],['osoba','Znana osoba'],['kolor','Kolor'],['zawod','Zawód'],['film','Film'],['jedzenie','Jedzenie'],['aplikacja','Aplikacja'],['spoznienie','Powód spóźnienia'],['cialo','Część ciała'],['emocja','Emocja'],['ubranie','Ubranie'],['gra','Gra'],['napoj','Napój'],['stolica','Stolica'],['lody','Smak lodów'],['muzyk','Muzyk'],['klub','Klub piłkarski'],['pilkarz','Piłkarz'],['rzeka','Rzeka'],['jezioro','Jezioro'],['slodycze','Słodycze'],['owoc','Owoc'],['warzywo','Warzywo'],['marka_auta','Marka samochodu'],['sklep','Sklep']];
 const PM_NAME=Object.fromEntries(PM_CATS);
 const PM_LETTERS='ABCDEFGHIJKLMNOPRSTUWZ'.split('');
-const PM_SEC=30,PM_COUNT=4000,PM_GRACE=6000,PM_MAXP=8;
+const PM_SEC=30,PM_COUNT=4000,PM_GRACE=6000,PM_LAST=20000,PM_MAXP=8;
 let PM={screen:'start',ref:null,listener:null,code:'',host:null,players:[],status:null,cats:[],rounds:3,cur:0,rd:{},gid:'',msg:'',nick:'',col:'#2a9df4',joinCode:'',pane:'',off:0,offRef:null,offL:null,my:[],phase:'',tick:null,saveT:null,sel:['panstwa','miasta','imie_m','imie_z','zwierze','rzecz'],selRounds:3,key:'',finR:-1,advancing:false};
 const pmNet=()=>typeof fbDB!=='undefined'&&!!fbDB&&typeof onlineEnsureAuth==='function';
 const pmNow=()=>Date.now()+PM.off;
@@ -294,7 +294,10 @@ function pmNext(){
   PM.ref.update(u).catch(e=>{PM.msg=e.message;pmRender()});
 }
 function pmRematch(){if(PM.host!==pmMe())return;PM.ref.update({status:'lobby',cur:0,rd:null})}
-const pmTimes=()=>{const r=pmRound(PM.cur);if(!r||!r.startAt)return null;return {s:r.startAt,e:r.startAt+PM.cats.length*PM_SEC*1000}};
+const pmTimes=()=>{const r=pmRound(PM.cur);if(!r||!r.startAt)return null;const full=r.startAt+PM.cats.length*PM_SEC*1000;
+  /* fin = czas (liczba), gdy ktoś skończył z wypełnionymi wszystkimi polami; wtedy reszta ma PM_LAST */
+  const first=Math.min(...Object.values(r.fin||{}).filter(v=>typeof v==='number'));
+  return {s:r.startAt,e:Math.min(full,first+PM_LAST),full}};
 function pmPhase(){
   if(PM.status!=='play')return PM.status;
   const t=pmTimes();if(!t)return 'wait';
@@ -317,8 +320,9 @@ function pmKey(e,i){
 function pmFinish(){
   if(!PM.ref||PM.status!=='play'||PM.finR===PM.cur||!pmMe())return;
   PM.finR=PM.cur;clearTimeout(PM.saveT);
-  const base='rd/r'+PM.cur,uid=pmMe(),ref=PM.ref;
-  ref.child(base+'/ans/'+uid).set(JSON.stringify(pmCollect())).then(()=>ref.child(base+'/fin/'+uid).set(true)).catch(e=>console.error('Państwa Miasta:',e));
+  const base='rd/r'+PM.cur,uid=pmMe(),ref=PM.ref,ans=pmCollect();
+  const fin=ans.every(Boolean)?firebase.database.ServerValue.TIMESTAMP:true;
+  ref.child(base+'/ans/'+uid).set(JSON.stringify(ans)).then(()=>ref.child(base+'/fin/'+uid).set(fin)).catch(e=>console.error('Państwa Miasta:',e));
   PM.phase='done';pmRender();
 }
 function pmAdvance(){
@@ -329,7 +333,8 @@ function pmAdvance(){
 function pmWaitUpdate(){
   const el=document.getElementById('pmwait');if(!el)return;
   const r=pmRound(PM.cur)||{},f=PM.players.filter(p=>r.fin&&r.fin[p.id]).length;
-  el.textContent='Gotowi: '+f+' z '+PM.players.length;
+  const t=pmTimes();
+  el.textContent='Gotowi: '+f+' z '+PM.players.length+(t&&t.e<t.full?' · Ktoś ma już wszystko – końcówka!':'');
 }
 function pmTick(){
   if(!PM.ref||PM.status!=='play')return;
@@ -341,7 +346,7 @@ function pmTick(){
     if(n<t.s){el.textContent=Math.max(1,Math.ceil((t.s-n)/1000));el.classList.remove('low')}
     else{const left=Math.max(0,t.e-n),sec=Math.ceil(left/1000);el.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');el.classList.toggle('low',left<10000)}
   }
-  if(bar){const tot=t.e-t.s;bar.style.width=(n<t.s?100:Math.max(0,Math.min(100,(t.e-n)/tot*100)))+'%'}
+  if(bar){const tot=t.full-t.s;bar.style.width=(n<t.s?100:Math.max(0,Math.min(100,(t.e-n)/tot*100)))+'%'}
   if(n>=t.e&&PM.finR!==PM.cur)pmFinish();
   const r=pmRound(PM.cur)||{};
   const all=PM.players.length&&PM.players.every(p=>r.fin&&r.fin[p.id]);
