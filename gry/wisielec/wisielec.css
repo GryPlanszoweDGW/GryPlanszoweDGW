@@ -174,3 +174,20 @@ h1{background:none;color:#ffe23d}
 .players .pl{gap:10px;padding:8px 14px 8px 10px}
 .players .pl b{color:#ffe23d}
 @media (prefers-color-scheme:light){.players .pl b{color:#c2410c}}
+
+/* ===== kolejka, zgadywanie hasła, podium ===== */
+.turn{margin-top:14px;text-align:center;font-weight:600;color:var(--mut)}
+.turn.mine{color:var(--tx);font-size:19px}
+.turn.hurry{color:var(--bad)}
+.tbar{height:8px;margin-top:6px;border-radius:8px;background:var(--key);overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--a)}
+.turn.mine .tbar i{background:var(--ok)}
+.turn.hurry .tbar i{background:var(--bad)}
+.extra{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.extra input{flex:1 1 180px;width:auto;text-transform:uppercase}
+.btn:disabled{opacity:.4;cursor:default;transform:none;filter:none}
+.k:disabled:not(.ok):not(.no){opacity:.45}
+.podium{list-style:none;margin:0 0 8px;padding:0;text-align:center;font-size:19px;font-weight:600}
+.podium li{padding:6px 0}
+.podium li:first-child{font-size:28px;color:#ffe23d}
+@media (prefers-color-scheme:light){.podium li:first-child{color:#c2410c}}
