@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wisielec Online</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Bowlby+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="wisielec.css?v=3">
+<link rel="stylesheet" href="wisielec.css?v=4">
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
   var sel='#onlineGate';
@@ -205,7 +205,7 @@ function gate(peers){
   $('#onlineMoney').textContent=`Tryb gry: ${S.md==='own'?'hasła graczy':'hasło komputera'} · ${S.cm==='cat'?'kategoria':'dowolne hasła'}`;
   $('#startOnline').style.display=isHost?'block':'none';
 }
-let lastSu='',myWord='';
+let lastSu='',myWord='',scores={};
 const uidMe=()=>R?R.uid:'';
 const amSetter=()=>!!(R&&S&&S.md==='own'&&S.su===uidMe());
 function nextTurn(){
@@ -227,22 +227,23 @@ const kb=$('#kb');ALPHA.forEach(l=>{const b=document.createElement('button');b.c
 function mask(){return secret.split('').map(c=>c===' '?' ':(S.tried.some(t=>t.l===c)?c:null))}
 function startRound(cat,w){secret=w;S={su:gMode==='own'&&S?S.su:'',cat,tried:[],wrong:0,status:'playing',word:null,round:(S?S.round:0)+1,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,7)};S.m=mask();publish()}
 let bag=[],bagCat='';function randomRound(){if(bagCat!==gCat){bag=[];bagCat=gCat}if(!bag.length){bag=WORDS.map((_,i)=>i).filter(i=>!gCat||WORDS[i][0]===gCat);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}const[c,w]=WORDS[bag.pop()];startRound(c,w)}
-function doGuess(l,n,c){
+function doGuess(l,n,c,u){
   if(!S||S.status!=='playing'||!ALPHA.includes(l)||S.tried.some(t=>t.l===l))return;
   const ok=secret.includes(l);S.tried.push({l,n,c,ok});if(!ok)S.wrong++;S.m=mask();
-  if(!S.m.includes(null)){S.status='won';S.word=secret}else if(S.wrong>=MAX){S.status='lost';S.word=secret}
+  if(!S.m.includes(null)){S.status='won';S.word=secret;scores[u]=(scores[u]||0)+1}else if(S.wrong>=MAX){S.status='lost';S.word=secret}
   publish();
 }
 function guess(l){
   if(amSetter())return;
   if(role==='guest'){if(R)R.emit('guess',{l}).catch(()=>toast('Nie udało się wysłać litery'))}
-  else if(!(S&&gMode==='own'&&role==='host'&&S.su===uidMe()))doGuess(l,me.name,me.color);
+  else if(!(S&&gMode==='own'&&role==='host'&&S.su===uidMe()))doGuess(l,me.name,me.color,uidMe()||'solo');
 }
-function enc(s){return{su:s.su||'',md:gMode,cm:gCm,cat:s.cat||'',wrong:s.wrong|0,status:s.status,word:s.word||'',round:s.round|0,gid:s.gid||'',m:(s.m||[]).map(c=>c===null?'_':c).join(''),t:JSON.stringify(s.tried||[])}}
+function enc(s){return{sc:JSON.stringify(scores),su:s.su||'',md:gMode,cm:gCm,cat:s.cat||'',wrong:s.wrong|0,status:s.status,word:s.word||'',round:s.round|0,gid:s.gid||'',m:(s.m||[]).map(c=>c===null?'_':c).join(''),t:JSON.stringify(s.tried||[])}}
 function dec(e){
   if(!e||typeof e!=='object')return null;
+  let sc={};try{sc=JSON.parse(e.sc||'{}')||{}}catch(x){}
   let t=[];try{t=JSON.parse(e.t||'[]');if(!Array.isArray(t))t=[]}catch(x){t=[]}
-  return{su:String(e.su||''),md:String(e.md||''),cm:String(e.cm||''),cat:String(e.cat||''),wrong:+e.wrong||0,status:e.status||'setup',word:e.word?String(e.word):null,round:+e.round||0,gid:String(e.gid||''),m:String(e.m||'').split('').map(c=>c==='_'?null:c),tried:t.filter(x=>x&&x.l)}
+  return{sc,su:String(e.su||''),md:String(e.md||''),cm:String(e.cm||''),cat:String(e.cat||''),wrong:+e.wrong||0,status:e.status||'setup',word:e.word?String(e.word):null,round:+e.round||0,gid:String(e.gid||''),m:String(e.m||'').split('').map(c=>c==='_'?null:c),tried:t.filter(x=>x&&x.l)}
 }
 function publish(){if(S&&role==='host'){S.md=gMode;S.cm=gCm}render();if(R&&role==='host')R.presence({role:'host',name:me.name,color:me.color,st:enc(S)}).catch(()=>{})}
 // statystyki: gra kooperacyjna, wszyscy w pokoju wygrywają albo przegrywają razem
@@ -273,19 +274,24 @@ function render(){
     sl.appendChild(d)})}
   const m=$('#msg');m.className='msg';
   const own=!!S&&S.md==='own',mine=amSetter(),sp=own&&peers.find(p=>p.peer===S.su),sn=sp?String(sp.presence.name).slice(0,14):'gracz';
-  m.textContent=!S?'':st==='setup'?(mine?'Twoja tura – wymyśl hasło!':sn+' wymyśla hasło…'):st==='won'?'Brawo! Hasło odgadnięte 🎉':st==='lost'?'Przegrana! Hasło to: '+S.word:own?(mine?'Inni zgadują Twoje hasło'+(myWord?': '+myWord:''):'Zgadujcie hasło gracza '+sn):'';
+  m.textContent=!S?'':st==='setup'?(mine?'Twoja tura – wymyśl hasło!':sn+' wymyśla hasło…'):st==='won'?'Brawo! '+((S.tried[S.tried.length-1]||{}).n||'Ktoś')+' zgaduje hasło i dostaje punkt 🎉':st==='lost'?'Przegrana! Hasło to: '+S.word:own?(mine?'Inni zgadują Twoje hasło'+(myWord?': '+myWord:''):'Zgadujcie hasło gracza '+sn):'';
   if(st==='won')m.classList.add('w');if(st==='lost')m.classList.add('l');
   kb.querySelectorAll('.k').forEach(b=>{const t=S&&S.tried.find(x=>x.l===b.dataset.l);b.className='k'+(t?(t.ok?' ok':' no'):'');b.disabled=!S||st!=='playing'||!!t||mine});
   $('#hostp').classList.toggle('hidden',!(mine&&st==='setup'));
   $('#bNext').classList.toggle('hidden',!((role==='host'||role==='solo')&&(st==='won'||st==='lost')));
   $('#bNext').textContent=own?'Następna tura ▶':'Następne hasło ▶';
   const pl=$('#players');pl.innerHTML='';
-  peers.forEach(p=>{const d=document.createElement('div');d.className='pl';const i=document.createElement('i');i.style.background=String(p.presence.color||'#999').replace(/[^a-z0-9 %(),#.]/gi,'');
-    const s=document.createElement('span');s.textContent=(p.presence.role==='host'?'👑 ':'')+(own&&p.peer===S.su?'✏️ ':'')+String(p.presence.name).slice(0,14)+(p.isMe?' (Ty)':'');d.append(i,s);pl.appendChild(d)});
+  let list=peers;
+  if(role==='solo'){let u='';try{u=window.parent.PLATFORM_BRIDGE.ACC.user.uid}catch(e){}list=[{peer:u||'solo',key:'solo',isMe:true,presence:{name:me.name,color:me.color}}]}
+  const pts=(role==='guest'?S&&S.sc:scores)||{};
+  list.forEach(p=>{const d=document.createElement('div');d.className='pl';const nm=String(p.presence.name).slice(0,14);
+    d.innerHTML=pav(p.peer,p.presence.color,36,nm);
+    const s=document.createElement('span');s.textContent=(p.presence.role==='host'?'👑 ':'')+(own&&p.peer===S.su?'✏️ ':'')+nm+(p.isMe?' (Ty)':'');
+    const k=document.createElement('b');k.textContent=(pts[p.key||p.peer]||0)+' pkt';d.append(s,k);pl.appendChild(d)});
   recStats();
   if(S&&S.tried.length){const last=S.tried[S.tried.length-1];const d=document.createElement('div');d.className='small';d.style.marginLeft='auto';d.textContent='Ostatnio: '+last.l+' ('+last.n+')';pl.appendChild(d)}
 }
-function reset(){offs.forEach(f=>{try{f()}catch(e){}});offs=[];clearTimeout(timer);if(R){R.leave().catch(()=>{});R=null}role=null;S=null;secret='';sawHost=false;doneRec='';gCat='';lastSu='';myWord='';gerr('');render()}
+function reset(){offs.forEach(f=>{try{f()}catch(e){}});offs=[];clearTimeout(timer);if(R){R.leave().catch(()=>{});R=null}role=null;S=null;secret='';sawHost=false;doneRec='';gCat='';lastSu='';myWord='';scores={};gerr('');render()}
 function newCode(){const a='ABCDEFGHJKLMNPRSTUWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 async function online(r,c){
   nick();
@@ -310,7 +316,7 @@ async function online(r,c){
     if(S&&gMode==='own'&&S.status==='setup'&&!R.peers().some(p=>p.peer===S.su&&p.presence&&p.presence.name))nextTurn()}));
   if(r==='host'){offs.push(R.on('guess',m=>{const d=m.data||{};const p=R.peers().find(x=>x.peer===m.peer);
     if(S&&gMode==='own'&&m.peer===S.su)return;
-    doGuess(String(d.l||''),p&&p.presence&&p.presence.name?String(p.presence.name).slice(0,14):'Gracz',p&&p.presence&&p.presence.color||'#999')}))}
+    doGuess(String(d.l||''),p&&p.presence&&p.presence.name?String(p.presence.name).slice(0,14):'Gracz',p&&p.presence&&p.presence.color||'#999',m.peer)}))}
   R.presence({name:me.name,color:me.color,role:r}).catch(()=>{});
   if(r==='guest'){onP({peers:R.peers()});timer=setTimeout(()=>{if(!sawHost){reset();gerr('Nie udało się dołączyć: Nie znaleziono pokoju o takim kodzie.')}},4500)}
   return true;
