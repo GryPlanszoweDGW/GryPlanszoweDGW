@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wisielec Online</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Bowlby+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="wisielec.css">
+<link rel="stylesheet" href="wisielec.css?v=3">
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sel='#home';
+  var sel='#onlineGate';
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -26,22 +26,34 @@
 <body>
 <div class="wrap">
 
-<section id="home" class="card">
-  <div class="wh-bg" aria-hidden="true" id="whBg"></div>
-  <div class="wh-wrap">
-    <div class="wh-logo" role="img" aria-label="Wisielec" id="whLogo"></div>
-    <div class="wh-tiles" aria-hidden="true"><i>H</i><i>A</i><i>S</i><i>Ł</i><i>O</i></div>
-    <p class="wh-sub">Zgadujcie hasło razem, przez kod pokoju.</p>
-    <div class="wh-main">
-      <button class="wh-btn wh-gold" id="bCreate"><span class="wh-ic">🏠</span><span>Utwórz pokój</span></button>
-      <button class="wh-btn wh-white" id="bJoinBtn" type="button"><span class="wh-ic">🚪</span><span>Dołącz do znajomego</span></button>
+<div id="onlineGate">
+  <div class="og-bg" aria-hidden="true" id="ogBg"></div>
+  <div class="og-wrap">
+    <div class="og-logo" role="img" aria-label="Wisielec" id="ogLogo"></div>
+    <p class="og-sub" id="ogSub">Zgadnij hasło. Uratuj ludzika.</p>
+    <div class="og-main">
+      <button id="createOnline" class="og-btn og-gold"><span class="og-ic">🏠</span><span>Utwórz pokój</span></button>
+      <button id="showJoin" class="og-btn og-red"><span class="og-ic">🚪</span><span>Dołącz do znajomego</span></button><button class="og-btn og-ghost" id="localMode" type="button"><span class="og-ic">🎲</span><span>Gra lokalnie na jednym urządzeniu</span></button>
     </div>
-    <div id="whJoinPane" class="wh-joinpane"><label for="code">Kod pokoju od znajomego</label>
-      <div class="wh-join"><input id="code" maxlength="5" placeholder="KOD" autocomplete="off"><button class="wh-btn wh-green" id="bJoin"><span>Dołącz</span></button></div></div>
-    <button class="wh-local" id="bSolo" type="button"><span aria-hidden="true">🧩</span> Zagraj solo</button>
-    <p class="wh-net" id="net"></p>
+    <div id="ogMode" class="og-pane"><h3>Jaką grę tworzysz?</h3>
+      <div class="og-words" id="ogWords"><button type="button" data-w="all">Dowolne hasła</button><button type="button" data-w="cat">Kategoria</button></div>
+      <div class="og-modes">
+        <button class="og-mode" data-m="rand"><span>🤖</span><b>Hasło komputera</b><small>Wszyscy razem zgadują</small></button>
+        <button class="og-mode" data-m="own"><span>✏️</span><b>Hasła graczy</b><small>Po kolei jeden daje, reszta zgaduje</small></button>
+      </div></div>
+    <div id="joinArea" class="og-pane"><label for="roomCode"><b>Kod pokoju od znajomego</b></label>
+      <div class="og-join"><input id="roomCode" maxlength="5" placeholder="A8K2Q" autocomplete="off"><button id="joinOnline" class="og-btn og-green">Dołącz</button></div></div>
+    <div id="catArea" class="og-pane"></div>
+    <div id="onlineLobby" class="og-lobby">
+      <div class="og-codewrap">Kod pokoju<div class="og-code" id="roomCodeLabel"></div></div>
+      <div id="onlineStatus">Oczekiwanie na graczy…</div>
+      <div id="onlinePlayers"></div><div id="onlineMoney"></div>
+      <button id="startOnline" class="og-btn og-gold" style="display:none">Rozpocznij grę</button>
+      <button id="copyRoom" class="og-btn og-ghost" style="margin-top:10px">📋 Kopiuj kod pokoju</button>
+    </div>
+    <div id="onlineError" role="alert"></div>
   </div>
-</section>
+</div>
 
 <section id="game" class="hidden">
   <div class="top">
@@ -78,8 +90,6 @@
       <div class="kb" id="kb"></div>
       <div class="players" id="players"></div>
       <div class="hostp hidden" id="hostp">
-        <button class="btn" id="bRand">Losuj hasło</button>
-        <div class="or">albo wymyśl własne dla znajomych</div>
         <div class="row"><input id="own" maxlength="24" placeholder="Wpisz własne hasło" autocomplete="off"><button class="btn alt" id="bOwn" style="flex:0 0 auto">Start</button></div>
       </div>
     </div>
@@ -138,7 +148,7 @@ const ALPHA='AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻ'.split('');
 const MAX=10;
 const WORDS=[['Zwierzęta','KROKODYL'],['Zwierzęta','WIEWIÓRKA'],['Zwierzęta','PINGWIN'],['Zwierzęta','NOSOROŻEC'],['Zwierzęta','ŻYRAFA'],['Zwierzęta','DELFIN'],['Zwierzęta','KANGUR'],['Zwierzęta','CHOMIK'],['Zwierzęta','SŁOŃ'],['Zwierzęta','HIPOPOTAM'],['Zwierzęta','GEPARD'],['Zwierzęta','LAMA'],['Zwierzęta','WIELBŁĄD'],['Zwierzęta','ZEBRA'],['Zwierzęta','PAPUGA'],['Zwierzęta','SOWA'],['Zwierzęta','ORZEŁ'],['Zwierzęta','BOCIAN'],['Zwierzęta','JASZCZURKA'],['Zwierzęta','ŻÓŁW'],['Zwierzęta','REKIN'],['Zwierzęta','WIELORYB'],['Zwierzęta','OŚMIORNICA'],['Zwierzęta','MEDUZA'],['Zwierzęta','KRAB'],['Zwierzęta','RAK'],['Zwierzęta','PAJĄK'],['Zwierzęta','BIEDRONKA'],['Zwierzęta','MOTYL'],['Zwierzęta','PSZCZOŁA'],['Zwierzęta','MRÓWKA'],['Zwierzęta','KONIK POLNY'],['Zwierzęta','JEŻ'],['Zwierzęta','BORSUK'],['Zwierzęta','SARNA'],['Zwierzęta','JELEŃ'],['Zwierzęta','ŁOSIOŚ'],['Zwierzęta','DZIK'],['Zwierzęta','WILK'],['Zwierzęta','LIS'],['Zwierzęta','NIEDŹWIEDŹ'],['Zwierzęta','RYŚ'],['Zwierzęta','BÓBR'],['Zwierzęta','WYDRA'],['Zwierzęta','KRET'],['Zwierzęta','MYSZ'],['Zwierzęta','SZCZUR'],['Zwierzęta','KRÓLIK'],['Zwierzęta','ŚWINKA MORSKA'],['Zwierzęta','PAPUŻKA'],['Zwierzęta','KANAREK'],['Zwierzęta','GOŁĄB'],['Zwierzęta','KRUK'],['Zwierzęta','SZPAK'],['Zwierzęta','DZIĘCIOŁ'],['Zwierzęta','KUKUŁKA'],['Zwierzęta','ŻABA'],['Zwierzęta','ŁABĘDŹ'],['Zwierzęta','KACZKA'],['Zwierzęta','GĘŚ'],['Zwierzęta','INDYK'],['Zwierzęta','KURCZAK'],['Zwierzęta','OWCA'],['Zwierzęta','KOZA'],['Zwierzęta','KROWA'],['Zwierzęta','KOŃ'],['Zwierzęta','OSIOŁ'],['Zwierzęta','FRETKA'],['Zwierzęta','KOALA'],['Zwierzęta','PANDA'],['Zwierzęta','TYGRYS'],['Zwierzęta','LEW'],['Zwierzęta','PANTERA'],['Zwierzęta','GORYL'],['Zwierzęta','SZYMPANS'],['Zwierzęta','ORANGUTAN'],['Zwierzęta','LEMUR'],['Zwierzęta','SURYKATKA'],['Zwierzęta','FOKA'],['Zwierzęta','MORSZ'],['Zwierzęta','ŚWISTAK'],['Zwierzęta','KAMELEON'],['Zwierzęta','IGUANA'],['Jedzenie','PIEROGI'],['Jedzenie','NALEŚNIKI'],['Jedzenie','CZEKOLADA'],['Jedzenie','BIGOS'],['Jedzenie','TRUSKAWKA'],['Jedzenie','ZAPIEKANKA'],['Jedzenie','BARSZCZ'],['Jedzenie','ŻUREK'],['Jedzenie','ROSÓŁ'],['Jedzenie','KOTLET SCHABOWY'],['Jedzenie','GOŁĄBKI'],['Jedzenie','KLUSKI ŚLĄSKIE'],['Jedzenie','PLACKI ZIEMNIACZANE'],['Jedzenie','PIZZA'],['Jedzenie','SPAGHETTI'],['Jedzenie','LASAGNE'],['Jedzenie','HAMBURGER'],['Jedzenie','FRYTKI'],['Jedzenie','NALEŚNIK'],['Jedzenie','GOFRY'],['Jedzenie','PĄCZEK'],['Jedzenie','SERNIK'],['Jedzenie','MAKOWIEC'],['Jedzenie','SZARLOTKA'],['Jedzenie','LODY'],['Jedzenie','ARBUZ'],['Jedzenie','BANAN'],['Jedzenie','ANANAS'],['Jedzenie','POMARAŃCZA'],['Jedzenie','MANDARYNKA'],['Jedzenie','CYTRYNA'],['Jedzenie','MALINY'],['Jedzenie','BORÓWKI'],['Jedzenie','WIŚNIE'],['Jedzenie','ŚLIWKA'],['Jedzenie','GRUSZKA'],['Jedzenie','JABŁKO'],['Jedzenie','BRZOSKWINIA'],['Jedzenie','MARCHEWKA'],['Jedzenie','OGÓREK'],['Jedzenie','POMIDOR'],['Jedzenie','PAPRYKA'],['Jedzenie','CEBULA'],['Jedzenie','CZOSNEK'],['Jedzenie','BROKUŁ'],['Jedzenie','KALAFIOR'],['Jedzenie','SAŁATA'],['Jedzenie','KAPUSTA'],['Jedzenie','ZIEMNIAKI'],['Jedzenie','KUKURYDZA'],['Jedzenie','GROCH'],['Jedzenie','FASOLA'],['Jedzenie','TWARÓG'],['Jedzenie','JOGURT'],['Jedzenie','MASŁO'],['Jedzenie','OMLET'],['Jedzenie','JAJECZNICA'],['Jedzenie','KANAPKA'],['Jedzenie','PARÓWKI'],['Jedzenie','KIEŁBASA'],['Jedzenie','PIERNIK'],['Jedzenie','MIÓD'],['Jedzenie','KISIEL'],['Jedzenie','GALARETA'],['Jedzenie','POPCORN'],['Jedzenie','CHIPSY'],['Jedzenie','CUKIERKI'],['Jedzenie','BATONIK'],['Jedzenie','LIZAK'],['Miejsca','KARPACZ'],['Miejsca','ŚNIEŻKA'],['Miejsca','WARSZAWA'],['Miejsca','KRAKÓW'],['Miejsca','BAŁTYK'],['Miejsca','ZAKOPANE'],['Miejsca','GDAŃSK'],['Miejsca','WROCŁAW'],['Miejsca','POZNAŃ'],['Miejsca','ŁÓDŹ'],['Miejsca','LUBLIN'],['Miejsca','KATOWICE'],['Miejsca','SZCZECIN'],['Miejsca','TORUŃ'],['Miejsca','BIELSKO BIAŁA'],['Miejsca','SOPOT'],['Miejsca','HEL'],['Miejsca','MAZURY'],['Miejsca','TATRY'],['Miejsca','BIESZCZADY'],['Miejsca','MORSKIE OKO'],['Miejsca','WISŁA'],['Miejsca','ODRA'],['Miejsca','ZAMEK'],['Miejsca','WAWEL'],['Miejsca','RYNEK'],['Miejsca','LOTNISKO'],['Miejsca','DWORZEC'],['Miejsca','PLAŻA'],['Miejsca','JASKINIA'],['Miejsca','WULKAN'],['Miejsca','PUSTYNIA'],['Miejsca','SAHARA'],['Miejsca','AMAZONIA'],['Miejsca','KILIMANDŻARO'],['Miejsca','EVEREST'],['Miejsca','PARYŻ'],['Miejsca','LONDYN'],['Miejsca','ROMA'],['Miejsca','MADRYT'],['Miejsca','BERLIN'],['Miejsca','WIEDEŃ'],['Miejsca','PRAGA'],['Miejsca','BUDAPESZT'],['Miejsca','ATENY'],['Miejsca','LIZBONA'],['Miejsca','NOWY JORK'],['Miejsca','TOKIO'],['Miejsca','PEKIN'],['Miejsca','SYDNEY'],['Miejsca','KAIR'],['Miejsca','ISLANDIA'],['Miejsca','NORWEGIA'],['Miejsca','SZWECJA'],['Miejsca','HISZPANIA'],['Miejsca','WŁOCHY'],['Miejsca','GRECJA'],['Miejsca','CHORWACJA'],['Miejsca','FRANCJA'],['Miejsca','NIEMCY'],['Miejsca','CZECHY'],['Miejsca','SŁOWACJA'],['Miejsca','UKRAINA'],['Miejsca','TURCJA'],['Miejsca','EGIPT'],['Miejsca','BRAZYLIA'],['Miejsca','KANADA'],['Miejsca','AUSTRALIA'],['Rzeczy','PARASOL'],['Rzeczy','KOMPUTER'],['Rzeczy','LATARKA'],['Rzeczy','ŁYŻWY'],['Rzeczy','ROWER'],['Rzeczy','SŁUCHAWKI'],['Rzeczy','TELEFON'],['Rzeczy','KLAWIATURA'],['Rzeczy','MYSZKA'],['Rzeczy','MONITOR'],['Rzeczy','LAMPKA'],['Rzeczy','ZEGAREK'],['Rzeczy','OKULARY'],['Rzeczy','PLECAK'],['Rzeczy','PORTFEL'],['Rzeczy','KLUCZE'],['Rzeczy','SZCZOTKA'],['Rzeczy','ZĘBY'],['Rzeczy','RĘCZNIK'],['Rzeczy','MYDŁO'],['Rzeczy','SZAMPON'],['Rzeczy','LUSTRO'],['Rzeczy','KRZESŁO'],['Rzeczy','STÓŁ'],['Rzeczy','SZAFA'],['Rzeczy','ŁÓŻKO'],['Rzeczy','PODUSZKA'],['Rzeczy','KOŁDRA'],['Rzeczy','DYWAN'],['Rzeczy','FIRANKA'],['Rzeczy','ZASŁONA'],['Rzeczy','OKNO'],['Rzeczy','DRZWI'],['Rzeczy','SCHODY'],['Rzeczy','WINDA'],['Rzeczy','LODÓWKA'],['Rzeczy','PIEKARNIK'],['Rzeczy','MIKROFALÓWKA'],['Rzeczy','CZAJNIK'],['Rzeczy','TOSTER'],['Rzeczy','ODKURZACZ'],['Rzeczy','PRALKA'],['Rzeczy','ŻELAZKO'],['Rzeczy','NOŻYCZKI'],['Rzeczy','MŁOTEK'],['Rzeczy','ŚRUBOKRĘT'],['Rzeczy','KLUCZ'],['Rzeczy','PIŁA'],['Rzeczy','WIERTARKA'],['Rzeczy','DRABINA'],['Rzeczy','WIADRO'],['Rzeczy','MIOTŁA'],['Rzeczy','KOSZ'],['Rzeczy','ŁOPATA'],['Rzeczy','GRABIE'],['Rzeczy','NAMIOT'],['Rzeczy','ŚPIWÓR'],['Rzeczy','KOMPAS'],['Rzeczy','MAPA'],['Rzeczy','APARAT'],['Rzeczy','BALON'],['Rzeczy','LATAWIEC'],['Rzeczy','KLOCKI'],['Rzeczy','PUZZLE'],['Rzeczy','LALKA'],['Rzeczy','MISIEK'],['Rzeczy','HULAJNOGA'],['Rzeczy','DESKOROLKA'],['Sport','PIŁKA NOŻNA'],['Sport','SNOWBOARD'],['Sport','SZACHY'],['Sport','KOSZYKÓWKA'],['Sport','SIATKÓWKA'],['Sport','PIŁKA RĘCZNA'],['Sport','TENIS STOŁOWY'],['Sport','BADMINTON'],['Sport','PŁYWANIE'],['Sport','BIEGANIE'],['Sport','KOLARSTWO'],['Sport','NARCIARSTWO'],['Sport','HOKEJ'],['Sport','ŁYŻWIARSTWO'],['Sport','GIMNASTYKA'],['Sport','JUDO'],['Sport','KARATE'],['Sport','BOKS'],['Sport','ZAPASY'],['Sport','SZERMIERKA'],['Sport','ŁUCZNICTWO'],['Sport','WSPINACZKA'],['Sport','WIOŚLARSTWO'],['Sport','ŻEGLARSTWO'],['Sport','SURFING'],['Sport','NURKOWANIE'],['Sport','SKOKI NARCIARSKIE'],['Sport','BIEGI NARCIARSKIE'],['Sport','RZUT OSZCZEPEM'],['Sport','SKOK W DAL'],['Sport','SKOK WZWYŻ'],['Sport','MARATON'],['Sport','TRIATHLON'],['Sport','GOLF'],['Sport','KRĘGLE'],['Sport','BILARD'],['Sport','RUGBY'],['Sport','KRYKIET'],['Sport','JAZDA KONNA'],['Sport','SIŁOWNIA'],['Zawody','STRAŻAK'],['Zawody','ASTRONAUTA'],['Zawody','PIEKARZ'],['Zawody','NAUCZYCIELKA'],['Zawody','LEKARZ'],['Zawody','PIELĘGNIARKA'],['Zawody','POLICJANT'],['Zawody','KUCHARZ'],['Zawody','KELNER'],['Zawody','FRYZJER'],['Zawody','KIEROWCA'],['Zawody','PILOT'],['Zawody','MARYNARZ'],['Zawody','ROLNIK'],['Zawody','LEŚNIK'],['Zawody','GÓRNIK'],['Zawody','HYDRAULIK'],['Zawody','ELEKTRYK'],['Zawody','MURARZ'],['Zawody','MALARZ'],['Zawody','STOLARZ'],['Zawody','ŚLUSARZ'],['Zawody','MECHANIK'],['Zawody','KRAWCOWA'],['Zawody','ARCHITEKT'],['Zawody','INŻYNIER'],['Zawody','PROGRAMISTA'],['Zawody','NAUKOWIEC'],['Zawody','DETEKTYW'],['Zawody','SĘDZIA'],['Zawody','ADWOKAT'],['Zawody','PROKURATOR'],['Zawody','LISTONOSZ'],['Zawody','BIBLIOTEKARZ'],['Zawody','DZIENNIKARZ'],['Zawody','FOTOGRAF'],['Zawody','AKTOR'],['Zawody','PIOSENKARZ'],['Zawody','MUZYK'],['Zawody','MALARKA'],['Zawody','RZEŹBIARZ'],['Zawody','PISARZ'],['Zawody','TŁUMACZ'],['Zawody','WETERYNARZ'],['Zawody','DENTYSTA'],['Zawody','APTEKARZ'],['Zawody','KOSMETYCZKA'],['Zawody','OCHRONIARZ'],['Zawody','ŻOŁNIERZ'],['Zawody','MAGIK'],['Zawody','KLAUN'],['Zawody','CUKIERNIK'],['Zawody','ZOOLOG'],['Filmy i bajki','KRÓLEWNA ŚNIEŻKA'],['Filmy i bajki','KOPCIUSZEK'],['Filmy i bajki','ŚPIĄCA KRÓLEWNA'],['Filmy i bajki','KRÓL LEW'],['Filmy i bajki','KUBUŚ PUCHATEK'],['Filmy i bajki','MYSZKA MIKI'],['Filmy i bajki','KACZOR DONALD'],['Filmy i bajki','SHREK'],['Filmy i bajki','ZOOTOPIA'],['Filmy i bajki','WIEDŹMIN'],['Filmy i bajki','HARRY POTTER'],['Filmy i bajki','WŁADCA PIERŚCIENI'],['Filmy i bajki','PIOTRUŚ PAN'],['Filmy i bajki','ALADYN'],['Filmy i bajki','POCAHONTAS'],['Filmy i bajki','FROZEN'],['Filmy i bajki','MADAGASKAR'],['Filmy i bajki','EPOKA LODOWCOWA'],['Filmy i bajki','CARS'],['Filmy i bajki','TOY STORY'],['Filmy i bajki','KUNG FU PANDA'],['Filmy i bajki','BOLEK I LOLEK'],['Filmy i bajki','REKSIO'],['Filmy i bajki','KOZIOŁEK MATOŁEK'],['Filmy i bajki','KRÓLIK BUGS'],['Filmy i bajki','TOM I JERRY'],['Filmy i bajki','PSI PATROL'],['Filmy i bajki','PEPPA'],['Filmy i bajki','SPONGEBOB'],['Filmy i bajki','PIRACI Z KARAIBÓW'],['Filmy i bajki','JAN BRZECHWA'],['Filmy i bajki','KAPITAN BOMBA'],['Nauka i szkoła','MATEMATYKA'],['Nauka i szkoła','FIZYKA'],['Nauka i szkoła','CHEMIA'],['Nauka i szkoła','BIOLOGIA'],['Nauka i szkoła','GEOGRAFIA'],['Nauka i szkoła','HISTORIA'],['Nauka i szkoła','INFORMATYKA'],['Nauka i szkoła','ANGIELSKI'],['Nauka i szkoła','PLASTYKA'],['Nauka i szkoła','MUZYKA'],['Nauka i szkoła','DYKTANDO'],['Nauka i szkoła','SPRAWDZIAN'],['Nauka i szkoła','KARTKÓWKA'],['Nauka i szkoła','ZESZYT'],['Nauka i szkoła','PODRĘCZNIK'],['Nauka i szkoła','TABLICA'],['Nauka i szkoła','KREDA'],['Nauka i szkoła','LINIJKA'],['Nauka i szkoła','CYRKIEL'],['Nauka i szkoła','KALKULATOR'],['Nauka i szkoła','UŁAMEK'],['Nauka i szkoła','PROCENT'],['Nauka i szkoła','TRÓJKĄT'],['Nauka i szkoła','KWADRAT'],['Nauka i szkoła','PROSTOKĄT'],['Nauka i szkoła','KOŁO'],['Nauka i szkoła','SZEŚCIAN'],['Nauka i szkoła','ATOM'],['Nauka i szkoła','CZĄSTECZKA'],['Nauka i szkoła','GRAWITACJA'],['Nauka i szkoła','ENERGIA'],['Nauka i szkoła','MAGNES'],['Nauka i szkoła','PLANETA'],['Nauka i szkoła','GALAKTYKA'],['Nauka i szkoła','KSIĘŻYC'],['Nauka i szkoła','SŁOŃCE'],['Nauka i szkoła','KOMETA'],['Nauka i szkoła','TELESKOP'],['Nauka i szkoła','MIKROSKOP'],['Nauka i szkoła','EKOSYSTEM'],['Nauka i szkoła','FOTOSYNTEZA'],['Nauka i szkoła','DINOZAUR'],['Nauka i szkoła','KONTYNENT'],['Nauka i szkoła','RÓWNIK'],['Przyroda','DĄB'],['Przyroda','BRZOZA'],['Przyroda','SOSNA'],['Przyroda','ŚWIERK'],['Przyroda','BUK'],['Przyroda','LIPA'],['Przyroda','WIERZBA'],['Przyroda','TOPOLA'],['Przyroda','KLON'],['Przyroda','JABŁOŃ'],['Przyroda','GRZYB'],['Przyroda','MUCHOMOR'],['Przyroda','PODGRZYBEK'],['Przyroda','MCH'],['Przyroda','PAPROĆ'],['Przyroda','KONWALIA'],['Przyroda','TULIPAN'],['Przyroda','RÓŻA'],['Przyroda','STOKROTKA'],['Przyroda','MAK'],['Przyroda','CHABER'],['Przyroda','SŁONECZNIK'],['Przyroda','LAWENDA'],['Przyroda','TĘCZA'],['Przyroda','BURZA'],['Przyroda','PIORUN'],['Przyroda','DESZCZ'],['Przyroda','ŚNIEG'],['Przyroda','GRAD'],['Przyroda','MGŁA'],['Przyroda','WICHURA'],['Przyroda','WIOSNA'],['Przyroda','LATO'],['Przyroda','JESIEŃ'],['Przyroda','ZIMA'],['Przyroda','GÓRA'],['Przyroda','DOLINA'],['Przyroda','WODOSPAD'],['Przyroda','STRUMYK'],['Przyroda','JEZIORO'],['Przyroda','OCEAN'],['Przyroda','WYSPA'],['Przyroda','LAS'],['Przyroda','ŁĄKA'],['Przyroda','BAGNO'],['Przyroda','LODOWIEC'],['Pojazdy i transport','SAMOCHÓD'],['Pojazdy i transport','AUTOBUS'],['Pojazdy i transport','TRAMWAJ'],['Pojazdy i transport','POCIĄG'],['Pojazdy i transport','METRO'],['Pojazdy i transport','MOTOCYKL'],['Pojazdy i transport','SKUTER'],['Pojazdy i transport','SAMOLOT'],['Pojazdy i transport','HELIKOPTER'],['Pojazdy i transport','STATEK'],['Pojazdy i transport','ŁÓDKA'],['Pojazdy i transport','ŻAGLÓWKA'],['Pojazdy i transport','TRAKTOR'],['Pojazdy i transport','KOMBAJN'],['Pojazdy i transport','CIĘŻARÓWKA'],['Pojazdy i transport','KARETKA'],['Pojazdy i transport','RAKIETA'],['Pojazdy i transport','PROM'],['Pojazdy i transport','TAKSÓWKA'],['Pojazdy i transport','PRZYCZEPA'],['Pojazdy i transport','SANKI'],['Muzyka','GITARA'],['Muzyka','PIANINO'],['Muzyka','SKRZYPCE'],['Muzyka','WIOLONCZELA'],['Muzyka','FLET'],['Muzyka','TRĄBKA'],['Muzyka','SAKSOFON'],['Muzyka','PERKUSJA'],['Muzyka','BĘBEN'],['Muzyka','AKORDEON'],['Muzyka','HARMONIJKA'],['Muzyka','KLARNET'],['Muzyka','ORGANY'],['Muzyka','HARFA'],['Muzyka','UKULELE'],['Muzyka','KONCERT'],['Muzyka','ORKIESTRA'],['Muzyka','CHÓR'],['Muzyka','PIOSENKA'],['Muzyka','MELODIA'],['Muzyka','REFREN'],['Muzyka','NUTY'],['Powiedzenia','NIE MA ROSE BEZ KOLCÓW'],['Powiedzenia','CO ZA DUŻO TO NIEZDROWO'],['Powiedzenia','LEPSZY WRÓBEL W GARŚCI'],['Powiedzenia','JAK DAWAĆ TO DAWAĆ'],['Powiedzenia','PRZEZ ŻOŁĄDEK DO SERCA'],['Powiedzenia','ZGODA BUDUJE'],['Powiedzenia','KTO RANO WSTAJE'],['Powiedzenia','DOBRE ZNAJOMOŚCI'],['Powiedzenia','NA PIERWSZY RZUT OKA'],['Powiedzenia','CZAS TO PIENIĄDZ'],['Powiedzenia','WSZYSTKO W SWOIM CZASIE'],['Powiedzenia','NAUKA TO POTĘGA'],['Powiedzenia','KROPLA DRĄŻY SKAŁĘ'],['Imiona','ANNA'],['Imiona','MARIA'],['Imiona','KATARZYNA'],['Imiona','MAŁGORZATA'],['Imiona','AGNIESZKA'],['Imiona','BARBARA'],['Imiona','EWA'],['Imiona','KRYSTYNA'],['Imiona','MAGDALENA'],['Imiona','ELŻBIETA'],['Imiona','JOANNA'],['Imiona','ZOFIA'],['Imiona','MONIKA'],['Imiona','TERESA'],['Imiona','NATALIA'],['Imiona','KAROLINA'],['Imiona','MARTA'],['Imiona','PAULINA'],['Imiona','JUSTYNA'],['Imiona','ALEKSANDRA'],['Imiona','WIKTORIA'],['Imiona','JULIA'],['Imiona','MAJA'],['Imiona','ZUZANNA'],['Imiona','LENA'],['Imiona','HANNA'],['Imiona','OLIWIA'],['Imiona','AMELIA'],['Imiona','LAURA'],['Imiona','ALICJA'],['Imiona','NIKOLA'],['Imiona','PATRYCJA'],['Imiona','DOROTA'],['Imiona','RENATA'],['Imiona','IZABELA'],['Imiona','BEATA'],['Imiona','EMILIA'],['Imiona','GABRIELA'],['Imiona','KLAUDIA'],['Imiona','WERONIKA'],['Imiona','DOMINIKA'],['Imiona','SYLWIA'],['Imiona','IWONA'],['Imiona','HALINA'],['Imiona','JADWIGA'],['Imiona','WANDA'],['Imiona','URSZULA'],['Imiona','LIDIA'],['Imiona','KAMILA'],['Imiona','OLGA'],['Imiona','DANUTA'],['Imiona','STANISŁAWA'],['Imiona','HELENA'],['Imiona','CELINA'],['Imiona','DAGMARA'],['Imiona','FILIPINA'],['Imiona','PIOTR'],['Imiona','KRZYSZTOF'],['Imiona','ANDRZEJ'],['Imiona','JAN'],['Imiona','TOMASZ'],['Imiona','PAWEŁ'],['Imiona','MICHAŁ'],['Imiona','MARCIN'],['Imiona','STANISŁAW'],['Imiona','JAKUB'],['Imiona','ADAM'],['Imiona','MAREK'],['Imiona','ŁUKASZ'],['Imiona','GRZEGORZ'],['Imiona','MATEUSZ'],['Imiona','WOJCIECH'],['Imiona','MARIUSZ'],['Imiona','DAWID'],['Imiona','KAMIL'],['Imiona','RAFAŁ'],['Imiona','ROBERT'],['Imiona','JERZY'],['Imiona','RYSZARD'],['Imiona','HENRYK'],['Imiona','TADEUSZ'],['Imiona','KAZIMIERZ'],['Imiona','ZBIGNIEW'],['Imiona','BARTOSZ'],['Imiona','SZYMON'],['Imiona','FILIP'],['Imiona','MACIEJ'],['Imiona','ADRIAN'],['Imiona','DARIUSZ'],['Imiona','JACEK'],['Imiona','WITOLD'],['Imiona','KONRAD'],['Imiona','ALEKSANDER'],['Imiona','ANTONI'],['Imiona','FRANCISZEK'],['Imiona','IGNACY'],['Imiona','BARTŁOMIEJ'],['Imiona','OSKAR'],['Imiona','PATRYK'],['Imiona','KACPER'],['Imiona','WIKTOR'],['Imiona','MIKOŁAJ'],['Imiona','KRYSTIAN'],['Imiona','SEBASTIAN'],['Imiona','DAMIAN'],['Imiona','BŁAŻEJ'],['Imiona','EMIL'],['Imiona','OLIWIER'],['Imiona','LEON'],['Imiona','NATAN'],['Imiona','BORYS'],['Imiona','BOGDAN'],['Imiona','LECH'],['Imiona','WŁADYSŁAW'],['Imiona','EDWARD'],['Imiona','ARTUR'],['Imiona','EUGENIUSZ'],['Imiona','MIECZYSŁAW'],['Imiona','JULIAN'],['Imiona','IGOR']];
 const $=s=>document.querySelector(s);
-let R=null,role=null,secret='',S=null,code='',offs=[],sawHost=false,timer=null,doneRec='';
+let gMode='rand',gCm='all',gCat='',busy=false,R=null,role=null,secret='',S=null,code='',offs=[],sawHost=false,timer=null,doneRec='';
 const HEX=/^#[0-9a-f]{6}$/i;
 const rndCol='hsl('+Math.floor(Math.random()*360)+' 80% 62%)';
 const me={name:'',color:rndCol};
@@ -150,16 +160,73 @@ function nick(){
   me.name=cleanN(an)||'Gracz'+Math.floor(Math.random()*90+10);
   me.color=HEX.test(ac||'')?ac.toLowerCase():rndCol;
 }
-function initPrefs(){
-  const an=window.__wisNick&&window.__wisNick();
-  $('#net').textContent=!netOk()?'Pokoje online są niedostępne (brak połączenia z Firebase). Możesz zagrać solo.':an?'Grasz jako '+cleanN(an)+' – wyniki trafią do Twoich statystyk.':'Zaloguj się na konto, aby nick i kolor pochodziły z konta, a wyniki liczyły się do statystyk.';
+const gerr=t=>{$('#onlineError').textContent=t||''};
+const AVC={};
+function pav(uid,color,size,name){
+  const col=/^(#[0-9a-f]{6}|hsl\([\d %]+\))$/i.test(color||'')?color:'#888';let inner='';
+  try{
+    const P=window.parent,B=P!==window&&P.PLATFORM_BRIDGE;
+    if(B&&P.accAvatarHTML){
+      const A=B.ACC;let d=AVC[uid];
+      if(A&&A.user&&A.user.uid===uid)d={a:A.avatar,h:A.hat};
+      else if(!d&&B.fbDB){d=AVC[uid]={};B.fbDB.ref('publicUsers/'+uid).once('value').then(s=>{const v=s.val();if(v){AVC[uid]={a:v.avatar,h:v.hat};render()}}).catch(()=>{})}
+      d=d||{};
+      inner=P.accAvatarHTML(d.a,col,size,name,d.h).replace(/(src=")(assets\/)/g,(m,q,p)=>q+new URL(p,P.document.baseURI).href);
+    }
+  }catch(e){}
+  if(!inner){const i=document.createElement('i');i.className='accav accavph';i.style.cssText='width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.45)+'px;background:'+col;i.textContent=String(name||'').charAt(0).toUpperCase();inner=i.outerHTML}
+  return '<span class="pav" style="--pc:'+col+';width:'+size+'px;height:'+size+'px">'+inner+'</span>';
 }
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function logo(w){const e=$('#ogLogo');if(e.dataset.w===w)return;e.dataset.w=w;e.setAttribute('aria-label',w);e.innerHTML=[...w].map((c,i)=>'<b style="--i:'+i+'">'+c+'</b>').join('')}
+function gate(peers){
+  const st=S&&S.status,inRoom=!!role&&role!=='solo'&&(st==='lobby'||st==='category'),on=!role||(role!=='solo'&&(!S||inRoom));
+  const el=$('#onlineGate');
+  $('#game').classList.toggle('hidden',on);el.classList.toggle('hidden',!on);
+  el.classList.toggle('inlobby',inRoom);
+  const cat=inRoom&&st==='category';
+  logo(cat?'KATEGORIA':'WISIELEC');
+  $('#ogSub').textContent=cat?(role==='host'?'Wybierz kategorię dla wszystkich graczy':'Host wybiera kategorię…'):'Zgadnij hasło. Uratuj ludzika.';
+  $('#onlineLobby').style.display=cat?'none':'';
+  const ca=$('#catArea');ca.style.display=cat?'block':'none';
+  if(!cat)ca.innerHTML='';else if(!ca.innerHTML){
+    if(role!=='host')ca.innerHTML='<h3>Chwileczkę…</h3>Host wybiera kategorię haseł.';
+    else if(gMode==='rand'){ca.innerHTML='<h3>Kategoria haseł</h3><div class="og-words og-cats">'+[...new Set(WORDS.map(w=>w[0]))].map(n=>'<button type="button">'+n+'</button>').join('')+'</div>';
+      ca.querySelectorAll('button').forEach(b=>b.onclick=()=>pickCat(b.textContent))}
+    else{ca.innerHTML='<h3>Kategoria haseł</h3><div class="og-join"><input id="catIn" maxlength="40" placeholder="np. miasta" autocomplete="off"><button class="og-btn og-green" id="catOk">Zatwierdź</button></div>';
+      $('#catOk').onclick=()=>pickCat($('#catIn').value);$('#catIn').onkeydown=e=>{if(e.key==='Enter')pickCat(e.target.value)}}
+  }
+  if(!inRoom)return;
+  $('#ogMode').style.display=$('#joinArea').style.display='none';
+  const isHost=role==='host';
+  $('#roomCodeLabel').textContent=code;
+  $('#onlineStatus').textContent=`Gracze: ${peers.length}. ${isHost?'Możesz rozpocząć grę, gdy dołączy co najmniej 2 osoby.':'Czekaj, aż host rozpocznie grę.'}`;
+  $('#onlinePlayers').innerHTML=peers.map((p,i)=>`<div style="padding:6px 0;border-bottom:1px solid #254433">${pav(p.peer,p.presence.color,38,p.presence.name)} ${i+1}. ${escH(String(p.presence.name).slice(0,14))}${p.presence.role==='host'?' <b style="color:#f2c230">(host)</b>':''}${p.isMe?' <b>(Ty)</b>':''}</div>`).join('');
+  $('#onlineMoney').textContent=`Tryb gry: ${S.md==='own'?'hasła graczy':'hasło komputera'} · ${S.cm==='cat'?'kategoria':'dowolne hasła'}`;
+  $('#startOnline').style.display=isHost?'block':'none';
+}
+let lastSu='',myWord='';
+const uidMe=()=>R?R.uid:'';
+const amSetter=()=>!!(R&&S&&S.md==='own'&&S.su===uidMe());
+function nextTurn(){
+  const ids=R.peers().filter(p=>p.presence&&p.presence.name).map(p=>p.peer).sort();
+  lastSu=ids.find(i=>i>lastSu)||ids[0];
+  S={su:lastSu,cat:gCat||'Hasło gracza',tried:[],wrong:0,status:'setup',word:null,round:S?S.round:0,m:[]};publish();
+}
+function begin(){if(gMode==='rand')randomRound();else nextTurn()}
+function takeWord(uid,v){
+  if(!S||S.status!=='setup'||uid!==S.su)return;
+  const w=cleanW(v);if(w)startRound(gCat||'Hasło gracza',w);
+}
+function cleanW(v){const w=String(v||'').toUpperCase().replace(/\s+/g,' ').trim().slice(0,24);return w.length<3||[...w].some(c=>c!==' '&&!ALPHA.includes(c))?'':w}
+function pickCat(v){v=cleanN40(v);if(!v){gerr('Wpisz kategorię.');return}gerr('');gCat=v;begin()}
+const cleanN40=v=>String(v||'').replace(/[<>&]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
 // klawiatura
 const kb=$('#kb');ALPHA.forEach(l=>{const b=document.createElement('button');b.className='k';b.textContent=l;b.dataset.l=l;b.onclick=()=>guess(l);kb.appendChild(b)});
 // stan
 function mask(){return secret.split('').map(c=>c===' '?' ':(S.tried.some(t=>t.l===c)?c:null))}
-function startRound(cat,w){secret=w;S={cat,tried:[],wrong:0,status:'playing',word:null,round:(S?S.round:0)+1,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,7)};S.m=mask();publish()}
-let bag=[];function randomRound(){if(!bag.length){bag=WORDS.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}const[c,w]=WORDS[bag.pop()];startRound(c,w)}
+function startRound(cat,w){secret=w;S={su:gMode==='own'&&S?S.su:'',cat,tried:[],wrong:0,status:'playing',word:null,round:(S?S.round:0)+1,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,7)};S.m=mask();publish()}
+let bag=[],bagCat='';function randomRound(){if(bagCat!==gCat){bag=[];bagCat=gCat}if(!bag.length){bag=WORDS.map((_,i)=>i).filter(i=>!gCat||WORDS[i][0]===gCat);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}const[c,w]=WORDS[bag.pop()];startRound(c,w)}
 function doGuess(l,n,c){
   if(!S||S.status!=='playing'||!ALPHA.includes(l)||S.tried.some(t=>t.l===l))return;
   const ok=secret.includes(l);S.tried.push({l,n,c,ok});if(!ok)S.wrong++;S.m=mask();
@@ -167,27 +234,30 @@ function doGuess(l,n,c){
   publish();
 }
 function guess(l){
+  if(amSetter())return;
   if(role==='guest'){if(R)R.emit('guess',{l}).catch(()=>toast('Nie udało się wysłać litery'))}
-  else doGuess(l,me.name,me.color);
+  else if(!(S&&gMode==='own'&&role==='host'&&S.su===uidMe()))doGuess(l,me.name,me.color);
 }
-function enc(s){return{cat:s.cat||'',wrong:s.wrong|0,status:s.status,word:s.word||'',round:s.round|0,gid:s.gid||'',m:(s.m||[]).map(c=>c===null?'_':c).join(''),t:JSON.stringify(s.tried||[])}}
+function enc(s){return{su:s.su||'',md:gMode,cm:gCm,cat:s.cat||'',wrong:s.wrong|0,status:s.status,word:s.word||'',round:s.round|0,gid:s.gid||'',m:(s.m||[]).map(c=>c===null?'_':c).join(''),t:JSON.stringify(s.tried||[])}}
 function dec(e){
   if(!e||typeof e!=='object')return null;
   let t=[];try{t=JSON.parse(e.t||'[]');if(!Array.isArray(t))t=[]}catch(x){t=[]}
-  return{cat:String(e.cat||''),wrong:+e.wrong||0,status:e.status||'setup',word:e.word?String(e.word):null,round:+e.round||0,gid:String(e.gid||''),m:String(e.m||'').split('').map(c=>c==='_'?null:c),tried:t.filter(x=>x&&x.l)}
+  return{su:String(e.su||''),md:String(e.md||''),cm:String(e.cm||''),cat:String(e.cat||''),wrong:+e.wrong||0,status:e.status||'setup',word:e.word?String(e.word):null,round:+e.round||0,gid:String(e.gid||''),m:String(e.m||'').split('').map(c=>c==='_'?null:c),tried:t.filter(x=>x&&x.l)}
 }
-function publish(){render();if(R&&role==='host')R.presence({role:'host',name:me.name,color:me.color,st:enc(S)}).catch(()=>{})}
+function publish(){if(S&&role==='host'){S.md=gMode;S.cm=gCm}render();if(R&&role==='host')R.presence({role:'host',name:me.name,color:me.color,st:enc(S)}).catch(()=>{})}
 // statystyki: gra kooperacyjna, wszyscy w pokoju wygrywają albo przegrywają razem
 function recStats(){
   if(!R||role==='solo'||!S||!S.gid||doneRec===S.gid||(S.status!=='won'&&S.status!=='lost'))return;
-  const pl=R.peers().filter(p=>p.presence&&p.presence.name);
-  if(pl.length<2||!pl.some(p=>p.isMe))return;
+  let pl=R.peers().filter(p=>p.presence&&p.presence.name);
+  if(S.md==='own')pl=pl.filter(p=>p.peer!==S.su);
+  if(!pl.length||(S.md!=='own'&&pl.length<2)||!pl.some(p=>p.isMe))return;
   doneRec=S.gid;
   if(window.__wisStats)window.__wisStats(code,S.gid,pl.map(p=>({uid:p.peer,name:String(p.presence.name).slice(0,14)})),S.status==='won'?'w':'l');
 }
 // render
 function render(){
   const peers=R?R.peers().filter(p=>p.presence&&p.presence.name):[];
+  gate(peers);
   $('#chip').classList.toggle('hidden',role==='solo');
   $('#rc').textContent=code;
   const st=S&&S.status;
@@ -202,24 +272,24 @@ function render(){
     if(c===' ')d.classList.add('gap');else if(c){d.classList.add('f');d.textContent=c}else if(full){d.classList.add('miss');d.textContent=full[i]}
     sl.appendChild(d)})}
   const m=$('#msg');m.className='msg';
-  m.textContent=!S?(role==='guest'?'Łączenie z pokojem…':''):st==='setup'?(role==='host'?'Wybierz hasło dla graczy':'Gospodarz wybiera hasło…'):st==='won'?'Brawo! Hasło odgadnięte 🎉':st==='lost'?'Przegrana! Hasło to: '+S.word:'';
+  const own=!!S&&S.md==='own',mine=amSetter(),sp=own&&peers.find(p=>p.peer===S.su),sn=sp?String(sp.presence.name).slice(0,14):'gracz';
+  m.textContent=!S?'':st==='setup'?(mine?'Twoja tura – wymyśl hasło!':sn+' wymyśla hasło…'):st==='won'?'Brawo! Hasło odgadnięte 🎉':st==='lost'?'Przegrana! Hasło to: '+S.word:own?(mine?'Inni zgadują Twoje hasło'+(myWord?': '+myWord:''):'Zgadujcie hasło gracza '+sn):'';
   if(st==='won')m.classList.add('w');if(st==='lost')m.classList.add('l');
-  kb.querySelectorAll('.k').forEach(b=>{const t=S&&S.tried.find(x=>x.l===b.dataset.l);b.className='k'+(t?(t.ok?' ok':' no'):'');b.disabled=!S||st!=='playing'||!!t});
-  $('#hostp').classList.toggle('hidden',!(role==='host'&&st&&st!=='playing'));
+  kb.querySelectorAll('.k').forEach(b=>{const t=S&&S.tried.find(x=>x.l===b.dataset.l);b.className='k'+(t?(t.ok?' ok':' no'):'');b.disabled=!S||st!=='playing'||!!t||mine});
+  $('#hostp').classList.toggle('hidden',!(mine&&st==='setup'));
   $('#bNext').classList.toggle('hidden',!((role==='host'||role==='solo')&&(st==='won'||st==='lost')));
-  $('#bRand').textContent=st==='setup'?'Losuj hasło':'Nowa runda – losowe hasło';
+  $('#bNext').textContent=own?'Następna tura ▶':'Następne hasło ▶';
   const pl=$('#players');pl.innerHTML='';
   peers.forEach(p=>{const d=document.createElement('div');d.className='pl';const i=document.createElement('i');i.style.background=String(p.presence.color||'#999').replace(/[^a-z0-9 %(),#.]/gi,'');
-    const s=document.createElement('span');s.textContent=(p.presence.role==='host'?'👑 ':'')+String(p.presence.name).slice(0,14)+(p.isMe?' (Ty)':'');d.append(i,s);pl.appendChild(d)});
+    const s=document.createElement('span');s.textContent=(p.presence.role==='host'?'👑 ':'')+(own&&p.peer===S.su?'✏️ ':'')+String(p.presence.name).slice(0,14)+(p.isMe?' (Ty)':'');d.append(i,s);pl.appendChild(d)});
   recStats();
   if(S&&S.tried.length){const last=S.tried[S.tried.length-1];const d=document.createElement('div');d.className='small';d.style.marginLeft='auto';d.textContent='Ostatnio: '+last.l+' ('+last.n+')';pl.appendChild(d)}
 }
-function show(g){$('#home').classList.toggle('hidden',g);$('#game').classList.toggle('hidden',!g)}
-function reset(){offs.forEach(f=>{try{f()}catch(e){}});offs=[];clearTimeout(timer);if(R){R.leave().catch(()=>{});R=null}role=null;S=null;secret='';sawHost=false;doneRec='';show(false)}
+function reset(){offs.forEach(f=>{try{f()}catch(e){}});offs=[];clearTimeout(timer);if(R){R.leave().catch(()=>{});R=null}role=null;S=null;secret='';sawHost=false;doneRec='';gCat='';lastSu='';myWord='';gerr('');render()}
 function newCode(){const a='ABCDEFGHJKLMNPRSTUWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 async function online(r,c){
   nick();
-  if(!netOk()){toast('Pokoje online są niedostępne (brak połączenia z Firebase). Zagraj solo!');return false}
+  if(!netOk()){gerr('Pokoje online są niedostępne (brak połączenia z Firebase). Możesz zagrać lokalnie.');return false}
   try{
     let tries=0;
     for(;;){
@@ -228,40 +298,56 @@ async function online(r,c){
       if(r==='host'&&R.peers().some(p=>!p.isMe&&p.presence&&p.presence.role==='host')&&tries++<8){await R.leave();R=null;c=newCode();continue}
       break;
     }
-  }catch(e){R=null;toast(e&&e.message?e.message:'Nie udało się połączyć z pokojem');return false}
-  role=r;code=c;doneRec='';show(true);
+  }catch(e){R=null;gerr(e&&e.message?e.message:'Nie udało się połączyć z pokojem');return false}
+  role=r;code=c;doneRec='';gerr(r==='guest'?'Łączenie z pokojem…':'');
   const onP=ch=>{
     if(role==='guest'){const h=(ch.peers||R.peers()).find(p=>!p.isMe&&p.presence&&p.presence.role==='host');
-      if(h){sawHost=true;S=dec(h.presence.st)}
-      else if(sawHost){toast('Gospodarz opuścił pokój');reset();return}}
+      if(h){if(!sawHost)gerr('');sawHost=true;S=dec(h.presence.st)}
+      else if(sawHost){reset();gerr('Gospodarz opuścił pokój');return}}
     render()};
   offs.push(R.onPeers(onP));
+  if(r==='host')offs.push(R.on('word',m=>takeWord(m.peer,(m.data||{}).w)),R.onPeers(()=>{
+    if(S&&gMode==='own'&&S.status==='setup'&&!R.peers().some(p=>p.peer===S.su&&p.presence&&p.presence.name))nextTurn()}));
   if(r==='host'){offs.push(R.on('guess',m=>{const d=m.data||{};const p=R.peers().find(x=>x.peer===m.peer);
+    if(S&&gMode==='own'&&m.peer===S.su)return;
     doGuess(String(d.l||''),p&&p.presence&&p.presence.name?String(p.presence.name).slice(0,14):'Gracz',p&&p.presence&&p.presence.color||'#999')}))}
   R.presence({name:me.name,color:me.color,role:r}).catch(()=>{});
-  if(r==='guest'){onP({peers:R.peers()});timer=setTimeout(()=>{if(!sawHost){toast('Nie znaleziono pokoju '+c);reset()}},4500)}
+  if(r==='guest'){onP({peers:R.peers()});timer=setTimeout(()=>{if(!sawHost){reset();gerr('Nie udało się dołączyć: Nie znaleziono pokoju o takim kodzie.')}},4500)}
   return true;
 }
-$('#bCreate').onclick=async()=>{const c=newCode();if(await online('host',c)){S={cat:'',tried:[],wrong:0,status:'setup',word:null,round:0,m:[]};publish()}};
-$('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length<3){toast('Wpisz kod pokoju');return}online('guest',c)};
-$('#bJoinBtn').onclick=()=>{const p=$('#whJoinPane');const on=p.style.display!=='block';p.style.display=on?'block':'none';if(on)setTimeout(()=>$('#code').focus(),60)};
-$('#bSolo').onclick=()=>{nick();role='solo';code='';show(true);randomRound()};
+const shown=s=>$(s).style.display==='block';
+const words=()=>document.querySelectorAll('#ogWords button').forEach(b=>b.classList.toggle('on',b.dataset.w===gCm));words();
+document.querySelectorAll('#ogWords button').forEach(b=>b.onclick=()=>{gCm=b.dataset.w;words()});
+$('#createOnline').onclick=()=>{$('#joinArea').style.display='none';$('#ogMode').style.display=shown('#ogMode')?'none':'block';gerr('')};
+$('#showJoin').onclick=()=>{$('#ogMode').style.display='none';const o=shown('#joinArea');$('#joinArea').style.display=o?'none':'block';gerr('');if(!o)setTimeout(()=>$('#roomCode').focus(),60)};
+document.querySelectorAll('.og-mode').forEach(b=>b.onclick=async()=>{
+  if(busy)return;busy=true;
+  try{gMode=b.dataset.m;gCat='';const c=newCode();if(await online('host',c)){S={cat:'',tried:[],wrong:0,status:'lobby',word:null,round:0,m:[]};publish()}}finally{busy=false}
+});
+const join=()=>{const c=$('#roomCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5){gerr('Nie udało się dołączyć: Wpisz pięcioznakowy kod pokoju.');return}online('guest',c)};
+$('#joinOnline').onclick=join;
+$('#roomCode').onkeydown=e=>{if(e.key==='Enter')join()};
+$('#startOnline').onclick=()=>{
+  if(R.peers().filter(p=>p.presence&&p.presence.name).length<2){gerr('Nie udało się rozpocząć gry: Do gry potrzebne są co najmniej 2 osoby.');return}
+  gerr('');if(gCm==='cat'){S.status='category';publish()}else begin();
+};
+$('#copyRoom').onclick=()=>navigator.clipboard?.writeText(code).then(()=>gerr('Kod pokoju skopiowany.')).catch(()=>gerr('Kod pokoju: '+code));
+$('#localMode').onclick=()=>{nick();gMode='rand';gCat='';role='solo';code='';randomRound()};
 $('#bLeave').onclick=reset;
 $('#bCopy').onclick=()=>{try{navigator.clipboard.writeText(code).then(()=>toast('Skopiowano kod '+code))}catch(e){toast('Kod: '+code)}};
-$('#bRand').onclick=randomRound;
-$('#bNext').onclick=randomRound;
-$('#bOwn').onclick=()=>{const w=$('#own').value.toUpperCase().replace(/\s+/g,' ').trim();
-  if(w.length<3||[...w].some(c=>c!==' '&&!ALPHA.includes(c))){toast('Użyj samych liter (min. 3)');return}
-  $('#own').value='';startRound('Hasło gospodarza',w)};
+$('#bNext').onclick=()=>{if(role==='host'&&gMode==='own')nextTurn();else randomRound()};
+$('#bOwn').onclick=()=>{const w=cleanW($('#own').value);
+  if(!w){toast('Użyj samych liter (min. 3)');return}
+  $('#own').value='';myWord=w;
+  if(role==='host')takeWord(uidMe(),w);else R.emit('word',{w}).catch(()=>toast('Nie udało się wysłać hasła'))};
+$('#own').onkeydown=e=>{if(e.key==='Enter')$('#bOwn').click()};
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey&&false)return;const l=e.key.toUpperCase();if(S&&!$('#game').classList.contains('hidden')&&ALPHA.includes(l)&&e.key.length===1)guess(l)});
-$('#code').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').click()});
-window.__wisRefresh=()=>{if(!R&&role!=='solo')initPrefs()};
+window.__wisRefresh=()=>{if(!R&&role!=='solo')render()};
 window.__wisLeave=()=>{try{reset()}catch(e){}};
-initPrefs();
+render();
 </script>
 <script>
-(function(){var lg=document.getElementById('whLogo');'WISIELEC'.split('').forEach(function(c,i){var b=document.createElement('b');b.style.setProperty('--i',i);b.textContent=c;lg.appendChild(b)});
-var bg=document.getElementById('whBg');['A','Ł','💀','?','Ż','👻','W','Ś','🕯️','Ó','Z','Ę'].forEach(function(e,i){var s=document.createElement('span');s.textContent=e;s.style.left=((i*8.7+3)%96)+'%';s.style.animationDuration=(14+(i*5)%11)+'s';s.style.animationDelay='-'+((i*3.3)%14)+'s';bg.appendChild(s)})})();
+(function(){var bg=document.getElementById('ogBg');['A','Ł','💀','?','Ż','👻','W','Ś','🕯️','Ó','Z','Ę'].forEach(function(e,i){var s=document.createElement('span');s.textContent=e;s.style.left=((i*8.7+3)%96)+'%';s.style.animationDuration=(14+(i*5)%11)+'s';s.style.animationDelay='-'+((i*3.3)%14)+'s';bg.appendChild(s)})})();
 </script>
 </body>
 </html>
