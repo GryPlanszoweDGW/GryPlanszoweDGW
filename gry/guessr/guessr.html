@@ -30,7 +30,6 @@
 <div class="gz-bg" aria-hidden="true"><span style="left:3%;animation-duration:14s;animation-delay:-0.0s">❓</span><span style="left:11.7%;animation-duration:19s;animation-delay:-3.3s">🎯</span><span style="left:20.4%;animation-duration:24s;animation-delay:-6.6s">🔍</span><span style="left:29.1%;animation-duration:18s;animation-delay:-9.9s">🧩</span><span style="left:37.8%;animation-duration:23s;animation-delay:-13.2s">💡</span><span style="left:46.5%;animation-duration:17s;animation-delay:-2.5s">❔</span><span style="left:55.2%;animation-duration:22s;animation-delay:-5.8s">🏆</span><span style="left:63.9%;animation-duration:16s;animation-delay:-9.1s">🎲</span><span style="left:72.6%;animation-duration:21s;animation-delay:-12.4s">🔍</span><span style="left:81.3%;animation-duration:15s;animation-delay:-1.7s">💡</span><span style="left:90%;animation-duration:20s;animation-delay:-5.0s">🎯</span><span style="left:2.7%;animation-duration:14s;animation-delay:-8.3s">❓</span></div>
 
 <div class="gz-wrap">
-<button class="gz-back" id="gzBack" type="button">← Menu główne</button>
 <div hidden><input id="nick"><input type="color" id="col"><button id="bCreate" type="button"></button></div>
 <h1 class="gz-logo" aria-label="GuessR"><b style="--i:0">G</b><b style="--i:1">U</b><b style="--i:2">E</b><b style="--i:3">S</b><b style="--i:4">S</b><b style="--i:5">R</b></h1>
 <p class="gz-sub">Zgadnij, co to jest – sam albo ze znajomymi!</p>
@@ -60,7 +59,6 @@
 <div id="ed"><div class="card" id="edc"></div></div>
 
 <script>(function(){var g=function(i){return document.getElementById(i)};
-g("gzBack").onclick=function(){try{parent.document.querySelector("#guessr .gmenu").click()}catch(e){try{window.frameElement.parentElement.querySelector(".gmenu").click()}catch(x){location.reload()}}};
 g("bMkToggle").onclick=function(){g("joinPane").classList.remove("open");g("modePane").classList.toggle("open")};
 g("bJoinToggle").onclick=function(){g("modePane").classList.remove("open");var p=g("joinPane");p.classList.toggle("open");if(p.classList.contains("open"))setTimeout(function(){g("jc").focus()},60)};
 })();</script>
