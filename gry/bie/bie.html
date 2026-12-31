@@ -26,7 +26,6 @@
 
 <section id="menu" class="scr on">
 <div class="bm-bg" aria-hidden="true" id="bmBg"></div>
-<button class="bm-back" id="bmBack">← Menu główne</button>
 <div class="bm-wrap">
   <div class="bm-logo" role="img" aria-label="6 bierze!" id="bmLogo"></div>
   <p class="bm-sub">Unikaj zbierania kart – wygrywa najmniej byczych głów.</p>
@@ -428,9 +427,6 @@ var bg=document.getElementById('bmBg'),N=[5,23,55,70,101,11,42,88,7,33,66,99];
 N.forEach(function(n,i){var s=document.createElement('span');s.className='bm-card';
  s.style.cssText='--cw:'+(38+(i*13)%30)+'px;--r:'+(((i*47)%50)-25)+'deg;left:'+((i*8.3+2)%92)+'%;animation-duration:'+(15+(i*5)%12)+'s;animation-delay:-'+((i*3.1)%15)+'s';
  s.innerHTML='<div class="cd q'+bulls(n)+'" data-n="'+n+'"><s>'+n+'</s><b>'+n+'</b><div class="bl">'+BH.repeat(bulls(n))+'</div></div>';bg.appendChild(s)});
-document.getElementById('bmBack').onclick=function(){var d=null;try{d=window.parent.document}catch(e){}
- var q=d&&(d.querySelector('[id*="bie" i] .gmenu')||d.querySelector('[id*="bierze" i] .gmenu')||d.querySelector('.gmenu'));
- if(q)q.click();else location.reload()};
 })();
 </script>
 </body></html>
