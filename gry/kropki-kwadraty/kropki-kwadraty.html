@@ -24,7 +24,6 @@
 <header><b class="logo">Kropki i Kwadraty</b><button id="mu">🔊</button></header>
 <section id="menu" class="scr on">
 <div class="km-bg" aria-hidden="true" id="kmBg"></div>
-<button class="km-back" id="kmBack">← Menu główne</button>
 <div class="km-wrap">
   <div class="km-logo" role="img" aria-label="Kropki i Kwadraty">
     <div class="km-row" id="kmR1"></div>
@@ -286,9 +285,6 @@ initPrefs();
 var bg=document.getElementById('kmBg'),CL=['#ff5d73','#ffc928','#2fd68f','#2fb8ff','#a77bff'],T=['sq','dot','gr','sq','dot','gr','dot','sq','gr','dot','sq','gr','dot','sq'];
 T.forEach(function(t,i){var s=document.createElement('span');s.className='km-'+t;
  s.style.cssText='--c:'+CL[i%5]+';--z:'+(32+(i*23)%46)+'px;--r:'+(((i*47)%40)-20)+'deg;left:'+((i*7.3+2)%94)+'%;animation-duration:'+(15+(i*5)%12)+'s;animation-delay:-'+((i*3.1)%15)+'s';bg.appendChild(s)});
-document.getElementById('kmBack').onclick=function(){var d=null;try{d=window.parent.document}catch(e){}
- var q=d&&(d.querySelector('[id*="kropki" i] .gmenu')||d.querySelector('.gmenu'));
- if(q)q.click();else location.reload()};
 })();
 </script>
 </body></html>
