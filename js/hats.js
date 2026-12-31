@@ -133,7 +133,8 @@ function norm(v){
   /* d = duplikaty: klucz "idCzapki:numerFragmentu" → liczba sztuk */
   const d={};
   if(v&&v.d&&typeof v.d==='object')Object.keys(v.d).forEach(k=>{const[id,i]=k.split(':'),c=(+v.d[k])|0;if(BY[id]&&+i>=0&&+i<BY[id].f&&c>0)d[k]=c});
-  return {f,d,eq,n:Math.max(0,(+(v&&v.n))|0)};
+  const t=Object.assign({},v&&v.t); /* wykonane wymiany */
+  return {f,d,t,eq,n:Math.max(0,(+(v&&v.n))|0)};
 }
 function readLocal(){try{return JSON.parse(localStorage.getItem(lkey())||'null')}catch(e){return null}}
 function saveLocal(){try{localStorage.setItem(lkey(),JSON.stringify(H))}catch(e){}}
@@ -187,7 +188,7 @@ function applyCards(cards,cur){
     if(had){const k=c.id+':'+c.i;d[k]=(d[k]|0)+1;out.push({id:c.id,i:c.i,dupe:true,done:false})}
     else{f[c.id]=(f[c.id]|0)|bit;out.push({id:c.id,i:c.i,dupe:false,done:full(c.id,f[c.id])})}
   });
-  return {state:{f,d,eq:cur.eq,n:cur.n+1},out};
+  return {state:{f,d,t:cur.t,eq:cur.eq,n:cur.n+1},out};
 }
 
 async function openPack(){
@@ -351,7 +352,22 @@ async function equip(id){
   shopRefresh();
 }
 
-window.HATS={open:openPack,equip,list:HATS,price:PRICE};
+function applyTrade(tid,give,get){
+  return mutate(cur=>{
+    if(cur.t[tid])return cur;
+    const f=Object.assign({},cur.f),d=Object.assign({},cur.d);
+    Object.keys(give).forEach(k=>{d[k]=(d[k]|0)-give[k];if(d[k]<=0)delete d[k]});
+    Object.keys(get).forEach(k=>{
+      const[id,i]=k.split(':');if(!BY[id])return;
+      let n=get[k]|0;
+      if(n>0&&!((f[id]|0)&(1<<i))){f[id]=(f[id]|0)|(1<<i);n--}
+      if(n>0)d[k]=(d[k]|0)+n;
+    });
+    return Object.assign({},cur,{f,d,t:Object.assign({},cur.t,{[tid]:1})});
+  }).then(ok=>{if(ok)shopRefresh();return ok});
+}
+const art=(id,i)=>BY[id]?fragArt(BY[id],1<<i,-1)+`<b>${esc(BY[id].n)}</b><small>Fragment ${i+1} / ${BY[id].f}</small>`:'';
+window.HATS={ready:()=>!!(uid&&H),dupes:()=>(H&&H.d)||{},applyTrade,art,open:openPack,equip,list:HATS,price:PRICE};
 
 /* ----- podpięcie pod logowanie (jak w economy.js) ----- */
 function sync(){
