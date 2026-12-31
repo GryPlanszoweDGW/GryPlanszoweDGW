@@ -674,7 +674,6 @@ function home(){
  const nick=an||S.nm||"";
  const L=(t,o)=>t.split("").map((c,i)=>`<b style="--i:${i+o}">${c}</b>`).join(""),BG=["💰","🎤","⭐","💎","🏆","❓","🪙","💰","⭐","💎","🎤","❓"].map((e,i)=>`<span style="left:${(i*8.7+3)%96}%;animation-duration:${14+(i*5)%11}s;animation-delay:-${(i*3.3)%14}s">${e}</span>`).join("");
  app.innerHTML=`<div class="ph-screen"><div class="ph-bg" aria-hidden="true">${BG}</div>
- <button class="ph-back" id="phBack" type="button">← Menu główne</button>
  <div hidden><input id="nm" value="${esc(nick)}" ${an?"readonly":""}></div>
  <div class="ph-wrap">
  <div class="ph-logo" role="img" aria-label="Postaw na milion"><div class="ph-row">${L("POSTAW",0)}</div><div class="ph-na">na</div><div class="ph-row">${L("MILION",6)}</div></div>
@@ -692,7 +691,6 @@ function home(){
  <p class="ph-note">Baza pytań: ${QUESTION_COUNT} w ${CATEGORIES.length} kategoriach.</p>
  </div></div>`;
  const tg=(a,b)=>{$(b).classList.remove("open");$(a).classList.toggle("open");$("#er").textContent=""};
- $("#phBack").onclick=()=>{try{window.frameElement.parentElement.querySelector(".gmenu").click()}catch(x){try{window.parent.document.querySelector(".gmenu").click()}catch(y){location.reload()}}};
  $("#mkT").onclick=()=>tg("#modePane","#joinPane");
  $("#jnT").onclick=()=>{tg("#joinPane","#modePane");if($("#joinPane").classList.contains("open"))setTimeout(()=>$("#cd").focus(),60)};
  document.querySelectorAll(".ph-mode").forEach(b=>b.onclick=()=>{TIME=+b.dataset.t||45000;enter(true)});
