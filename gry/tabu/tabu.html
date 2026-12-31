@@ -286,7 +286,7 @@ function onAct(m){
  else if(d&&t==='sk'){HS.m='⏭ Pominięto';pickCard();push()}
  else if(t==='bz'&&(L||d)){HS.sc[HS.d]--;HS.m='🚫 TABU! −1 punkt';pickCard();push();navigator.vibrate&&navigator.vibrate(200)}
 }
-const act=(t,w)=>R.emit("act",{t,w});
+const act=(t,w)=>R.emit("act",w===undefined?{t}:{t,w});
 function addLocal(){const i=document.getElementById('tbName'),n=cleanN(i&&i.value);if(!n||LN.length>=12)return;LN.push(n);draw();const e=document.getElementById('tbName');if(e)e.focus()}
 function start(){if(roster().length<2)return;used=[];HS={ph:"ready",pl:[],sc:{},ti:0,rt:3,gid:Date.now().toString(36)+(Math.random()*46656|0).toString(36)};nextTurn()}
 /* statystyki: tylko pokoje, min. 2 graczy, jeden wpis na grę; wygrywa osoba z największą liczbą punktów */
