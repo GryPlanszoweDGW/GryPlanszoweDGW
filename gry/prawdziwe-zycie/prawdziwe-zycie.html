@@ -157,7 +157,6 @@ if(!ok){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catc
 <div id="stick"><div id="knob"></div></div>
 <div id="rlStart" role="dialog" aria-label="Prawdziwe życie – ekran startowy">
   <div class="rl-bg" aria-hidden="true" id="rlBg"></div>
-  <button class="rl-back" id="rlBack" type="button">← Menu główne</button>
   <div class="rl-wrap">
     <div class="rl-logo" role="img" aria-label="Prawdziwe życie" id="rlLogo"></div>
     <p class="rl-sub">Pracuj. Mieszkaj. Żyj po swojemu.</p>
@@ -204,14 +203,6 @@ if(!ok){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catc
   }
   $('rlLocal').onclick=hide;
   $('rlEnter').onclick=hide;
-  /* jedyny przycisk „Menu główne” w lobby (jak w Monopoly) – klik w pasek strony głównej, w której siedzi ta ramka */
-  $('rlBack').onclick=function(){
-    try{
-      var a=window.frameElement;while(a&&!a.querySelector('.gmenu'))a=a.parentElement;
-      var g=(a&&a.querySelector('.gmenu'))||parent.document.querySelector('.gmenu');if(g){g.click();return}
-    }catch(e){}
-    try{parent.postMessage({type:'gmenu-back'},'*')}catch(e){}
-  };
   /* pokoje: korzystamy z istniejącego mechanizmu multiplayera (ukryte przyciski panelu) */
   var ja=$('rlJoinArea'),code=$('rlCode');
   if(!inFrame){['rlServers','rlJoinBtn','rlJoin'].forEach(function(k){$(k).disabled=true});$('rlErr').textContent='Pokoje online działają po wgraniu gry na hosting z Firebase.'}
