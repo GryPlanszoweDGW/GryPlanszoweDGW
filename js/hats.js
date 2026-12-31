@@ -1,19 +1,19 @@
 /* ===== CZAPKI NA AVATAR: paczki kart w Sklepie =====
    Paczka kosztuje 75 pączków i zawiera 1 kartę. Karta to JEDEN fragment jednej czapki (np. 2/5).
    Gdy gracz zbierze wszystkie fragmenty, czapka jest odblokowana i może ją założyć na avatar.
-   Dane: users/{uid}/hats = {f:{idCzapki:maska bitowa fragmentów}, eq:'idCzapki', n:liczba otwartych paczek}
+   Dane: users/{uid}/hats = {f:{idCzapki:maska bitowa fragmentów}, eq:'idCzapki', n:liczba otwartych paczek, d:{'idCzapki:nrFragmentu':liczba duplikatów}}
    Założona czapka jest kopiowana do publicUsers/{uid}/hat, żeby widzieli ją znajomi.
    Gdy reguły bazy blokują zapis, kolekcja działa lokalnie (localStorage), tak jak portfel.
    Czapki dodajesz/zmieniasz w tablicy HATS poniżej (plik PNG/WebP wrzuć do assets/czapki/). */
 (function(){
 'use strict';
 const PRICE=75,CARDS=1; /* jedna paczka = jedna karta = jeden fragment jednej czapki */
-/* rzadkości: w = waga losowania, dupe = zwrot pączków za duplikat fragmentu */
+/* rzadkości: w = waga losowania */
 const RAR={
-  c:{n:'Zwykła',col:'#9fb3c8',w:55,dupe:5},
-  r:{n:'Rzadka',col:'#4aa3ff',w:28,dupe:10},
-  e:{n:'Epicka',col:'#b46bff',w:13,dupe:20},
-  l:{n:'Legendarna',col:'#ffc83d',w:4,dupe:40}
+  c:{n:'Zwykła',col:'#9fb3c8',w:55},
+  r:{n:'Rzadka',col:'#4aa3ff',w:28},
+  e:{n:'Epicka',col:'#b46bff',w:13},
+  l:{n:'Legendarna',col:'#ffc83d',w:4}
 };
 /* f = ile fragmentów trzeba zebrać; w/y/x = położenie na avatarze (szerokość czapki jako ułamek avatara,
    y = gdzie leży dolna krawędź czapki liczona od góry avatara, x = przesunięcie w bok); ar = wysokość/szerokość obrazka */
@@ -130,7 +130,10 @@ function norm(v){
   const f={};
   if(v&&v.f&&typeof v.f==='object')Object.keys(v.f).forEach(k=>{if(BY[k]){const m=(+v.f[k])|0;if(m>0)f[k]=m&((1<<BY[k].f)-1)}});
   const eq=v&&BY[v.eq]&&full(v.eq,f[v.eq])?v.eq:'';
-  return {f,eq,n:Math.max(0,(+(v&&v.n))|0)};
+  /* d = duplikaty: klucz "idCzapki:numerFragmentu" → liczba sztuk */
+  const d={};
+  if(v&&v.d&&typeof v.d==='object')Object.keys(v.d).forEach(k=>{const[id,i]=k.split(':'),c=(+v.d[k])|0;if(BY[id]&&+i>=0&&+i<BY[id].f&&c>0)d[k]=c});
+  return {f,d,eq,n:Math.max(0,(+(v&&v.n))|0)};
 }
 function readLocal(){try{return JSON.parse(localStorage.getItem(lkey())||'null')}catch(e){return null}}
 function saveLocal(){try{localStorage.setItem(lkey(),JSON.stringify(H))}catch(e){}}
@@ -178,13 +181,13 @@ function rollCard(){
 }
 /* nakłada wylosowane karty na stan; zwraca nowy stan i opis każdej karty (nowa/duplikat, czy czapka kompletna) */
 function applyCards(cards,cur){
-  const f=Object.assign({},cur.f),out=[];
+  const f=Object.assign({},cur.f),d=Object.assign({},cur.d),out=[];
   cards.forEach(c=>{
     const bit=1<<c.i,had=(f[c.id]|0)&bit;
-    if(had)out.push({id:c.id,i:c.i,dupe:true,done:false});
+    if(had){const k=c.id+':'+c.i;d[k]=(d[k]|0)+1;out.push({id:c.id,i:c.i,dupe:true,done:false})}
     else{f[c.id]=(f[c.id]|0)|bit;out.push({id:c.id,i:c.i,dupe:false,done:full(c.id,f[c.id])})}
   });
-  return {state:{f,eq:cur.eq,n:cur.n+1},out};
+  return {state:{f,d,eq:cur.eq,n:cur.n+1},out};
 }
 
 async function openPack(){
@@ -192,16 +195,14 @@ async function openPack(){
   const w=ECON.get();
   if(!w||w.donuts<PRICE){notice('Potrzebujesz '+PRICE+' pączków (masz '+(w?w.donuts:0)+').');return false}
   busy=true;shopRefresh();
-  let result=null,refund=0;
+  let result=null;
   try{
     if(!await ECON.spendDonuts(PRICE)){notice('Nie udało się pobrać pączków. Spróbuj ponownie.');return false}
     const cards=[];for(let k=0;k<CARDS;k++)cards.push(rollCard());
     let out=null;
     const ok=await mutate(cur=>{const r=applyCards(cards,cur);out=r.out;return r.state});
     if(!ok||!out){await ECON.addDonuts(PRICE,'zwrot za paczkę');notice('Nie udało się otworzyć paczki. Zwróciliśmy pączki.');return false}
-    out.forEach(c=>{if(c.dupe)refund+=RAR[BY[c.id].r].dupe});
-    if(refund)ECON.addDonuts(refund,'duplikaty');
-    result={cards:out,refund,mask:Object.assign({},H.f)};
+    result={cards:out,mask:Object.assign({},H.f)};
   }catch(e){console.warn('Paczka czapek:',e);notice('Coś poszło nie tak. Spróbuj ponownie.');return false}
   finally{busy=false}
   showPack(result);
@@ -242,13 +243,17 @@ function shopHTML(){
       ${ok?`<button type="button" class="lgbtn${on?'':' go'}" onclick="HATS.equip('${on?'':h.id}')">${on?'Zdejmij':'Załóż'}</button>`:''}
     </div>`;
   }).join('');
+  const dupes=HATS.map(h=>Array.from({length:h.f},(_,i)=>{
+    const c=(H.d||{})[h.id+':'+i]|0,R=RAR[h.r];
+    return c?`<div class="hs-card" style="--rc:${R.col}"><span class="hs-rar">${R.n}</span>${fragArt(h,1<<i,-1)}<b>${esc(h.n)}</b><small>Fragment ${i+1} / ${h.f} · ×${c}</small></div>`:'';
+  }).join('')).join('');
   return `<div id="hatshop"><h2>Sklep</h2>
     <div class="hs-top">
       <section class="hs-pack">
         <div class="hs-packart" aria-hidden="true"><img src="assets/czapki/paczka.webp?v=3" alt="" draggable="false"></div>
         <div class="hs-packinfo">
           <h3>Paczka czapek</h3>
-          <p>W paczce jest 1 karta: jeden fragment jednej czapki na avatar (np. 2/5). Zbierz wszystkie fragmenty, żeby ją odblokować. Duplikat zwraca część pączków.</p>
+          <p>W paczce jest 1 karta: jeden fragment jednej czapki na avatar (np. 2/5). Zbierz wszystkie fragmenty, żeby ją odblokować. Duplikaty zbierają się pod Twoją kolekcją.</p>
           <div class="hs-odds">${odds}</div>
           <button type="button" class="lgbtn go hs-buy" onclick="HATS.open()"${can?'':' disabled'}>Otwórz paczkę · ${PRICE} <img src="${DONUT}" alt="pączków" width="22" height="22"></button>
           ${don<PRICE?`<small class="hs-low">Brakuje ${PRICE-don} pączków. Pączki dostajesz za wygrane gry i dzienną nagrodę.</small>`:''}
@@ -257,7 +262,9 @@ function shopHTML(){
       <section class="hs-me"><div class="hs-meav">${me}</div><b>${eqH?esc(eqH.n):'Bez czapki'}</b><small>${owned} / ${HATS.length} czapek</small>${eqH?'<button type="button" class="lgbtn" onclick="HATS.equip(\'\')">Zdejmij czapkę</button>':''}</section>
     </div>
     <h3 class="hs-h">Twoja kolekcja</h3>
-    ${seen.length?`<div class="hs-grid">${cards}</div>`:'<p class="lgnote hs-empty">Twoja kolekcja jest pusta. Czapka pojawi się tutaj, gdy znajdziesz jej pierwszy fragment.</p>'}</div>`;
+    ${seen.length?`<div class="hs-grid">${cards}</div>`:'<p class="lgnote hs-empty">Twoja kolekcja jest pusta. Czapka pojawi się tutaj, gdy znajdziesz jej pierwszy fragment.</p>'}
+    <h3 class="hs-h">Duplikaty</h3>
+    ${dupes?`<div class="hs-grid">${dupes}</div>`:'<p class="lgnote hs-empty">Nie masz jeszcze duplikatów.</p>'}</div>`;
 }
 let shown='';
 function shopRefresh(){
@@ -277,7 +284,7 @@ function showPack(res){
     /* odtwórz maskę po tej karcie: końcowa maska bez fragmentów z późniejszych nowych kart */
     let m=res.mask[c.id]|0;
     res.cards.forEach((c2,k2)=>{if(k2>k&&c2.id===c.id&&!c2.dupe)m&=~(1<<c2.i)});
-    const tag=c.done?'<em class="hp-done">Czapka odblokowana!</em>':c.dupe?`<em class="hp-dupe">Duplikat · +${R.dupe} <img src="${DONUT}" width="16" height="16" alt="pączków"></em>`:'<em class="hp-new">Nowy fragment!</em>';
+    const tag=c.done?'<em class="hp-done">Czapka odblokowana!</em>':c.dupe?'<em class="hp-dupe">Duplikat · trafia do duplikatów</em>':'<em class="hp-new">Nowy fragment!</em>';
     return `<div class="hp-card" style="--rc:${R.col}" data-k="${k}"><div class="hp-in">
       <div class="hp-back"></div>
       <div class="hp-front r-${h.r}"><span class="hp-rar">${R.n}</span>${fragArt(h,m,c.i)}<b>${esc(h.n)}</b><small>Fragment ${c.i+1} / ${h.f}</small>${tag}</div>
@@ -313,7 +320,7 @@ function showPack(res){
     b.innerHTML=`<button type="button" class="lgbtn go" id="hpagain"${w&&w.donuts>=PRICE?'':' disabled'}>Otwórz kolejną · ${PRICE} <img src="${DONUT}" width="20" height="20" alt="pączków"></button><button type="button" class="lgbtn" id="hpclose">Gotowe</button>`;
     d.querySelector('#hpclose').onclick=closePack;
     d.querySelector('#hpagain').onclick=()=>{closePack();openPack()};
-    d.querySelector('.hp-hint').textContent=res.refund?'Zwrot za duplikaty: +'+res.refund+' pączków':'';
+    d.querySelector('.hp-hint').textContent=res.cards.some(c=>c.dupe)?'Duplikat czeka w Sklepie pod Twoją kolekcją':'';
   };
   /* karty odwracają się same zaraz po rozerwaniu paczki (klik odwraca wcześniej) */
   function autoFlip(){
