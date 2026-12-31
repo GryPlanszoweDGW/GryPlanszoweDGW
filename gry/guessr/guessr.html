@@ -188,15 +188,16 @@ const toast=t=>{const e=E('div','toast',t);document.body.append(e);setTimeout(()
 function cleanTheme(t){try{
  if(!t||typeof t!=='object')return null;
  const id=String(t.id||'').replace(/[^a-z0-9_-]/gi,'').slice(0,24);if(!id)return null;
- if(!Array.isArray(t.cols)||!t.cols.length||t.cols.length>8||!Array.isArray(t.items)||t.items.length>400)return null;
+ if(!Array.isArray(t.cols)||!t.cols.length||t.cols.length>8||!Array.isArray(t.items)||t.items.length+(Array.isArray(t.draft)?t.draft.length:0)>400)return null;
  const cols=t.cols.map(c=>({l:String(c&&c.l||'').slice(0,24),n:!!(c&&c.n)}));
  const items=t.items.map(i=>{const v=Array.isArray(i&&i.v)?i.v:[];return{name:String(i&&i.name||'').slice(0,60),v:cols.map((_,k)=>String(v[k]==null?'':v[k]).slice(0,60))}})
   .filter(i=>i.name&&cols.every((c,k)=>!c.n||(i.v[k]!==''&&!isNaN(+i.v[k]))));
- return{id,name:String(t.name||id).slice(0,24),emoji:Array.from(String(t.emoji||'🎯')).slice(0,3).join(''),cols,items};
+ const draft=(Array.isArray(t.draft)?t.draft:[]).map(i=>{const v=Array.isArray(i&&i.v)?i.v:[];return{name:String(i&&i.name||'').slice(0,60),v:cols.map((_,k)=>String(v[k]==null?'':v[k]).slice(0,60))}});
+ return{...(draft.length?{draft}:{}),id,name:String(t.name||id).slice(0,24),emoji:Array.from(String(t.emoji||'🎯')).slice(0,3).join(''),cols,items};
 }catch(e){return null}}
 const isCustom=id=>!BI[id]||JSON.stringify(S.themes[id])!==BI[id];
 function saveCustom(){try{localStorage.setItem('guessr_themes',JSON.stringify(Object.values(S.themes).filter(t=>isCustom(t.id))))}catch(e){}}
-function loadCustom(){try{const a=JSON.parse(localStorage.getItem('guessr_themes')||'[]');if(Array.isArray(a))a.forEach(x=>{const t=cleanTheme(x);if(t&&t.items.length)S.themes[t.id]=t})}catch(e){}}
+function loadCustom(){try{const a=JSON.parse(localStorage.getItem('guessr_themes')||'[]');if(Array.isArray(a))a.forEach(x=>{const t=cleanTheme(x);if(t&&(t.items.length||t.draft))S.themes[t.id]=t})}catch(e){}}
 loadCustom();
 
 /* ---------- confetti ---------- */
@@ -205,13 +206,13 @@ function boom(){cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<140;i++)
 function tick(){cx.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;cx.fillStyle=p.c;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);cx.restore()});ps=ps.filter(p=>p.y<cv.height+20);if(ps.length)requestAnimationFrame(tick);else cx.clearRect(0,0,cv.width,cv.height)}
 
 /* ---------- zakładki motywów ---------- */
-function tabs(){const b=$('#tabs');b.replaceChildren();Object.values(S.themes).forEach(t=>{const x=E('button','tab'+(t.id===S.cur?' on':''),t.emoji+' '+t.name);x.onclick=()=>{if(t.items.length<2)return toast('Za mało pozycji w bazie');S.cur=t.id;tabs();newRound()};b.append(x)});const n=E('button','tab','＋ Nowy motyw');n.onclick=()=>openEd(null);b.append(n)}
+function tabs(){const b=$('#tabs');b.replaceChildren();Object.values(S.themes).forEach(t=>{const x=E('button','tab'+(t.id===S.cur?' on':''),t.emoji+' '+t.name);x.onclick=()=>{S.cur=t.id;tabs();newRound()};b.append(x)});const n=E('button','tab','＋ Nowy motyw');n.onclick=()=>openEd(null);b.append(n)}
 
 /* ---------- logika gry ---------- */
 function cmp(c,g,t){if(c.n){const a=+g,b=+t;if(a===b)return['g',a];const tol=a>1800?4:Math.max(a,b)*.2;return[Math.abs(a-b)<=tol?'y':'r',a+(a<b?' ↑':' ↓')]}
  if(g===t)return['g',g];const w=String(t).toLowerCase().split(/\s+/);return[String(g).toLowerCase().split(/\s+/).some(x=>x.length>2&&w.includes(x))?'y':'r',g]}
 function buildTable(){const th=T(),h=$('#th');h.replaceChildren();const r=E('tr');['Nazwa',...th.cols.map(c=>c.l)].forEach(x=>r.append(E('th',0,x)));h.append(r);$('#tb').replaceChildren();$('#ban').replaceChildren();$('#inf').textContent='Prób: 0';$('#q').value='';$('#q').disabled=false}
-function newRound(){const th=T();if(th.items.length<2)return toast('Dodaj więcej pozycji');const it=th.items[Math.random()*th.items.length|0];
+function newRound(){const th=T();if(th.items.length<2){S.target=null;buildTable();return toast('Uzupełnij co najmniej 2 pozycje, żeby zagrać')}const it=th.items[Math.random()*th.items.length|0];
  const m={round:Date.now(),theme:S.cur,target:it.name};
  if(isCustom(S.cur))m.def=JSON.stringify(th);   /* własny motyw jedzie razem z rundą, więc reszta pokoju też go zobaczy */
  apply(m);if(S.room)S.room.emit('start',m).catch(()=>{})}
@@ -263,7 +264,7 @@ $('#q').onkeydown=e=>{const c=[...$('#dd').children];if(e.key==='ArrowDown'||e.k
 $('#q').onblur=()=>setTimeout(()=>dd(),120);
 
 /* ---------- nick i kolor (z konta albo wpisane / wybrane) ---------- */
-function buildModes(){const m=$('#modes');if(!m)return;m.replaceChildren();Object.values(S.themes).filter(t=>t.items.length>=2).forEach(t=>{const b=E('button','gz-mode');b.type='button';b.append(E('span',0,t.emoji),E('b',0,t.name));b.onclick=()=>{S.cur=t.id;$('#bCreate').click()};m.append(b)})}
+function buildModes(){const m=$('#modes');if(!m)return;m.replaceChildren();Object.values(S.themes).filter(t=>t.items.length>=2||t.draft).forEach(t=>{const b=E('button','gz-mode');b.type='button';b.append(E('span',0,t.emoji),E('b',0,t.name));b.onclick=()=>{S.cur=t.id;$('#bCreate').click()};m.append(b)})}
 function initPrefs(){buildModes();
  const an=accNick(),ac=accCol(),n=$('#nick'),c=$('#col');
  if(an){n.value=an;n.readOnly=true;n.title='Nick z Twojego konta'}
@@ -344,13 +345,24 @@ function drawEd(){const c=$('#edc');c.replaceChildren();
   const x=E('button','gh','Anuluj');x.onclick=closeEd;c.append(E('div','row'));c.lastChild.append(b,x);return}
  c.append(E('h3',0,D.emoji+' '+D.name+' – edycja bazy'));const w=E('div','sc'),t=E('table'),h=E('tr');['Nazwa',...D.cols.map(x=>x.l+(x.n?' #':'')),''].forEach(x=>h.append(E('th',0,x)));t.append(h);
  const add=it=>{const tr=E('tr');[it.name,...D.cols.map((_,i)=>it.v[i]??'')].forEach(v=>{const td=E('td'),i=E('input');i.value=v;td.append(i);tr.append(td)});const td=E('td'),d=E('button','dng','✕');d.onclick=()=>tr.remove();td.append(d);tr.append(td);t.append(tr)};
- D.items.forEach(add);w.append(t);c.append(w);
+ [...D.items,...(D.draft||[])].forEach(add);w.append(t);c.append(w);
+ const cn=E('input'),cl=E('label'),ck=E('input'),cb=E('button','pri','＋ Dodaj kolumnę'),cr=E('div','row');
+ cn.placeholder='Nazwa nowej kolumny';cn.maxLength=24;cn.style.cssText='width:auto;flex:1';ck.type='checkbox';ck.style.cssText='width:auto;min-width:0;margin-right:6px';cl.append(ck,'liczbowa');cr.style.alignItems='center';cr.append(cn,cl,cb);c.append(cr);
+ cb.onclick=()=>{const l=cn.value.trim(),num=ck.checked;
+  if(!l)return toast('Podaj nazwę kolumny');
+  if(D.cols.length>=8)return toast('Można mieć najwyżej 8 kolumn');
+  if(['Nazwa',...D.cols.map(x=>x.l)].some(x=>x.toLowerCase()===l.toLowerCase()))return toast('Taka kolumna już istnieje');
+  D.cols.push({l,n:num});h.insertBefore(E('th',0,l+(num?' #':'')),h.lastChild);
+  [...t.querySelectorAll('tr')].slice(1).forEach(tr=>{const td=E('td');td.append(E('input'));tr.insertBefore(td,tr.lastChild)});
+  cn.value='';ck.checked=false;w.scrollLeft=w.scrollWidth};
+ cn.onkeydown=e=>{if(e.key==='Enter')cb.click()};
  const a=E('button','pri','＋ Dodaj pozycję');a.onclick=()=>add({name:'',v:[]});
- const s=E('button','pri','💾 Zapisz');s.onclick=()=>{const items=[...t.querySelectorAll('tr')].slice(1).map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value.trim());return{name:v[0],v:v.slice(1)}}).filter(i=>i.name);
-  for(const it of items)for(let i=0;i<D.cols.length;i++)if(D.cols[i].n&&(it.v[i]===''||isNaN(+it.v[i])))return toast('Kolumna „'+D.cols[i].l+'” musi być liczbą: '+it.name);
-  const nt=cleanTheme({...D,items});if(!nt)return toast('Niepoprawny motyw (max 8 kolumn i 400 pozycji)');
+ const s=E('button','pri','💾 Zapisz');s.onclick=()=>{const all=[...t.querySelectorAll('tr')].slice(1).map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value.trim());return{name:v[0],v:v.slice(1)}});
+  const full=it=>it.name&&D.cols.every((c,i)=>it.v[i]!==''&&(!c.n||!isNaN(+it.v[i])));
+  const items=all.filter(full),draft=all.filter(it=>!full(it));
+  const nt=cleanTheme({...D,items,draft});if(!nt)return toast('Niepoprawny motyw (max 8 kolumn i 400 pozycji)');
   S.themes[nt.id]=nt;S.cur=nt.id;closeEd();saveCustom();
-  toast(S.room?'Zapisano – reszta pokoju dostanie motyw z nową rundą':'Zapisano w tej przeglądarce');
+  toast(draft.length?'Zapisano. Niepełne wiersze (poza grą): '+draft.length:S.room?'Zapisano – reszta pokoju dostanie motyw z nową rundą':'Zapisano w tej przeglądarce');
   tabs();newRound()};
  const x=E('button','gh','Anuluj');x.onclick=closeEd;const r=E('div','row');r.append(a,s,x);c.append(r)}
 function closeEd(){$('#ed').classList.remove('on')}
