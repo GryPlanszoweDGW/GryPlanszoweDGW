@@ -635,6 +635,7 @@ async function netOpen(code){
  room.on("req",m=>{if(isH&&!m.isMe)send("full",store.st,m.peer)});
  room.on("op",m=>{if(!isH||m.isMe)return;const v=rd(m);if(v)hostOp(v.x,m.peer)});
  room.on("deny",m=>{const v=rd(m);if(v&&v.to===me&&net.onDeny)net.onDeny(v.x)});
+ room.on("cmd",m=>{if(!isH||m.isMe||!((pre+m.peer) in store.st))return;const v=rd(m);if(v&&v.x)roomCmd(v.x.c,v.x.a)});
  room.onPeers(ch=>{
   if(gone)return;
   (ch.left||[]).forEach(l=>{
@@ -650,11 +651,20 @@ async function netOpen(code){
  const net={db:store.db,st:store.st,code,me,
   becomeHost(){isH=true},
   isHost:()=>isH,
+  cmd:(c,a)=>isH?roomCmd(c,a):send("cmd",{c,a}),
   others:()=>room.peers().filter(p=>!p.isMe).length,
   async sync(ms){for(let t=0;t<Math.ceil(ms/900)&&!synced;t++){await send("req");await until(()=>synced,900)}return synced},
   leave(){gone=true;return room.leave()},
   onDeny:null};
  return net;
+}
+/* polecenia od dowolnego gracza; wykonuje je urządzenie, które trzyma stan pokoju */
+const cmd=(c,a)=>S.local?roomCmd(c,a):NETC&&NETC.cmd(c,a);
+async function roomCmd(c,a){
+ const g=S.game,d=db;if(!g||!d)return;const ref=d.doc("rooms/"+S.code);
+ if(c==="diff"&&g.phase==="lobby"&&Object.keys(DIFFS).includes(a))await ref.update({diff:a});
+ if(c==="start"&&g.phase==="lobby"&&S.players.length>=2)await ref.update({phase:"vote",q:0,used:[],seed:Math.random()*1e9|0,deadline:0,chosenCategory:null,gid:Date.now().toString(36)});
+ if(c==="next"&&g.phase==="reveal"&&a===g.q&&S.advancing!==g.q){S.advancing=g.q;try{await next()}finally{S.advancing=null}}
 }
 function leaveNet(){S.unsubs.forEach(u=>u());S.unsubs=[];if(NETC){const n=NETC;NETC=null;n.leave().catch(()=>{})}}
 function toHome(msg){leaveNet();const nm=S.nm,ln=S.ln;TIME=45000;db=null;S=freshS();S.nm=nm;S.ln=ln;S.err=msg||"";ME="";render()}
@@ -765,16 +775,13 @@ async function startLocal(){
 function lobby(){
  const ps=sorted();
  app.innerHTML=logo+`<div class="card center"><p class="lbl">Kod pokoju – podaj go znajomym</p><div class="code">${S.code}</div>
- ${ps.map(p=>`<div class="pl">${av(p)}<b style="font-size:20px">${esc(p.name)}</b>${p.id===S.game.host?'<span style="margin-left:auto;color:var(--gold)">★ prowadzący</span>':""}</div>`).join("")}
+ ${ps.map(p=>`<div class="pl">${av(p)}<b style="font-size:20px">${esc(p.name)}</b></div>`).join("")}
  <p class="note">Każdy zaczyna z ${fm(START)}. Rozdziel kasę na odpowiedzi – pieniądze na złych znikają!</p>
- ${isHost()?diffRow(S.game.diff||"mix"):`<p class="note">Poziom pytań: ${DIFFS[S.game.diff||"mix"]}</p>`}
- ${isHost()?`<button class="go" id="st" style="margin-top:14px" ${ps.length<2?"disabled":""}>${ps.length<2?"Czekam na graczy…":"Start gry"}</button>`:`<p class="note">Czekamy aż prowadzący wystartuje…</p>`}
+ ${diffRow(S.game.diff||"mix")}
+ <button class="go" id="st" style="margin-top:14px" ${ps.length<2?"disabled":""}>${ps.length<2?"Czekam na graczy…":"Start gry"}</button>
  <div class="row" style="justify-content:center;margin-top:12px"><button id="cc">📋 Kopiuj kod</button><button id="lv">← Wyjdź z pokoju</button></div></div>`;
- document.querySelectorAll("[data-df]").forEach(x=>x.onclick=()=>db.doc("rooms/"+S.code).update({diff:x.dataset.df}));
- const b=$("#st");if(b)b.onclick=async()=>{
-  const o=Q.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,ROUNDS);
-  await db.doc("rooms/"+S.code).update({phase:"vote",q:0,used:[],seed:Math.random()*1e9|0,deadline:0,chosenCategory:null,gid:Date.now().toString(36)});
- };
+ document.querySelectorAll("[data-df]").forEach(x=>x.onclick=()=>cmd("diff",x.dataset.df));
+ const b=$("#st");if(b)b.onclick=()=>cmd("start");
  const cc=$("#cc");if(cc)cc.onclick=()=>{try{navigator.clipboard.writeText(S.code)}catch(e){}cc.textContent="Skopiowano ✔"};
  $("#lv").onclick=()=>toHome();
 }
@@ -837,6 +844,7 @@ function play(){
  if(!me)return;
  const locked=me.locked||me.money<=0;
  const used=S.bets.reduce((a,b)=>a+b,0),left=me.money-used;
+ const full=S.bets.filter(b=>b>0).length>=3,off=i=>full&&!S.bets[i]?"disabled":"";
  let h=logo.replace(/<h1.*?<\/h1>/,"")+board()+`<div class="qn">Kategoria: ${esc(g.chosenCategory||q.category)} · pytanie ${g.q+1} z ${ROUNDS}${q.h?" · 🔥 trudne":""}</div>`;
  if(!rev&&!S.local)h+=`<div class="tm"><i id="tb"></i></div>`;
  h+=`<div class="q">${esc(q.q)}</div><div class="ans">`;
@@ -846,18 +854,18 @@ function play(){
   if(rev){
    h+=`<div class="bets">${sorted().map(p=>(p.lastBets[i]>0)?`<span class="bt" style="background:${pcol(p)};color:${ink(pcol(p))}">${esc(p.name)}: ${fm(p.lastBets[i])}</span>`:"").join("")||'<span class="note">nikt nie postawił</span>'}</div>`;
   }else if(!locked){
-   h+=`<div class="amt">${fm(S.bets[i])}</div><div class="ctl"><button data-m="${i}">−</button><button data-p="${i}">+</button><button data-a="${i}">Wszystko</button></div>`;
+   h+=`<div class="amt">${fm(S.bets[i])}</div><div class="ctl"><button data-m="${i}">−</button><button data-p="${i}" ${off(i)}>+</button><button data-a="${i}" ${off(i)}>Wszystko</button></div>`;
   }else h+=`<div class="amt">${me.money<=0?"—":"🔒"}</div>`;
   h+=`</div>`;
  });
  h+=`</div>`;
  if(rev){
   h+=`<div class="card center" style="margin-top:16px"><p class="lbl">Poprawna odpowiedź: ${"ABCD"[q.c]}. ${esc(q.a[q.c])}</p>${sorted().map(p=>{const bet=p.lastBets[q.c]||0,tot=p.lastBets.reduce((a,b)=>a+b,0);return `<div class="pl">${av(p)}<b>${esc(p.name)}</b><span style="margin-left:auto;color:${p.money>0?"var(--ok)":"var(--bad)"}">${p.money>0?"zostaje "+fm(p.money):"odpada"}${tot-bet>0?` · przegrane ${fm(tot-bet)}`:""}</span></div>`}).join("")}
-  ${isHost()?`<button class="go" id="nx" style="margin-top:14px">${g.q+1>=ROUNDS?"Wyniki":"Następne pytanie"}</button>`:`<p class="note">Czekamy na prowadzącego…</p>`}</div>`;
+  <button class="go" id="nx" style="margin-top:14px">${g.q+1>=ROUNDS?"Wyniki":"Następne pytanie"}</button></div>`;
  }else if(me.money<=0){h+=`<p class="note">Odpadłeś – kibicuj pozostałym!</p>`}
  else if(!locked){
   h+=`<div class="bar"><div class="left">Do postawienia: <b>${fm(left)}</b></div><div class="steps row">${[10000,50000,100000,250000].map(s=>`<button data-s="${s}" class="${S.step===s?"on":""}">${s/1000} tys.</button>`).join("")}</div></div>
-  <button class="go" id="lk" style="width:100%" ${left!==0?"disabled":""}>${left!==0?"Rozdziel całą kwotę":"Zatwierdź zakład"}</button><p class="note">Możesz zostawić jedną odpowiedź pustą. Bez zatwierdzenia po czasie kasa rozdzieli się po równo.</p>`;
+  <button class="go" id="lk" style="width:100%" ${left!==0?"disabled":""}>${left!==0?"Rozdziel całą kwotę":"Zatwierdź zakład"}</button><p class="note">Co najmniej jedna zapadnia musi zostać pusta. Bez zatwierdzenia po czasie kasa rozdzieli się po równo na 3 losowe odpowiedzi.</p>`;
  }else h+=`<p class="note">Zakład zatwierdzony – czekamy na resztę…</p>`;
  app.innerHTML=h;
  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const i=+b.dataset.p,add=Math.min(S.step,left);S.bets[i]+=add;render()});
@@ -865,7 +873,7 @@ function play(){
  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{S.bets[+b.dataset.a]+=left;render()});
  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{S.step=+b.dataset.s;render()});
  const lk=$("#lk");if(lk)lk.onclick=()=>db.doc("rooms/"+S.code+"/players/"+ME).update({bets:S.bets,locked:true});
- const nx=$("#nx");if(nx)nx.onclick=next;
+ const nx=$("#nx");if(nx)nx.onclick=()=>cmd("next",g.q);
 }
 async function next(){
  const g=S.game;
@@ -885,7 +893,7 @@ async function reveal(){
  try{
   for(const p of S.players){
    let b=p.bets;
-   if(!p.locked&&p.money>0){const e=Math.floor(p.money/4/1000)*1000;b=[e,e,e,p.money-3*e]}
+   if(!p.locked&&p.money>0){const e=Math.floor(p.money/3/1000)*1000,skip=Math.random()*4|0,k=[0,1,2,3].filter(i=>i!==skip);b=[0,0,0,0];b[k[0]]=e;b[k[1]]=e;b[k[2]]=p.money-2*e}
    if(p.money<=0)b=[0,0,0,0];
    await db.doc("rooms/"+S.code+"/players/"+p.id).update({lastBets:b,money:b[q.c],bets:[0,0,0,0],locked:false});
   }
