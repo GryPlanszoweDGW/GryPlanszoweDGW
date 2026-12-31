@@ -204,7 +204,6 @@ function join(){
  const logo=tbLogo();
  const fl=["🚫","🗣","⏱","❓","💬","🙊","🎤","🔥","🚫","💬","⏱","🎤"].map((x,i)=>`<span style="left:${(i*8.7+3)%96}%;animation-duration:${14+(i*5)%11}s;animation-delay:-${(i*3.3)%14}s">${x}</span>`).join("");
  $.innerHTML=`<div class="tb-home${err?' again':''}"><div class="tb-bg" aria-hidden="true">${fl}</div>
- <button class="tb-back" id="tbBack">← Menu główne</button>
  <div class="tb-wrap">${logo}
  <p class="tb-sub">Opisuj. Zgaduj. Nie wymawiaj zakazanych słów.</p>
  <div class="tb-main"><button class="tb-btn tb-gold" id="mk"><span class="tb-ic">🏠</span><span>Utwórz pokój</span></button><button class="tb-btn tb-white" id="showJoin"><span class="tb-ic">🚪</span><span>Dołącz do znajomego</span></button><button class="tb-btn tb-ghost" id="lc" type="button"><span class="tb-ic">🎲</span><span>Gra lokalnie na jednym urządzeniu</span></button></div>
@@ -217,7 +216,6 @@ function join(){
  const g=id=>document.getElementById(id);
  const prefs=()=>{const an=accNick(),ac=accCol();PREF.nick=an||PREF.nick||"Gracz";PREF.col=ac||PREF.col||rndCol;return PREF.nick};
  const show=(id,on)=>g(id).style.display=on?"block":"none";
- g("tbBack").onclick=()=>{try{window.frameElement.parentElement.querySelector(".gmenu").click()}catch(e){try{window.parent.document.querySelector(".gmenu").click()}catch(x){location.reload()}}};
  g("mk").onclick=()=>{show("tbJoin",false);show("tbMode",g("tbMode").style.display!=="block");err="";tbError("")};
  g("showJoin").onclick=()=>{show("tbMode",false);const o=g("tbJoin").style.display==="block";show("tbJoin",!o);tbError("");if(!o)setTimeout(()=>g("cd").focus(),60)};
  document.querySelectorAll(".tb-mode").forEach(b=>b.onclick=async()=>{const n=prefs();
