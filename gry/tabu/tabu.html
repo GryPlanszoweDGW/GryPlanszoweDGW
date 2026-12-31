@@ -139,7 +139,7 @@ Narcyz|zakochany,siebie,lustro,egoista,kwiat,mit
 *Marihuana|trawka,palić,zioło,narkotyk,skręt,liść
 *Pijany w sztok|alkohol,wódka,zataczać,impreza,nietrzeźwy,urwany film`.split("\n");
 const CARDS=RAW.map(l=>{const a=l[0]=="*";const [w,t]=(a?l.slice(1):l).split("|");return{w,t:t.split(","),a}});
-const $=document.getElementById("app"),TN=["Zespół A","Zespół B"],esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=document.getElementById("app"),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const HEX=/^#[0-9a-f]{6}$/i;
 const cleanN=v=>String(v||'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202f<>&]/g,'').trim().slice(0,14);
 const PAL=["#ff5fa2","#5ee6c8","#7aa2ff","#ffd23f","#ff8a3d","#b58cff","#6be56b","#ff6b6b"];
@@ -148,12 +148,14 @@ const colOf=c=>HEX.test(c||'')?c.toLowerCase():'#a59cc4';
 const netOk=()=>{try{return !!(window.__tbNet&&window.__tbNet())}catch(e){return false}};
 const accNick=()=>{try{return cleanN(window.__tbNick&&window.__tbNick())}catch(e){return''}};
 const accCol=()=>{try{const c=window.__tbCol&&window.__tbCol();return HEX.test(c||'')?c.toLowerCase():''}catch(e){return''}};
-let L=false,R=null,me={name:"",team:null,host:false,col:""},code="",S=null,peers=[],mp=null,rcv=0,err="",opt={time:120,rounds:3,adult:true},HS=null,tm=null,used=[],ivs=[],recd="";
+let L=false,R=null,me={name:"",host:false,col:""},code="",S=null,peers=[],mp=null,rcv=0,err="",opt={time:120,adult:true},HS=null,tm=null,used=[],ivs=[],recd="";
 const PREF={nick:"",col:""};
 try{PREF.nick=cleanN(localStorage.getItem("tabu_nick"));const c=localStorage.getItem("tabu_col");PREF.col=HEX.test(c||"")?c:""}catch(e){}
 if(!PREF.col)PREF.col=rndCol;
 const viewers=()=>peers.filter(p=>p.presence&&p.presence.name);
-const members=t=>L?[{peer:"L",presence:{name:TN[t],col:""}}]:viewers().filter(p=>p.presence.team===t).sort((a,b)=>a.peer<b.peer?-1:1);
+let LN=[]; /* gracze w trybie lokalnym */
+const roster=()=>L?LN.map((n,i)=>({id:'L'+i,name:n,col:PAL[i%PAL.length]})):viewers().slice().sort((a,b)=>a.peer<b.peer?-1:1).map(p=>({id:p.peer,name:cleanN(p.presence.name),col:p.presence.col||'',av:p.presence.avatar||tbAvatarData(p.peer).a||null,hat:p.presence.hat||tbAvatarData(p.peer).h||null}));
+function addPlayer(x){if(!HS.pl.some(p=>p.id===x.id)){HS.pl.push(Object.assign({n:0},x));HS.sc[x.id]=0}}
 const dot=c=>`<i class="dot" style="background:${esc(colOf(c))}"></i>`;
 /* Awatary i czapki: ten sam renderer konta co w Zgadywaniu literek. */
 const tbAvCache={};let tbAvTimer=null;
@@ -191,7 +193,7 @@ function guessResult(m){
  if(!S||!m.data||m.data.to!==mp||m.data.gid!==S.gid||m.data.turn!==S.ti||m.data.card!==S.c)return;
  const host=peers.find(p=>p.peer===m.peer&&p.presence.host);
  if(!L&&!host)return;
- tbGuessFeedback=m.data.ok?'Dobrze! +1 punkt.':'To nie to hasło. Spróbuj ponownie!';
+ tbGuessFeedback=m.data.ok?'Dobrze! +1 punkt dla Ciebie i opisującego.':'To nie to hasło. Spróbuj ponownie!';
  const e=document.getElementById('tbGuessFeedback');if(e)e.textContent=tbGuessFeedback;
 }
 
@@ -235,7 +237,7 @@ async function enter(n,c,host){
  const others=r.peers().filter(p=>!p.isMe).length;
  if(host&&others>0){await r.leave().catch(()=>{});return"busy"}
  if(!host&&others===0){await r.leave().catch(()=>{});tbEnterError("Nie znaleziono pokoju o takim kodzie.",false);return"none"}
- R=r;me={name:n,team:null,host,col:PREF.col};code=c;mp=r.uid;S=null;HS=null;used=[];recd="";
+ R=r;me={name:n,host,col:PREF.col};code=c;mp=r.uid;S=null;HS=null;used=[];recd="";
  r.on("st",m=>{if(R!==r||m.isMe)return;const p=peers.find(x=>x.peer===m.peer);if(p&&p.presence.host&&m.data){S=m.data;rcv=Date.now();draw()}});
  r.on("act",m=>{if(R===r)onAct(m)});
  r.on("guessResult",m=>{if(R===r)guessResult(m)});
@@ -250,47 +252,52 @@ async function enter(n,c,host){
  if(host){HS={ph:"lobby"};S=HS;ivs.push(setInterval(()=>HS&&push(true),2500))}
  else r.emit("req",{}).catch(()=>{});
  ivs.push(setInterval(tick2,250));draw();return"ok"}
-function pres(){if(!R||L)return Promise.resolve();return R.presence({name:me.name,team:me.team,host:me.host,col:me.col,avatar:tbAvatarData(mp).a||null,hat:tbAvatarData(mp).h||null}).catch(()=>{})}
-function local(){L=true;R={emit(t,d){if(t==="act")onAct({peer:"L",data:d})},presence(){},leave(){return Promise.resolve()}};code="LOKALNY";me={name:"",team:null,host:true,col:""};mp="L";HS={ph:"lobby"};S=HS;ivs.push(setInterval(tick2,250));draw()}
-function leaveRoom(){ivs.forEach(clearInterval);ivs=[];clearInterval(tm);const r=R;R=null;if(r&&r.leave)r.leave().catch(()=>{});L=false;S=null;HS=null;peers=[];mp=null;code="";err="";used=[];recd="";tbGuessDraft="";tbGuessFeedback="";tbGuessKey="";me={name:"",team:null,host:false,col:""};join()}
+function pres(){if(!R||L)return Promise.resolve();return R.presence({name:me.name,host:me.host,col:me.col,avatar:tbAvatarData(mp).a||null,hat:tbAvatarData(mp).h||null}).catch(()=>{})}
+function local(){L=true;R={emit(t,d){if(t==="act")onAct({peer:"L",data:d})},presence(){},leave(){return Promise.resolve()}};code="LOKALNY";me={name:"",host:true,col:""};mp="L";if(!LN.length)LN=[accNick()||PREF.nick||"Gracz 1"];HS={ph:"lobby"};S=HS;ivs.push(setInterval(tick2,250));draw()}
+function leaveRoom(){ivs.forEach(clearInterval);ivs=[];clearInterval(tm);const r=R;R=null;if(r&&r.leave)r.leave().catch(()=>{});L=false;S=null;HS=null;peers=[];mp=null;code="";err="";used=[];recd="";tbGuessDraft="";tbGuessFeedback="";tbGuessKey="";me={name:"",host:false,col:""};join()}
 function push(q){if(!HS)return;S=HS;rcv=Date.now();R.emit("st",HS);if(!q)draw()}
 function pickCard(){let pool=CARDS.map((c,i)=>i).filter(i=>!used.includes(i)&&(opt.adult||!CARDS[i].a));if(!pool.length){used=[];return pickCard()}const i=pool[Math.random()*pool.length|0];used.push(i);HS.c=i}
-function nextTurn(){if(HS.ti>=opt.rounds*2){HS.ph="end";return push()}const t=HS.ti%2,m=members(t),k=Math.floor(HS.ti/2),d=m.length?m[k%m.length]:null;Object.assign(HS,{ph:"ready",t,d:d&&d.peer,dn:d?d.presence.name:"(brak gracza)",dc:d?d.presence.col||"":"",da:d?d.presence.avatar||tbAvatarData(d.peer).a||null:null,dh:d?d.presence.hat||tbAvatarData(d.peer).h||null:null,c:-1,m:"",guesses:[]});push()}
+function nextTurn(){
+ roster().forEach(addPlayer); /* kto dołączył w trakcie, też dostaje kolejkę */
+ const here=roster().map(p=>p.id),left=HS.pl.filter(p=>here.includes(p.id)&&p.n<HS.rt);
+ if(!left.length){HS.ph="end";return push()}
+ const d=left.reduce((a,b)=>b.n<a.n?b:a);d.n++;
+ Object.assign(HS,{ph:"ready",d:d.id,dn:d.name,dc:d.col||"",da:d.av||null,dh:d.hat||null,rn:d.n,c:-1,m:"",guesses:[]});push()}
 function tick(){HS.left=Math.max(0,Math.ceil((HS.end-Date.now())/1000));if(HS.left<=0){clearInterval(tm);HS.ti++;nextTurn()}else tick2()}
 function onAct(m){
  if(!me.host||!HS)return;
  const data=m.data||{},t=data.t,p=peers.find(x=>x.peer===m.peer);
  if(!L&&(!p||!p.presence.name))return;
- if(HS.ph==='ready'&&t==='go'&&m.peer===HS.d){
+ if(HS.ph==='ready'&&t==='go'&&(L||m.peer===HS.d)){
   HS.ph='turn';HS.end=Date.now()+120000;HS.left=120;HS.m='';pickCard();
   clearInterval(tm);tm=setInterval(tick,250);push();return;
  }
  if(HS.ph!=='turn')return;
  if(Date.now()>=HS.end){clearInterval(tm);HS.ti++;nextTurn();return}
- const d=m.peer===HS.d;
+ const d=L||m.peer===HS.d;
  if(t==='guess'&&!L&&!d&&data.gid===HS.gid&&data.turn===HS.ti&&data.card===HS.c&&typeof data.guess==='string'){
   const guess=data.guess.slice(0,100).trim();if(!guess)return;
   const ok=normalizeGuess(guess)===normalizeGuess(CARDS[HS.c].w);
   HS.guesses=[...(HS.guesses||[]),{name:cleanN(p.presence.name),guess,ok}].slice(-12);
   R.emit('guessResult',{to:m.peer,ok,card:HS.c,turn:HS.ti,gid:HS.gid});
-  if(ok){HS.sc[HS.t]++;HS.m='✅ '+cleanN(p.presence.name)+' odgaduje! +1 punkt';pickCard()}
+  if(ok){addPlayer(roster().find(x=>x.id===m.peer));HS.sc[m.peer]++;HS.sc[HS.d]++;HS.m='✅ '+cleanN(p.presence.name)+' odgaduje! +1 dla zgadującego i opisującego';pickCard()}
   push();
- }else if(d&&t==='ok'&&L){HS.sc[HS.t]++;HS.m='✅ Punkt!';pickCard();push()}
+ }else if(t==='ok'&&L&&data.w!==HS.d&&data.w in HS.sc){HS.sc[data.w]++;HS.sc[HS.d]++;HS.m='✅ Punkt dla obu osób!';pickCard();push()}
  else if(d&&t==='sk'){HS.m='⏭ Pominięto';pickCard();push()}
- else if(t==='bz'&&(L||d)){HS.sc[HS.t]--;HS.m='🚫 TABU! −1 punkt';pickCard();push();navigator.vibrate&&navigator.vibrate(200)}
+ else if(t==='bz'&&(L||d)){HS.sc[HS.d]--;HS.m='🚫 TABU! −1 punkt';pickCard();push();navigator.vibrate&&navigator.vibrate(200)}
 }
-const act=t=>R.emit("act",{t});
-function setTeam(t){me.team=t;pres();if(R&&!L)peers=R.peers();draw()}
-function start(){if(!members(0).length||!members(1).length)return;used=[];HS={ph:"ready",sc:[0,0],ti:0,rt:opt.rounds,gid:Date.now().toString(36)+(Math.random()*46656|0).toString(36)};nextTurn()}
-/* statystyki: tylko pokoje, gracze w zespołach (min. 2), jeden wpis na grę; wygrywa zespół z większą liczbą punktów */
+const act=(t,w)=>R.emit("act",{t,w});
+function addLocal(){const i=document.getElementById('tbName'),n=cleanN(i&&i.value);if(!n||LN.length>=12)return;LN.push(n);draw();const e=document.getElementById('tbName');if(e)e.focus()}
+function start(){if(roster().length<2)return;used=[];HS={ph:"ready",pl:[],sc:{},ti:0,rt:3,gid:Date.now().toString(36)+(Math.random()*46656|0).toString(36)};nextTurn()}
+/* statystyki: tylko pokoje, min. 2 graczy, jeden wpis na grę; wygrywa osoba z największą liczbą punktów */
 function recStats(){
- if(L||!S||S.ph!=="end"||!S.gid||recd===S.gid||me.team==null||!window.__tbStats)return;
- const pl=viewers().filter(p=>p.presence.team!=null);
- if(pl.length<2||!pl.some(p=>p.isMe))return;
+ if(L||!S||S.ph!=="end"||!S.gid||recd===S.gid||!window.__tbStats||!(mp in S.sc))return;
+ if(S.pl.length<2)return;
  recd=S.gid;
- const r=S.sc[0]===S.sc[1]?"d":(S.sc[me.team]>S.sc[1-me.team]?"w":"l");
- window.__tbStats(code,S.gid,pl.map(p=>({uid:p.peer,name:cleanN(p.presence.name)})),r)}
-function scores(){return`<div class="sc"><div class="A">${TN[0]}<b>${S.sc[0]}</b></div><div class="sc" style="display:block;flex:0 0 70px;background:none;padding:10px 0">Rundy<b>${Math.min(Math.floor(S.ti/2)+1,S.rt||opt.rounds)}/${S.rt||opt.rounds}</b></div><div class="B">${TN[1]}<b>${S.sc[1]}</b></div></div>`}
+ const best=Math.max(...Object.values(S.sc)),r=S.sc[mp]<best?"l":Object.values(S.sc).filter(v=>v===best).length>1?"d":"w";
+ window.__tbStats(code,S.gid,S.pl.map(p=>({uid:p.id,name:p.name})),r)}
+const ranking=()=>S.pl.slice().sort((a,b)=>S.sc[b.id]-S.sc[a.id]);
+function scores(){return`<div class="box">${ranking().map(p=>`<div class="pl">${tbPav(L?'':p.id,p.col,32,p.name,p.av,p.hat)}<span>${esc(p.name)}</span><b style="margin-left:auto">${S.sc[p.id]} pkt</b></div>`).join('')}</div>`}
 const leaveBtn=()=>`<button class="lv" onclick="leaveRoom()">← Wyjdź z ${L?"gry":"pokoju"}</button>`;
 /* Aktualizacja lobby zachowuje logo, tło i panel — bez ponownego wejścia. */
 function tbRenderLobby(html){
@@ -310,20 +317,19 @@ function draw(){if(!R){return}const settingsOpen=!!($.querySelector(".tb-setting
  if(!S){$.innerHTML=head+`<div class="box big">Łączenie z hostem…</div>`+leaveBtn();return}
  const hostGone=!L&&!me.host&&!peers.some(p=>p.presence&&p.presence.host);
  const warn=hostGone?`<div class="box big" style="color:var(--bad)">Host opuścił pokój – gra nie może toczyć się dalej.</div>`:"";
- const tbtn=(t)=>`<button class="${me.team===t?"on":""}" onclick="setTeam(${t})">${TN[t]}</button>`;
  if(S.ph==="lobby"){
   const pl=L?[{peer:'L',presence:{name:accNick()||PREF.nick||'Gracz',col:accCol()||PREF.col,host:true}}]:viewers();
-  const ready=members(0).length>0&&members(1).length>0;
-  const list=pl.map((p,i)=>`<div class="tb-player">${pname(p)}<span class="tb-player-tags">${p.presence.host?'<b class="tb-host">(host)</b>':''}${p.peer===mp?'<b>(Ty)</b>':''}${p.presence.team!=null?`<small class="${p.presence.team?'B':'A'}">${TN[p.presence.team]}</small>`:''}</span></div>`).join('');
-  const settings=me.host?`<details class="tb-settings"${settingsOpen?' open':''}><summary>Ustawienia gry</summary><div class="row">Każda tura trwa 2 minuty. Po turze zmiana opisującego.</div><div class="row">${[2,3,4].map(v=>`<button class="${opt.rounds==v?'on':''}" onclick="opt.rounds=${v};draw()">${v} rund</button>`).join('')}</div><button onclick="opt.adult=!opt.adult;draw()">Karty +18: ${opt.adult?'TAK':'NIE'}</button></details>`:'';
-  tbRenderLobby(`<div class="tb-home tb-room"><div class="tb-bg" aria-hidden="true">${tbFloats()}</div><button class="tb-back" onclick="leaveRoom()">← ${L?'Wyjdź z gry':'Wyjdź z pokoju'}</button><div class="tb-wrap">${tbLogo()}<p class="tb-sub">Opisuj. Zgaduj. Nie wymawiaj zakazanych słów.</p><div class="tb-lobby">${warn}<div class="tb-codewrap">${L?'Tryb lokalny':'Kod pokoju'}<div class="tb-code">${esc(code)}</div></div><div class="tb-status">${L?'Gra na jednym urządzeniu.':`Gracze: ${pl.length}. ${me.host?'Możesz rozpocząć grę, gdy w każdym zespole będzie co najmniej 1 osoba.':'Czekaj, aż host rozpocznie grę.'}`}</div><div class="tb-players">${list}</div>${L?'':`<div class="tb-team"><label>Wybierz zespół</label><div class="row">${tbtn(0)}${tbtn(1)}</div></div>`}<div class="tb-modeinfo">Tryb gry: ${opt.adult?'Tabu 18+':'zwykłe Tabu'} · dwa zespoły</div>${settings}${me.host?`<button class="tb-btn tb-gold" onclick="start()" ${ready?'':'disabled'}>Rozpocznij grę</button>`:''}${L?'':`<button class="tb-btn tb-ghost" id="tbCopy" onclick="tbCopyCode()">📋 Kopiuj kod pokoju</button>`}</div></div></div>`);return}
- if(S.ph==="end"){const w=S.sc[0]==S.sc[1]?"Remis!":S.sc[0]>S.sc[1]?TN[0]+" wygrywa!":TN[1]+" wygrywa!";
-  const ros=t=>members(t).map(p=>`<div class="pl">${pname(p)}</div>`).join("");
-  $.innerHTML=head+warn+`<div class="box big">🏆 ${w}</div>`+scores()+(L?"":`<div class="box"><div class="row"><div><b class="A">${TN[0]}</b>${ros(0)}</div><div><b class="B">${TN[1]}</b>${ros(1)}</div></div></div>`)+(me.host?`<button class="p" onclick="HS={ph:'lobby'};push()">Wróć do lobby</button>`:"")+leaveBtn();
+  const ready=roster().length>=2;
+  const list=L?LN.map((n,i)=>`<div class="tb-player">${tbPav('',PAL[i%PAL.length],38,n)}<span>${esc(n)}</span><span class="tb-player-tags"><button onclick="LN.splice(${i},1);draw()" aria-label="Usuń gracza">✕</button></span></div>`).join('')+`<div class="tb-join"><input id="tbName" maxlength="14" placeholder="Imię gracza" autocomplete="off" onkeydown="if(event.key==='Enter')addLocal()"><button class="tb-btn tb-green" onclick="addLocal()">Dodaj</button></div>`:pl.map(p=>`<div class="tb-player">${pname(p)}<span class="tb-player-tags">${p.presence.host?'<b class="tb-host">(host)</b>':''}${p.peer===mp?'<b>(Ty)</b>':''}</span></div>`).join('');
+  const settings=me.host?`<details class="tb-settings"${settingsOpen?' open':''}><summary>Ustawienia gry</summary><div class="row">Każda tura trwa 2 minuty. Po turze opisuje kolejna osoba. Każdy opisuje 3 razy.</div><button onclick="opt.adult=!opt.adult;draw()">Karty +18: ${opt.adult?'TAK':'NIE'}</button></details>`:'';
+  tbRenderLobby(`<div class="tb-home tb-room"><div class="tb-bg" aria-hidden="true">${tbFloats()}</div><button class="tb-back" onclick="leaveRoom()">← ${L?'Wyjdź z gry':'Wyjdź z pokoju'}</button><div class="tb-wrap">${tbLogo()}<p class="tb-sub">Opisuj. Zgaduj. Nie wymawiaj zakazanych słów.</p><div class="tb-lobby">${warn}<div class="tb-codewrap">${L?'Tryb lokalny':'Kod pokoju'}<div class="tb-code">${esc(code)}</div></div><div class="tb-status">${L?'Dodaj co najmniej 2 graczy.':`Gracze: ${pl.length}. ${me.host?'Do rozpoczęcia potrzeba co najmniej 2 osób.':'Czekaj, aż host rozpocznie grę.'}`}</div><div class="tb-players">${list}</div><div class="tb-modeinfo">Tryb gry: ${opt.adult?'Tabu 18+':'zwykłe Tabu'} · każdy gra dla siebie</div>${settings}${me.host?`<button class="tb-btn tb-gold" onclick="start()" ${ready?'':'disabled'}>Rozpocznij grę</button>`:''}${L?'':`<button class="tb-btn tb-ghost" id="tbCopy" onclick="tbCopyCode()">📋 Kopiuj kod pokoju</button>`}</div></div></div>`);return}
+ if(S.ph==="end"){const top=ranking(),best=S.sc[top[0].id],win=top.filter(p=>S.sc[p.id]===best);
+  const w=win.length>1?"Remis: "+win.map(p=>esc(p.name)).join(", "):"Wygrywa "+esc(win[0].name)+"!";
+  $.innerHTML=head+warn+`<div class="box big">🏆 ${w}</div>`+scores()+(me.host?`<button class="p" onclick="HS={ph:'lobby'};push()">Wróć do lobby</button>`:"")+leaveBtn();
   recStats();return}
- const iD=S.d===mp,opp=me.team!=null&&me.team!==S.t,col=S.t?"B":"A";
+ const iD=L||S.d===mp,col="A";
  const dn=`<span class="tb-describer">${tbPav(S.d,S.dc,42,S.dn,S.da,S.dh)}<span>${esc(S.dn)}</span></span>`;
- if(S.ph==="ready"){$.innerHTML=head+warn+scores()+`<div class="box big">Kolej: <span class="${col}">${TN[S.t]}</span><br>Opisuje: ${dn}</div>`+(iD?`<button class="p" onclick="act('go')">Zaczynam turę!</button>`:`<p class="sub">${"Wpisujesz odpowiedź — karta jest ukryta."}</p>`)+(me.host?`<button onclick="clearInterval(tm);HS.ti++;nextTurn()">Pomiń kolejkę (host)</button>`:"")+leaveBtn();return}
+ if(S.ph==="ready"){$.innerHTML=head+warn+scores()+`<div class="box big">Kolejka ${S.rn}/${S.rt}<br>Opisuje: ${dn}</div>`+(iD?`<button class="p" onclick="act('go')">Zaczynam turę!</button>`:`<p class="sub">${"Wpisujesz odpowiedź — karta jest ukryta."}</p>`)+(me.host?`<button onclick="clearInterval(tm);HS.ti++;nextTurn()">Pomiń kolejkę (host)</button>`:"")+leaveBtn();return}
  const c=CARDS[S.c];let mid;
  const guessKey=S.gid+':'+S.ti+':'+S.c;
  const previousInput=document.getElementById('tbGuess');
@@ -331,7 +337,7 @@ function draw(){if(!R){return}const settingsOpen=!!($.querySelector(".tb-setting
  const selection=previousInput?[previousInput.selectionStart,previousInput.selectionEnd]:null;
  if(tbGuessKey!==guessKey){tbGuessKey=guessKey;tbGuessDraft='';tbGuessFeedback=''}
  else if(previousInput)tbGuessDraft=previousInput.value;
- if(iD)mid=`<div class="card"><h2>${esc(c.w)}</h2><p>Nie używaj tych słów:</p>${c.t.map(x=>`<div class="t">${esc(x)}</div>`).join("")}</div><div class="row">${L?`<button class="ok" onclick="act('ok')">✓ Odgadnięte</button>`:''}<button onclick="act('sk')">⏭ Pomiń</button></div><button class="lv" onclick="act('bz')">🚫 Użyłem zakazanego słowa (−1)</button><p class="mu" style="text-align:center">Tylko Ty widzisz kartę. Opisuj na głos — druga osoba wpisuje odpowiedź.${L?'':' Rozmawiajcie przez swoje połączenie głosowe.'}</p>`;
+ if(iD)mid=`<div class="card"><h2>${esc(c.w)}</h2><p>Nie używaj tych słów:</p>${c.t.map(x=>`<div class="t">${esc(x)}</div>`).join("")}</div><div class="row">${L?S.pl.filter(p=>p.id!==S.d).map(p=>`<button class="ok" onclick="act('ok','${p.id}')">✓ Zgadł(a): ${esc(p.name)}</button>`).join(''):''}<button onclick="act('sk')">⏭ Pomiń</button></div><button class="lv" onclick="act('bz')">🚫 Użyłem zakazanego słowa (−1)</button><p class="mu" style="text-align:center">Tylko Ty widzisz kartę. Opisuj na głos — pozostali ${L?'zgadują':'wpisują odpowiedzi'}.${L?'':' Rozmawiajcie przez swoje połączenie głosowe.'}</p>`;
  else mid=`<div class="box big">🤔 Zgadujesz!<br><span class="mu">${dn} opisuje hasło. Nie widzisz karty ani zakazanych słów.</span></div><form id="tbGuessForm" class="box"><label for="tbGuess">Jakie to hasło?</label><input id="tbGuess" maxlength="100" placeholder="Wpisz swoją odpowiedź…" autocomplete="off" value="${esc(tbGuessDraft)}"><button class="p" type="submit">Zgaduję!</button><p id="tbGuessFeedback" role="status" aria-live="polite">${esc(tbGuessFeedback)}</p></form>`;
  const attempts=!L?`<section class="box tb-attempts" aria-label="Wysłane próby"><h2>Wysłane próby</h2><div aria-live="polite">${(S.guesses||[]).length?(S.guesses||[]).map(g=>`<div class="tb-attempt"><b>${esc(g.name)}</b><span>${esc(g.guess)}</span><small class="${g.ok?'tb-hit':'mu'}">${g.ok?'✓ Odgadnięte':'✕ Nietrafione'}</small></div>`).join(''):'<p class="mu">Odpowiedzi pojawią się tutaj po kliknięciu „Zgaduję!”.</p>'}</div></section>`:'';
  $.innerHTML=head+warn+scores()+`<div class="tm ${col}"><span id="tm">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}</span>s</div><div class="msg" role="status">${esc(S.m||"")}</div>`+`<div class="tb-game-player">Opisuje: ${dn}</div>`+mid+attempts+leaveBtn();
