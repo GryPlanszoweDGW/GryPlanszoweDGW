@@ -121,6 +121,14 @@ function unoExit(){__gameCall('unoFrame','__leave');__gameHide('uno')}
 function kolOpen(){__gameOpen('kol','kolFrame','gry/kolorki/kolorki.html')}
 function kolExit(){__gameCall('kolFrame','__leave');__gameHide('kol')}
 
+/* --- Snake (gry/snake/snake.html) --- */
+function snakeOpen(){
+  __gameOpen('snk','snkFrame','gry/snake/snake.html');
+  const f=document.getElementById('snkFrame'),focus=()=>{try{f.contentWindow.focus()}catch(e){}}; /* strzałki i WASD od razu w grze */
+  focus();f.addEventListener('load',focus,{once:true});
+}
+function snakeExit(){__gameCall('snkFrame','__leave');__gameHide('snk')}
+
 /* --- Monopoly piłkarskie (gry/monopoly/monopoly.html) --- */
 function monoOpen(){__gameOpen('mono','monoFrame','gry/monopoly/monopoly.html')}
 function monoExit(){
