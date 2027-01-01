@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;600;700&display=swap"><link rel="stylesheet" href="postaw-na-milion.css">
 <script>/* lobby → strona główna (chowanie przycisku „Menu główne” poza lobby) */
 (function(){
-  var sel='.ph-screen';
+  var sel='.ph-screen,.end-screen';
   if(window.parent===window)return;
   function shown(e){
     if(!e)return false;
@@ -136,7 +136,7 @@ Który kompozytor pochodził z Żelazowej Woli?|Fryderyk Chopin|Karol Szymanowsk
 Jak nazywa się największy księżyc Saturna?|Tytan|Europa|Io|Tryton|0
 W którym kraju wymyślono sushi w obecnej formie?|Chiny|Japonia|Korea|Tajlandia|1`;
 
-const CATEGORIES=["Geografia","Historia","Nauka i przyroda","Sport","Kultura i sztuka","Matematyka","Film i TV","Muzyka","Jedzenie i napoje","Technologia","Zwierzęta","Polska","Wiedza ogólna"];
+const CATEGORIES=["Geografia","Historia","Nauka i przyroda","Sport","Kultura i sztuka","Matematyka","Film i TV","Muzyka","Jedzenie i napoje","Technologia","Zwierzęta","Polska","Wiedza ogólna","Dinozaury","Harry Potter","Polski rap"];
 const EXTRA={
 "Geografia":`Stolica Turcji?|Ankara|Stambuł|Izmir|Antalya
 Stolica Węgier?|Budapeszt|Debreczyn|Szeged|Miszkolc
@@ -426,7 +426,7 @@ Stolica Peru?|Lima|Cusco|Quito|La Paz
 Stolica Kazachstanu?|Astana|Ałmaty|Taszkent|Duszanbe
 Który kraj ma najwięcej stref czasowych (z terytoriami zamorskimi)?|Francja|Rosja|USA|Wielka Brytania
 Która cieśnina oddziela Europę od Afryki?|Gibraltarska|Bosfor|Ormuz|Malakka
-Największa wyspa świata?|Grenlandia|Nowa Gwinea|Borneo|Madagaskar
+Które morze nie ma brzegów lądowych?|Sargassowe|Karaibskie|Arabskie|Koralowe
 Które państwo jest całkowicie otoczone przez RPA?|Lesotho|Eswatini|Botswana|Namibia
 Przez ile stolic przepływa Dunaj?|4|2|3|5
 Stolica Islandii?|Reykjavík|Akureyri|Nuuk|Tórshavn`,
@@ -435,9 +435,9 @@ W którym roku podpisano unię lubelską?|1569|1385|1505|1596
 Kiedy Turcy zdobyli Konstantynopol?|1453|1492|1389|1517
 W którym roku uchwalono Konstytucję 3 Maja?|1791|1772|1793|1795
 Kto dowodził husarią pod Kircholmem?|Jan Karol Chodkiewicz|Stefan Czarniecki|Stanisław Żółkiewski|Jan Zamoyski
-W którym roku wybuchła rewolucja francuska?|1789|1776|1799|1815
+W którym roku wybuchła rewolucja październikowa?|1917|1905|1914|1921
 Który król Polski zginął pod Warną?|Władysław III|Kazimierz IV|Jan Olbracht|Władysław Jagiełło
-W którym roku upadł mur berliński?|1989|1987|1990|1991
+W którym roku rozpadł się ZSRR?|1991|1989|1985|1993
 Jak nazywał się pierwszy cesarz Rzymu?|Oktawian August|Juliusz Cezar|Tyberiusz|Neron
 Który pokój zakończył wojnę trzydziestoletnią?|Westfalski|Augsburski|Utrechcki|Tylżycki`,
 "Nauka i przyroda":`Jaka jest liczba atomowa węgla?|6|8|12|4
@@ -452,37 +452,37 @@ Który pierwiastek jest najlżejszy?|Wodór|Hel|Lit|Tlen
 Który gruczoł produkuje insulinę?|Trzustka|Tarczyca|Wątroba|Przysadka`,
 "Sport":`W którym roku odbyły się pierwsze nowożytne igrzyska?|1896|1900|1888|1924
 Gdzie odbył się pierwszy mundial w piłce nożnej?|W Urugwaju|W Brazylii|We Włoszech|We Francji
-Ile wynosi dystans maratonu?|42,195 km|40 km|41,5 km|43,2 km
+Ile wynosi dystans półmaratonu?|21,0975 km|20 km|21,5 km|22,195 km
 Ile punktów daje najdalsza strefa rzutu w koszykówce?|3|2|4|5
 Na jakiej wysokości wisi obręcz kosza?|3,05 m|2,90 m|3,20 m|2,75 m
 Która polska młociarka zdobyła trzy złota olimpijskie?|Anita Włodarczyk|Kamila Skolimowska|Malwina Kopron|Joanna Fiodorow
-Ile zawodników jednej drużyny gra na boisku w siatkówce?|6|5|7|8
+Do ilu punktów gra się tie-breaka w siatkówce?|15|21|25|11
 W którym sporcie używa się florety?|Szermierka|Łucznictwo|Golf|Polo
 Który turniej tenisowy gra się na mączce?|Roland Garros|Wimbledon|US Open|Australian Open
 Ile bramek to hat-trick?|3|2|4|5`,
-"Kultura i sztuka":`Kto namalował „Gwiaździstą noc”?|Vincent van Gogh|Claude Monet|Paul Gauguin|Edvard Munch
+"Kultura i sztuka":`Kto namalował „Dziewczynę z perłą”?|Jan Vermeer|Rembrandt|Rubens|Frans Hals
 Kto namalował „Guernicę”?|Pablo Picasso|Salvador Dalí|Joan Miró|Francisco Goya
 Kto napisał „Ferdydurke”?|Witold Gombrowicz|Witkacy|Bruno Schulz|Tadeusz Borowski
 Kto napisał „Rok 1984”?|George Orwell|Aldous Huxley|Ray Bradbury|Franz Kafka
 Kto napisał „Sto lat samotności”?|Gabriel García Márquez|Mario Vargas Llosa|Julio Cortázar|Jorge Luis Borges
-Kto namalował „Krzyk”?|Edvard Munch|Gustav Klimt|Egon Schiele|Paul Klee
+Kto namalował „Trwałość pamięci” z topiącymi się zegarami?|Salvador Dalí|René Magritte|Joan Miró|Max Ernst
 Kto zaprojektował Sagradę Famílię w jej słynnym kształcie?|Antoni Gaudí|Le Corbusier|Gustave Eiffel|Oscar Niemeyer
-Kto napisał „Lalkę”?|Bolesław Prus|Eliza Orzeszkowa|Stefan Żeromski|Henryk Sienkiewicz
+Kto napisał „Przedwiośnie”?|Stefan Żeromski|Władysław Reymont|Bolesław Prus|Maria Dąbrowska
 Kto napisał „Proces”?|Franz Kafka|Thomas Mann|Albert Camus|Hermann Hesse
 W którym muzeum wisi „Mona Lisa”?|W Luwrze|W Prado|W Uffizi|W Ermitażu`,
 "Matematyka":`Ile wynosi 17 razy 23?|391|381|401|371
-Ile wynosi 2 do potęgi 10?|1024|1000|512|2048
+Ile wynosi 11 do kwadratu?|121|111|131|144
 Która liczba jest pierwsza?|97|91|87|93
 Ile przekątnych ma sześciokąt?|9|6|12|8
 Ile wynosi 15% z 240?|36|32|38|24
 Suma kątów w pięciokącie to…|540°|360°|720°|450°
-Ile wynosi silnia z 5?|120|60|24|720
+Ile wynosi silnia z 6?|720|120|360|5040
 Ile wynosi 13 do kwadratu?|169|156|196|163
 Jaka jest następna liczba: 1, 1, 2, 3, 5, 8…?|13|11|12|15
 Rozwiązanie równania 3x + 7 = 31 to…|8|7|9|12`,
 "Film i TV":`Który polski film dostał Oscara w 2015 roku?|Ida|Zimna wojna|Katyń|Boże Ciało
-Kto wyreżyserował „Pianistę”?|Roman Polański|Andrzej Wajda|Agnieszka Holland|Krzysztof Kieślowski
-Kto wyreżyserował „Titanica”?|James Cameron|Steven Spielberg|Ridley Scott|Peter Jackson
+Kto wyreżyserował „Nóż w wodzie”?|Roman Polański|Andrzej Wajda|Jerzy Skolimowski|Andrzej Munk
+Kto wyreżyserował „Ojca chrzestnego”?|Francis Ford Coppola|Martin Scorsese|Sergio Leone|Brian De Palma
 Kto wyreżyserował trylogię „Trzy kolory”?|Krzysztof Kieślowski|Krzysztof Zanussi|Andrzej Żuławski|Roman Polański
 Jak nazywa się chemik z serialu „Breaking Bad”?|Walter White|Jesse Pinkman|Saul Goodman|Hank Schrader
 Kto wyreżyserował „Szczęki”?|Steven Spielberg|George Lucas|John Carpenter|Brian De Palma
@@ -491,7 +491,7 @@ Kto wyreżyserował „Psychozę”?|Alfred Hitchcock|Orson Welles|Billy Wilder|
 Kto wyreżyserował „Rejs”?|Marek Piwowski|Stanisław Bareja|Juliusz Machulski|Sylwester Chęciński
 Kto wyreżyserował „Seksmisję”?|Juliusz Machulski|Stanisław Bareja|Marek Koterski|Andrzej Kondratiuk`,
 "Muzyka":`Ile symfonii ukończył Beethoven?|9|7|5|10
-Kto skomponował „Cztery pory roku”?|Vivaldi|Bach|Händel|Mozart
+Kto skomponował „Toccatę i fugę d-moll”?|Bach|Händel|Vivaldi|Telemann
 Kto był wokalistą zespołu Queen?|Freddie Mercury|Brian May|David Bowie|Roger Daltrey
 W którym mieście zmarł Fryderyk Chopin?|W Paryżu|W Warszawie|W Wiedniu|W Londynie
 Kto skomponował „Jezioro łabędzie”?|Czajkowski|Strawiński|Prokofiew|Rachmaninow
@@ -514,8 +514,8 @@ Kto stworzył język Python?|Guido van Rossum|James Gosling|Bjarne Stroustrup|De
 Co tłumaczy nazwy domen na adresy IP?|DNS|DHCP|FTP|SMTP
 W którym roku pokazano pierwszego iPhone’a?|2007|2005|2008|2010
 Kto zaproponował test, czy maszyna udaje człowieka?|Alan Turing|John von Neumann|Claude Shannon|Ada Lovelace`,
-"Zwierzęta":`Jakie jest największe zwierzę na Ziemi?|Płetwal błękitny|Słoń afrykański|Kaszalot|Rekin wielorybi
-Który ssak potrafi aktywnie latać?|Nietoperz|Lotokot|Polatucha|Lotopałanka
+"Zwierzęta":`Które zwierzę ma trzy powieki i garby z tłuszczu?|Wielbłąd|Żubr|Zebu|Bizon
+Który ssak żyje najdłużej?|Wal grenlandzki|Słoń indyjski|Płetwal błękitny|Orka
 Jaka jest największa żyjąca ryba?|Rekin wielorybi|Żarłacz biały|Manta|Samogłów
 Który ptak potrafi latać do tyłu?|Koliber|Jaskółka|Jerzyk|Zimorodek
 Ile komór ma żołądek krowy (tradycyjnie)?|4|2|3|5
@@ -527,7 +527,7 @@ Która rzeka w całości płynąca w Polsce jest najdłuższa?|Wisła|Warta|Pili
 Które województwo jest największe powierzchniowo?|Mazowieckie|Wielkopolskie|Lubelskie|Warmińsko-mazurskie
 Które województwo jest najmniejsze powierzchniowo?|Opolskie|Śląskie|Świętokrzyskie|Lubuskie
 W którym roku odbyła się bitwa pod Wiedniem?|1683|1673|1621|1699
-Kto był pierwszym koronowanym królem Polski?|Bolesław Chrobry|Mieszko I|Mieszko II|Kazimierz Wielki
+Który król zastał Polskę drewnianą, a zostawił murowaną?|Kazimierz Wielki|Władysław Łokietek|Bolesław Chrobry|Zygmunt Stary
 Najwyższy szczyt Bieszczadów po polskiej stronie?|Tarnica|Halicz|Połonina Wetlińska|Smerek
 Kto z Polaków dostał literackiego Nobla w 1905 roku?|Henryk Sienkiewicz|Władysław Reymont|Bolesław Prus|Stefan Żeromski`,
 "Wiedza ogólna":`Ile to jeden tuzin tuzinów?|144|120|24|1000
@@ -540,6 +540,814 @@ Ile lat to milenium?|1000|100|10|10000
 Który kolor oznacza wolną drogę na sygnalizatorze?|Zielony|Żółty|Czerwony|Niebieski`
 };
 for(const[category,txt]of Object.entries(HARD))txt.trim().split("\n").forEach(l=>{const p=l.split("|"),r=rng(Q.length*7919+13),o=p.slice(1,5);for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}Q.push({q:p[0],a:o,c:o.indexOf(p[1]),category,h:1})});
+const NEW2={
+"Muzyka":`Który instrument ma suwak zamiast wentyli?|Puzon|Trąbka|Tuba|Waltornia
+Ile strun ma zwykle ukulele?|4|5|6|8
+Który klucz nazywa się też kluczem G?|Wiolinowy|Basowy|Altowy|Tenorowy
+Z jakiego kraju pochodzi reggae?|Jamajka|Kuba|Brazylia|Nigeria
+Z jakim instrumentem kojarzy się Jimi Hendrix?|Gitara|Perkusja|Saksofon|Fortepian
+Kto śpiewa „Someone Like You”?|Adele|Sia|Dua Lipa|Pink
+Jak nazywa się zespół złożony z czterech muzyków?|Kwartet|Tercet|Kwintet|Duet
+Z jakiego kraju pochodzi flamenco?|Hiszpania|Portugalia|Włochy|Meksyk
+Kto skomponował „Bolero”?|Maurice Ravel|Claude Debussy|Georges Bizet|Erik Satie
+Kto skomponował operę „Carmen”?|Georges Bizet|Giuseppe Verdi|Giacomo Puccini|Richard Wagner
+Na którym instrumencie gra się pałeczkami?|Perkusja|Flet|Harfa|Obój
+Kto śpiewał „Imagine”?|John Lennon|Paul McCartney|Bob Dylan|Elton John
+Z którym zespołem kojarzy się Mick Jagger?|The Rolling Stones|The Who|The Doors|The Kinks
+Jak nazywa się osoba kierująca orkiestrą?|Dyrygent|Solista|Koncertmistrz|Reżyser
+Który instrument ma pedały i 47 strun w wersji koncertowej?|Harfa|Lutnia|Cytra|Mandolina
+Kto śpiewa „Małgośkę”?|Maryla Rodowicz|Irena Santor|Edyta Górniak|Kora
+Z którego kraju pochodzi zespół AC/DC?|Australia|USA|Anglia|Kanada
+Kto śpiewa „Like a Virgin”?|Madonna|Cher|Cyndi Lauper|Tina Turner
+Co w muzyce oznacza „forte”?|Głośno|Cicho|Szybko|Wolno
+Ile nut ma gama durowa bez powtórzenia pierwszej?|7|5|6|12`,
+"Jedzenie i napoje":`Z czego głównie robi się frytki?|Z ziemniaków|Z kukurydzy|Z selera|Z ryżu
+Który owoc suszony to rodzynka?|Winogrono|Śliwka|Morela|Figa
+Co jest głównym składnikiem omletu?|Jajka|Mąka|Ser|Mleko
+Z jakiego kraju pochodzi spaghetti carbonara?|Włochy|Francja|Hiszpania|Grecja
+Z czego robi się popcorn?|Z kukurydzy|Z ryżu|Z pszenicy|Z prosa
+Który produkt powstaje ze śmietany przez ubijanie?|Masło|Twaróg|Kefir|Jogurt
+Z jakiego kraju pochodzi croissant w dzisiejszej listkowanej formie?|Francja|Włochy|Belgia|Szwajcaria
+Z jakiego owocu robi się powidła węgierkowe?|Ze śliwki|Z gruszki|Z wiśni|Z jabłka
+Z czego robi się czekoladę?|Z ziaren kakaowca|Z ziaren kawy|Z orzechów kola|Z karobu
+Jak nazywa się włoski makaron w kształcie płaskich płatów do zapiekania?|Lasagne|Penne|Fusilli|Gnocchi
+Z jakiego owocu robi się klasyczny dżem morelowy?|Z moreli|Z brzoskwini|Z mango|Z dyni
+Z czego robi się cydr?|Z jabłek|Z winogron|Z chmielu|Z ryżu
+Jak nazywa się chłodnik hiszpański z pomidorów?|Gazpacho|Salsa|Minestrone|Ratatouille
+Co nadaje piwu goryczkę?|Chmiel|Słód|Drożdże|Woda
+Z jakiego kraju pochodzi gulasz?|Węgry|Austria|Rumunia|Bułgaria
+Które orzechy są w klasycznym kremie typu gianduja?|Laskowe|Włoskie|Ziemne|Nerkowce
+Z czego robi się kiszoną kapustę?|Z białej kapusty|Z sałaty|Z jarmużu|Ze szpinaku
+Jak nazywa się kawa z równą częścią espresso, mleka i pianki?|Cappuccino|Americano|Ristretto|Lungo
+Który owoc rośnie w kiściach na roślinie bananowca?|Banan|Ananas|Papaja|Mango
+Jaki jest główny składnik chleba razowego?|Mąka|Cukier|Jajka|Masło`,
+"Technologia":`Które urządzenie służy do przesuwania kursora?|Mysz|Skaner|Drukarka|Głośnik
+Co oznacza skrót SMS?|Short Message Service|Smart Mobile System|Send Mail Service|Simple Media Signal
+Która firma stworzyła konsolę PlayStation?|Sony|Nintendo|Microsoft|Sega
+Która firma stworzyła konsolę Xbox?|Microsoft|Sony|Atari|Valve
+Jak nazywa się program do przeglądania stron WWW?|Przeglądarka|Kompilator|Antywirus|Arkusz
+Co oznacza „Wi-Fi” w praktyce?|Sieć bezprzewodową|Szybki procesor|Typ monitora|Rodzaj baterii
+Kto był współzałożycielem Apple obok Steve’a Wozniaka?|Steve Jobs|Bill Gates|Jeff Bezos|Elon Musk
+Kto założył Amazon?|Jeff Bezos|Jack Ma|Larry Ellison|Pierre Omidyar
+Która aplikacja ma w logo białą słuchawkę na zielonym tle?|WhatsApp|Telegram|Signal|Messenger
+Co oznacza skrót LED?|Dioda elektroluminescencyjna|Cyfrowy ekran laserowy|Płynny kryształ|Lampa próżniowa
+Który skrót klawiszowy w Windows kopiuje?|Ctrl+C|Ctrl+V|Ctrl+X|Ctrl+Z
+Co chroni komputer przed złośliwym oprogramowaniem?|Antywirus|Sterownik|Router|Edytor
+Jak nazywa się pamięć tracona po wyłączeniu komputera?|RAM|SSD|ROM|HDD
+Który format to zwykle plik dźwiękowy?|MP3|JPG|DOCX|ZIP
+Co oznacza skrót HTML?|HyperText Markup Language|High Tech Modern Language|Home Tool Machine Language|Hyper Transfer Mail Link
+Która firma produkuje telefony Galaxy?|Samsung|Sony|Huawei|LG
+Jak nazywa się niechciana masowa poczta?|Spam|Cache|Cookie|Firewall
+Jaki serwis służy głównie do udostępniania filmów?|YouTube|Wikipedia|LinkedIn|Spotify
+Co robi drukarka 3D?|Buduje przedmiot warstwami|Wyświetla hologramy|Skanuje dokumenty|Nagrywa płyty
+Która kryptowaluta powstała jako pierwsza z tych?|Bitcoin|Ethereum|Dogecoin|Solana`,
+"Zwierzęta":`Które zwierzę szczeka?|Pies|Kot|Koń|Koza
+Jak nazywa się młode konia?|Źrebię|Cielę|Jagnię|Koźlę
+Jak nazywa się młode owcy?|Jagnię|Prosię|Źrebię|Szczenię
+Które zwierzę ma trąbę?|Słoń|Nosorożec|Hipopotam|Żubr
+Które zwierzę buduje tamy?|Bóbr|Wydra|Borsuk|Piżmak
+Który ptak słynie z naśladowania mowy?|Papuga|Wróbel|Bocian|Łabędź
+Które zwierzę ma czarno-białe pasy?|Zebra|Żyrafa|Gepard|Antylopa gnu
+Które zwierzę ma rogi i beczy „meee”?|Koza|Krowa|Koń|Świnia
+Które zwierzę nosi dom na grzbiecie?|Ślimak winniczek|Dżdżownica|Pijawka|Stonoga
+Z czego pająk buduje sieć?|Z nici przędnej|Ze śliny|Z włosów|Z wosku
+Który ptak przynosi dzieci według legendy?|Bocian|Żuraw|Czapla|Gołąb
+Jakim zwierzęciem jest delfin?|Ssakiem|Rybą|Płazem|Gadem
+Jakim zwierzęciem jest salamandra?|Płazem|Gadem|Rybą|Owadem
+Które zwierzę daje wełnę?|Owca|Świnia|Krowa|Kaczka
+Jak nazywa się samica dzika?|Locha|Klępa|Łania|Wadera
+Który owad świeci w ciemności?|Świetlik|Komar|Mrówka|Ważka
+Które zwierzę kojarzy się z kopaniem kopców?|Kret|Jeż|Wiewiórka|Zając
+Które zwierzę ma kolce i zwija się w kulkę?|Jeż|Szczur|Łasica|Chomik
+W co przeobraża się gąsienica motyla po stadium poczwarki?|W motyla|W chrząszcza|W muchę|W pszczołę
+Które z tych zwierząt jest gadem?|Jaszczurka|Żaba|Traszka|Ropucha`,
+"Polska":`Jaka jest stolica Polski?|Warszawa|Kraków|Łódź|Gdańsk
+Jaka jest waluta Polski?|Złoty|Euro|Korona|Forint
+Nad jakim morzem leży Polska?|Bałtyckim|Północnym|Czarnym|Śródziemnym
+Na jakim tle widnieje orzeł w godle Polski?|Na czerwonym|Na białym|Na niebieskim|Na złotym
+Gdzie znajduje się Wawel?|W Krakowie|W Warszawie|W Gnieźnie|W Lublinie
+W którym mieście stoi pomnik Neptuna przy Długim Targu?|Gdańsk|Szczecin|Gdynia|Sopot
+Które miasto słynie z koziołków na ratuszu?|Poznań|Kalisz|Toruń|Opole
+Jak nazywa się hymn Polski?|Mazurek Dąbrowskiego|Rota|Bogurodzica|Warszawianka
+Które miasto leży u stóp Tatr?|Zakopane|Karpacz|Wisła|Szczyrk
+W którym mieście znajduje się Jasna Góra?|Częstochowa|Kielce|Licheń|Tarnów
+Kto jest autorem „Pana Wołodyjowskiego”?|Henryk Sienkiewicz|Józef Ignacy Kraszewski|Bolesław Prus|Władysław Reymont
+Który miesiąc obejmuje święto Konstytucji 3 Maja?|Maj|Marzec|Listopad|Sierpień
+Kiedy obchodzimy Narodowe Święto Niepodległości?|11 listopada|3 maja|15 sierpnia|1 września
+Które miasto jest stolicą województwa śląskiego?|Katowice|Gliwice|Częstochowa|Bielsko-Biała
+Które miasto kojarzy się z Festiwalem Polskiej Piosenki?|Opole|Sopot|Kołobrzeg|Jarocin
+Jak nazywa się półwysep z miejscowością Hel na końcu?|Helski|Jutlandzki|Sambijski|Skandynawski
+Które państwo graniczy z Polską od zachodu?|Niemcy|Czechy|Holandia|Austria
+Która polska uczona dostała dwie Nagrody Nobla?|Maria Skłodowska-Curie|Olga Tokarczuk|Wisława Szymborska|Irena Sendlerowa
+W którym mieście urodził się Mikołaj Kopernik?|Toruń|Frombork|Olsztyn|Kraków
+Które miasto słynie z kopalni soli, obok Bochni?|Wieliczka|Wałbrzych|Lubin|Bełchatów`};
+const NEW2H={
+"Muzyka":`Kto skomponował balet „Święto wiosny”?|Igor Strawinski|Siergiej Prokofjew|Dmitrij Szostakowicz|Béla Bartók
+Kto skomponował operę „Czarodziejski flet”?|Mozart|Haydn|Rossini|Weber
+W którym roku odbył się festiwal Woodstock?|1969|1967|1970|1965
+Kto skomponował operę „Król Roger”?|Karol Szymanowski|Witold Lutosławski|Henryk Górecki|Ignacy Paderewski
+Która symfonia Beethovena zawiera „Odę do radości”?|Dziewiąta|Piąta|Trzecia|Siódma
+Kto był perkusistą The Beatles w czasie ich największej sławy?|Ringo Starr|Pete Best|Keith Moon|Charlie Watts
+Kto skomponował „III Symfonię pieśni żałosnych”?|Henryk Górecki|Krzysztof Penderecki|Wojciech Kilar|Mieczysław Karłowicz
+Ile półtonów ma oktawa?|12|8|7|10`,
+"Jedzenie i napoje":`Z jakiego mleka tradycyjnie robi się włoską mozzarellę di bufala?|Bawolic|Kóz|Owiec|Oślic
+Która przyprawa nadaje curry żółty kolor?|Kurkuma|Kmin|Kolendra|Kardamon
+Z jakiej części rośliny pochodzi cynamon?|Z kory|Z korzenia|Z liści|Z nasion
+Z czego robi się tahini?|Z sezamu|Ze słonecznika|Z ciecierzycy|Z lnu
+Z jakiego kraju pochodzi ser gouda?|Holandia|Belgia|Dania|Szwajcaria
+Jak nazywa się japońskie wino ryżowe?|Sake|Soju|Mirin|Baijiu
+Z czego tradycyjnie robi się rum?|Z trzciny cukrowej|Z żyta|Z kaktusa|Z ziemniaków
+Jaki gaz powstaje przy fermentacji i spulchnia ciasto?|Dwutlenek węgla|Tlen|Azot|Metan`,
+"Technologia":`W którym roku wystartował ARPANET?|1969|1959|1979|1989
+Kto uchodzi za autorkę pierwszego programu komputerowego?|Ada Lovelace|Grace Hopper|Hedy Lamarr|Margaret Hamilton
+Ile to jest 1111 z systemu dwójkowego w dziesiętnym?|15|16|14|8
+Jaki jest domyślny port HTTP?|80|21|25|8000
+Jak nazywa się przełomowy element z 1947 roku z Bell Labs?|Tranzystor|Układ scalony|Mikroprocesor|Lampa elektronowa
+Kto stworzył język C?|Dennis Ritchie|Bjarne Stroustrup|James Gosling|Niklaus Wirth
+Co oznacza skrót SQL?|Structured Query Language|Simple Question Logic|System Quality Level|Secure Queue Link
+Z ilu bitów składa się adres IPv4?|32|16|64|128`,
+"Zwierzęta":`Jakiego koloru jest krew ośmiornicy?|Niebieskiego|Czerwonego|Zielonego|Przezroczystego
+Ile kręgów szyjnych ma żyrafa?|7|14|21|33
+Jak nazywa się samica łosia?|Klępa|Łania|Koza|Locha
+Jak nazywa się samica wilka?|Wadera|Locha|Klępa|Łania
+Jak nazywa się nauka o ptakach?|Ornitologia|Entomologia|Ichtiologia|Herpetologia
+Jak nazywa się nauka o owadach?|Entomologia|Etologia|Mykologia|Malakologia
+Które zwierzę ma odciski palców podobne do ludzkich?|Koala|Kangur|Leniwiec|Panda
+Który ptak ma największą rozpiętość skrzydeł?|Albatros wędrowny|Kondor wielki|Pelikan|Orzeł przedni`,
+"Polska":`W którym roku wybuchło powstanie styczniowe?|1863|1830|1846|1905
+W którym roku zawarto unię w Krewie?|1385|1410|1413|1569
+Który król założył Akademię Krakowską?|Kazimierz Wielki|Władysław Jagiełło|Zygmunt Stary|Bolesław Chrobry
+W którym roku odbyły się pierwsze po wojnie częściowo wolne wybory do Sejmu?|1989|1980|1990|1991
+Który król przeniósł się z Krakowa do Warszawy?|Zygmunt III Waza|Stefan Batory|Jan III Sobieski|Władysław IV
+W którym roku był pierwszy rozbiór Polski?|1772|1793|1795|1764
+Kto był pierwszym premierem Polski po 1989 roku wywodzącym się z „Solidarności”?|Tadeusz Mazowiecki|Jan Olszewski|Jan Krzysztof Bielecki|Lech Wałęsa
+Która rzeka jest najdłuższym dopływem Odry?|Warta|Bóbr|Nysa Kłodzka|Barycz`};
+
+for(const[set,h]of[[NEW2,0],[NEW2H,1]])for(const[category,txt]of Object.entries(set))txt.trim().split("\n").forEach(l=>{const p=l.split("|"),r=rng(Q.length*7919+13),o=p.slice(1,5);for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}Q.push({q:p[0],a:o,c:o.indexOf(p[1]),category,...(h&&{h:1})})});
+const NEW4={
+"Geografia":`Stolica Słowacji?|Bratysława|Koszyce|Nitra|Lublana
+Stolica Holandii?|Amsterdam|Haga|Rotterdam|Utrecht
+Stolica Belgii?|Bruksela|Antwerpia|Gandawa|Brugia
+Stolica Litwy?|Wilno|Kowno|Ryga|Tallin
+Stolica Chin?|Pekin|Szanghaj|Hongkong|Kanton
+Na którym kontynencie leży Egipt w przeważającej części?|W Afryce|W Azji|W Europie|W Ameryce
+Jak nazywa się słynny wulkan koło Neapolu?|Wezuwiusz|Etna|Stromboli|Hekla
+W którym kraju leży miasto Porto?|W Portugalii|W Hiszpanii|We Włoszech|W Brazylii
+Stolica Maroka?|Rabat|Casablanca|Fez|Marrakesz|h
+Stolica Nigerii?|Abudża|Lagos|Kano|Ibadan|h
+Które jezioro ma największą powierzchnię na świecie?|Morze Kaspijskie|Jezioro Górne|Jezioro Wiktorii|Bajkał|h`,
+"Historia":`Jak nazywały się okręty Kolumba obok Niñi i Pinty?|Santa María|Victoria|Endeavour|Mayflower
+Kto był przywódcą III Rzeszy?|Adolf Hitler|Benito Mussolini|Józef Stalin|Franco
+Który starożytny lud organizował igrzyska w Olimpii?|Grecy|Rzymianie|Egipcjanie|Fenicjanie
+Kim byli wikingowie z pochodzenia?|Skandynawami|Słowianami|Celtami|Rzymianami
+Jaki mur zbudowano, by chronić Chiny od północy?|Wielki Mur|Mur Hadriana|Mur Berliński|Mur Aureliana
+W którym roku odbył się Okrągły Stół w Polsce?|1989|1980|1981|1991
+Która królowa Polski poślubiła Władysława Jagiełłę?|Jadwiga|Bona|Dąbrówka|Rycheza
+Kto był żoną Zygmunta Starego pochodzącą z Włoch?|Bona Sforza|Barbara Radziwiłłówna|Anna Jagiellonka|Maria Ludwika
+W którym roku ogłoszono niepodległość USA?|1776|1783|1789|1812|h
+W którym roku podpisano pierwszy traktat rzymski o EWG?|1957|1949|1951|1968|h
+Jak nazywała się ostatnia dynastia cesarska w Chinach?|Qing|Ming|Han|Tang|h`,
+"Nauka i przyroda":`Ile płuc ma człowiek?|2|1|3|4
+Który zmysł jest związany z uszami?|Słuch|Węch|Smak|Wzrok
+Jak nazywa się naturalny satelita Ziemi?|Księżyc|Mars|Wenus|Tytan
+Czym mierzy się temperaturę?|Termometrem|Barometrem|Higrometrem|Amperomierzem
+Co przyciąga magnes?|Żelazo|Drewno|Szkło|Plastik
+Jakiej witaminie sprzyja słońce na skórze?|D|C|B12|K
+Jak nazywa się chlorek sodu w kuchni?|Sól|Cukier|Soda|Ocet
+Jak nazywa się przejście ciała stałego od razu w gaz?|Sublimacja|Kondensacja|Topnienie|Resublimacja
+Który pierwiastek ma symbol Sn?|Cyna|Srebro|Antymon|Stront|h
+Jak nazywa się podział komórki płciowej zmniejszający liczbę chromosomów?|Mejoza|Mitoza|Osmoza|Fagocytoza|h
+Kto odkrył promieniowanie X?|Wilhelm Röntgen|Henri Becquerel|Ernest Rutherford|Max Planck|h`,
+"Sport":`Ile minut trwa dogrywka w piłce nożnej?|30|20|15|45
+Jak nazywa się strzał z 11 metrów?|Rzut karny|Rzut rożny|Rzut wolny|Aut
+Ile pionów ma każdy gracz na początku partii warcabów klasycznych (8×8)?|12|8|10|16
+Z jakiego sportu znany jest Bartosz Zmarzlik?|Żużel|Kolarstwo|Rajdy|Motocross
+Z którym sportem kojarzy się Wojciech Szczęsny?|Piłka nożna|Siatkówka|Piłka ręczna|Hokej
+Na czym gra się w hokeja olimpijskiego zimą?|Na lodzie|Na trawie|Na piasku|Na parkiecie
+W jakim sporcie występuje rzut za trzy punkty?|Koszykówka|Siatkówka|Rugby|Baseball
+Jaki kolor koszulki nosi lider Tour de France?|Żółty|Różowy|Zielony|Czerwony
+Ile dołków ma standardowe pole golfowe?|18|9|12|24|h
+W którym mieście odbyły się igrzyska olimpijskie w 1992 roku latem?|Barcelona|Albertville|Seul|Atlanta|h
+Który skoczek zdobył trzy złota olimpijskie w indywidualnych konkursach jako Polak?|Kamil Stoch|Adam Małysz|Wojciech Fortuna|Dawid Kubacki|h`,
+"Kultura i sztuka":`Kto napisał bajkę „Czerwony Kapturek” w wersji niemieckiej?|Bracia Grimm|Andersen|La Fontaine|Brzechwa
+Kto napisał „Kubusia Puchatka”?|A.A. Milne|Beatrix Potter|Roald Dahl|Lewis Carroll
+Kto napisał „Alicję w Krainie Czarów”?|Lewis Carroll|James Barrie|C.S. Lewis|Mark Twain
+Kto napisał „Przygody Tomka Sawyera”?|Mark Twain|Jack London|Jules Verne|Karol May
+Kto napisał „Dzieci z Bullerbyn”?|Astrid Lindgren|Tove Jansson|Maria Kownacka|Hanna Ożogowska
+Kto jest autorem „Solaris”?|Stanisław Lem|Janusz Zajdel|Philip Dick|Arthur Clarke
+Jak nazywa się sztuka składania papieru?|Origami|Ikebana|Kaligrafia|Batik
+Kto napisał „Wesele”?|Stanisław Wyspiański|Aleksander Fredro|Gabriela Zapolska|Władysław Reymont
+Kto napisał „Boską komedię”?|Dante Alighieri|Petrarka|Wergiliusz|Boccaccio|h
+Kto namalował „Straż nocną”?|Rembrandt|Vermeer|Rubens|Velázquez|h
+Kto napisał „Sklepy cynamonowe”?|Bruno Schulz|Witold Gombrowicz|Zofia Nałkowska|Leopold Buczkowski|h`,
+"Matematyka":`Ile wynosi 6 razy 7?|42|36|48|49
+Ile wynosi 100 minus 64?|36|46|34|26
+Ile to dwie trzecie z 30?|20|10|15|25
+Ile wierzchołków ma trójkąt?|3|2|4|6
+Ile centymetrów ma metr?|100|10|1000|60
+Ile wynosi 56 podzielone przez 7?|8|7|9|6
+Ile to 50% z 500?|250|200|100|350
+Ile stopni ma kąt pełny?|360|180|270|90
+Jaka jest średnia liczb 4, 8 i 15?|9|8|10|12|h
+Ile wynosi 5 do potęgi 3?|125|15|25|243|h
+Ile to jest 0 silnia?|1|0|10|Nie istnieje|h`,
+"Film i TV":`Jak nazywa się przyjaciel Shreka, który dużo mówi?|Osioł|Kot w Butach|Lord Farquaad|Pinokio
+Jak ma na imię ryba z amnezją w „Gdzie jest Nemo?”?|Dory|Marlin|Bruce|Ariel
+Który superbohater pochodzi z planety Krypton?|Superman|Batman|Thor|Flash
+Kto mieszka w Gotham i walczy z Jokerem?|Batman|Spider-Man|Hulk|Aquaman
+Jak nazywa się bałwan z „Krainy Lodu”?|Olaf|Sven|Kristoff|Hans
+W którym polskim serialu występuje porucznik Borewicz?|07 zgłoś się|Stawka większa niż życie|Czterdziestolatek|Alternatywy 4
+Jak nazywa się pies z „Czterech pancernych”?|Szarik|Cywil|Reksio|Burek
+Kto grał Hansa Klossa?|Stanisław Mikulski|Janusz Gajos|Daniel Olbrychski|Zbigniew Cybulski
+Kto wyreżyserował „Miś”?|Stanisław Bareja|Marek Piwowski|Juliusz Machulski|Tadeusz Chmielewski|h
+Kto wyreżyserował „Popiół i diament”?|Andrzej Wajda|Jerzy Kawalerowicz|Andrzej Munk|Wojciech Has|h
+Kto wyreżyserował „2001: Odyseję kosmiczną”?|Stanley Kubrick|George Lucas|Andriej Tarkowski|Ridley Scott|h`,
+"Muzyka":`Jak nazywają się białe i czarne części fortepianu, w które się uderza?|Klawisze|Struny|Pedały|Progi
+Który instrument jest mały, ma cztery struny i pochodzi z Hawajów?|Ukulele|Banjo|Mandolina|Bałałajka
+W który instrument dmie góral z długą drewnianą rurą?|Trombita|Dudy|Fujarka|Okaryna
+Kto śpiewał „Yesterday” na płycie The Beatles?|Paul McCartney|John Lennon|George Harrison|Ringo Starr
+Z jakiego kraju pochodzi tango?|Argentyna|Hiszpania|Kuba|Meksyk
+Kto śpiewa „Bad Guy”?|Billie Eilish|Taylor Swift|Ariana Grande|Olivia Rodrigo
+Z którym zespołem kojarzy się Ryszard Riedel?|Dżem|Perfect|Lady Pank|Budka Suflera
+Kto jest wokalistą zespołu Lady Pank?|Janusz Panasewicz|Grzegorz Markowski|Muniek Staszczyk|Krzysztof Cugowski
+Kto skomponował „Polonez” znany jako „Pożegnanie ojczyzny”?|Michał Kleofas Ogiński|Karol Kurpiński|Józef Elsner|Henryk Wieniawski|h
+Co oznacza w muzyce „allegro”?|Szybko|Wolno|Cicho|Smutno|h
+Kto skomponował operę „Wesele Figara”?|Wolfgang Amadeus Mozart|Gioacchino Rossini|Joseph Haydn|Christoph Gluck|h`,
+"Jedzenie i napoje":`Z czego robi się chleb pszenny?|Z mąki pszennej|Z mąki żytniej|Z kaszy|Z ryżu
+Który owoc ma pestkę w środku?|Brzoskwinia|Banan|Ananas|Truskawka
+Jakie warzywo powoduje łzy przy krojeniu?|Cebula|Marchew|Ogórek|Sałata
+Z czego robi się masło orzechowe?|Z orzeszków ziemnych|Z kasztanów|Z pestek dyni|Z kokosa
+Która zupa bazuje na kiszonych ogórkach?|Ogórkowa|Kapuśniak|Krupnik|Rosół
+Który duży owoc ma zieloną skórkę i czerwony miąższ?|Arbuz|Kiwi|Melon|Awokado
+Z jakiego kraju pochodzi baklawa w kojarzonej dziś formie?|Turcja|Francja|Japonia|Szwecja
+Jak nazywa się włoska kawa mała i mocna?|Espresso|Latte|Mocha|Frappé
+Z czego robi się kaszę jaglaną?|Z prosa|Z gryki|Z jęczmienia|Z owsa|h
+Jaki kwas nadaje cytrynom smak?|Cytrynowy|Mlekowy|Octowy|Szczawiowy|h
+Z jakiego kraju pochodzi ser roquefort?|Francja|Włochy|Holandia|Anglia|h`,
+"Technologia":`Czym robi się zdjęcia w telefonie?|Aparatem|Głośnikiem|Mikrofonem|Baterią
+Co trzeba naładować, gdy telefon się wyłącza?|Baterię|Ekran|Kartę SIM|Antenę
+Jak nazywa się sieć łącząca komputery na całym świecie?|Internet|Intranet|Bluetooth|Ethernet
+Która firma tworzy przeglądarkę Firefox?|Mozilla|Opera|Brave|Vivaldi
+Co oznacza skrót PC?|Personal Computer|Power Cable|Program Center|Private Cloud
+Które urządzenie przenosi tekst z ekranu na papier?|Drukarka|Skaner|Projektor|Ploter tnący
+Co służy do nagrywania głosu?|Mikrofon|Monitor|Głośnik|Router
+Jaki skrót w Windows cofa ostatnią czynność?|Ctrl+Z|Ctrl+Y|Ctrl+S|Ctrl+F
+Jak nazywa się oszustwo wyłudzające hasła przez fałszywe wiadomości?|Phishing|Caching|Streaming|Hosting|h
+Ile to FF w systemie szesnastkowym dziesiętnie?|255|256|15|100|h
+Kto założył firmę Tesla jako pierwszy prezes i współzałożyciel?|Martin Eberhard|Elon Musk|JB Straubel|Peter Thiel|h`,
+"Zwierzęta":`Które zwierzę miauczy?|Kot|Pies|Chomik|Królik
+Które zwierzę rży?|Koń|Krowa|Świnia|Owca
+Jak nazywa się młode psa?|Szczenię|Kocię|Cielę|Jagnię
+Które zwierzę nosi skorupę i chowa do niej głowę?|Żółw|Krab|Jaszczurka|Pancernik
+Które zwierzę ma długie uszy i kica?|Królik|Jeż|Kret|Wydra
+Który ptak hucznie rozkłada kolorowy ogon?|Paw|Indyk|Bażant|Flaming
+Który ptak jest zwykle różowy i stoi na jednej nodze?|Flaming|Czapla|Pelikan|Ibis
+Ile nóg ma krab, licząc szczypce?|10|6|8|12
+Jak nazywa się samiec owcy?|Baran|Cap|Knur|Byk|h
+Który ssak orientuje się echolokacją i żyje w rzece Amazonce?|Inia|Wydra|Kapibara|Manat|h
+Jak nazywa się największy gryzoń świata?|Kapibara|Bóbr|Nutria|Jeżozwierz|h`,
+"Polska":`Nad jaką rzeką leży Poznań?|Warta|Wisła|Odra|Noteć
+Nad jaką rzeką leży Wrocław?|Odra|Nysa|Warta|Wisła
+Które miasto słynie z oscypków na Krupówkach?|Zakopane|Nowy Sącz|Krynica|Szczawnica
+Gdzie znajduje się molo uchodzące za najdłuższe drewniane w Polsce?|W Sopocie|W Kołobrzegu|W Międzyzdrojach|W Ustce
+Które miasto słynie z żurawia portowego nad Motławą?|Gdańsk|Elbląg|Szczecin|Darłowo
+Jak nazywa się polski taniec ludowy z regionu Krakowa?|Krakowiak|Kujawiak|Zbójnicki|Trojak
+Które miasto jest stolicą Podlasia?|Białystok|Łomża|Suwałki|Siedlce
+Który ssak jest symbolem Puszczy Białowieskiej?|Żubr|Łoś|Jeleń|Ryś
+W którym mieście jest Spodek?|W Katowicach|W Gliwicach|W Zabrzu|W Sosnowcu|h
+Jaka góra jest najwyższa w Górach Świętokrzyskich?|Łysica|Łysa Góra|Radostowa|Telegraf|h
+Który zamek leży w Dolinie Prądnika w Ojcowskim Parku Narodowym?|Pieskowa Skała|Ogrodzieniec|Niedzica|Będzin|h`,
+"Wiedza ogólna":`Ile dni ma tydzień?|7|5|6|8
+Jakiego koloru jest dojrzały banan?|Żółtego|Niebieskiego|Fioletowego|Białego
+Która pora roku następuje po zimie?|Wiosna|Lato|Jesień|Zima
+Ile kół ma zwykły rower?|2|1|3|4
+Ile palców ma zwykle człowiek u obu rąk?|10|8|12|20
+Jaki numer alarmowy działa w całej Unii Europejskiej?|112|911|999|000
+Ile jajek to kopa?|60|12|15|100
+Który znak zodiaku ma w symbolu szczypce?|Rak|Lew|Byk|Baran
+Jak nazywa się okres stu lat?|Wiek|Dekada|Era|Kwartał|h
+Jak nazywa się lęk przed otwartą przestrzenią?|Agorafobia|Ksenofobia|Nyktofobia|Aerofobia|h
+Jaka rocznica ślubu to „rubinowe gody”?|40|25|30|60|h`};
+const NEW5={
+"Geografia":`Stolica Słowenii?|Lublana|Zagrzeb|Maribor|Sarajewo
+Stolica Chorwacji?|Zagrzeb|Split|Dubrownik|Belgrad
+Stolica Łotwy?|Ryga|Tallin|Dyneburg|Kłajpeda
+Stolica Rumunii?|Bukareszt|Kluż-Napoka|Konstanca|Kiszyniów
+Stolica Filipin?|Manila|Cebu|Davao|Dżakarta|h`,
+"Nauka i przyroda":`Która planeta jest ósma od Słońca?|Neptun|Uran|Saturn|Pluton
+Ile komór ma serce człowieka?|4|2|3|5
+Jakim przyrządem ogląda się bakterie?|Mikroskopem|Teleskopem|Peryskopem|Stetoskopem
+Czym oddychają ryby?|Skrzelami|Płucami|Tchawkami|Wątrobą
+Jaki narząd odpowiada za myślenie?|Mózg|Serce|Wątroba|Śledziona
+Co jest źródłem energii Słońca?|Fuzja jądrowa|Spalanie węgla|Rozszczepienie uranu|Tarcie
+Jak nazywa się skała z zastygłej lawy?|Bazalt|Wapień|Piaskowiec|Marmur
+Które komórki krwi przenoszą tlen?|Czerwone|Białe|Płytki|Limfocyty
+Jak nazywa się przyrząd do pomiaru ciśnienia atmosferycznego?|Barometr|Termometr|Anemometr|Higrometr
+Który pierwiastek jest podstawą związków organicznych?|Węgiel|Krzem|Azot|Siarka
+Jak nazywa się cząsteczka niosąca informację genetyczną człowieka?|DNA|ATP|Insulina|Glukoza
+Jaki symbol chemiczny ma miedź?|Cu|Mi|Md|Co
+Ile wynosi pH czystej wody w 25°C?|7|0|1|14
+Kto sformułował trzy prawa ruchu planet?|Johannes Kepler|Galileusz|Tycho Brahe|Edmond Halley|h
+Jak nazywa się najdłuższa kość człowieka?|Udowa|Piszczelowa|Ramienna|Strzałkowa|h
+Która cząstka nie ma ładunku elektrycznego?|Neutron|Proton|Elektron|Pozyton|h`,
+"Kultura i sztuka":`Kto napisał „Antygonę”?|Sofokles|Eurypides|Ajschylos|Homer
+Komu przypisuje się „Iliadę”?|Homerowi|Wergiliuszowi|Owidiuszowi|Platonowi
+Kto napisał „Makbeta”?|Szekspir|Molier|Schiller|Byron
+Kto napisał „Skąpca”?|Molier|Racine|Fredro|Goldoni
+Kto napisał „Latarnika”?|Henryk Sienkiewicz|Bolesław Prus|Maria Konopnicka|Eliza Orzeszkowa
+Kto napisał „Kamienie na szaniec”?|Aleksander Kamiński|Arkady Fiedler|Melchior Wańkowicz|Roman Bratny
+Kto napisał „Balladynę”?|Juliusz Słowacki|Adam Mickiewicz|Zygmunt Krasiński|Aleksander Fredro
+Jak nazywa się obraz namalowany na mokrym tynku?|Fresk|Witraż|Mozaika|Akwarela
+Jak nazywa się układanka obrazu z drobnych kamyków lub szkiełek?|Mozaika|Fresk|Kolaż|Grafika
+Gdzie stoi Statua Wolności?|W Nowym Jorku|W Waszyngtonie|W Bostonie|W Chicago
+Kto namalował sklepienie Kaplicy Sykstyńskiej?|Michał Anioł|Rafael|Leonardo da Vinci|Tycjan
+Kto napisał „Nad Niemnem”?|Eliza Orzeszkowa|Maria Dąbrowska|Zofia Nałkowska|Maria Konopnicka
+Kto wyrzeźbił „Myśliciela”?|Auguste Rodin|Donatello|Henry Moore|Antonio Canova
+Kto namalował „Damę z gronostajem”?|Leonardo da Vinci|Rafael|Botticelli|Jan van Eyck
+Kto napisał „Mistrza i Małgorzatę”?|Michaił Bułhakow|Borys Pasternak|Władimir Nabokow|Maksim Gorki|h
+Kto namalował „Panny dworskie” (Las Meninas)?|Velázquez|Goya|El Greco|Murillo|h`,
+"Historia":`Jak nazywali się władcy starożytnego Egiptu?|Faraonowie|Cezarowie|Szejkowie|Chanowie
+Kto był pierwszym królem z dynastii Jagiellonów w Polsce?|Władysław Jagiełło|Władysław III|Kazimierz Jagiellończyk|Zygmunt Stary
+Jak nazywała się wojna USA o zniesienie niewolnictwa i jedność kraju?|Secesyjna|O niepodległość|Koreańska|Burska
+Który wódz kartagiński przeszedł przez Alpy ze słoniami?|Hannibal|Hamilkar|Spartakus|Attyla
+Kto był królem Macedonii i podbił Persję?|Aleksander Wielki|Filip II|Dariusz|Perykles
+Jak nazywał się wódz Hunów zwany „biczem bożym”?|Attyla|Czyngis-chan|Alaryk|Tamerlan
+Kto stworzył imperium mongolskie?|Czyngis-chan|Kubilaj|Tamerlan|Attyla
+W którym roku zakończyła się I wojna światowa?|1918|1917|1919|1920
+Która bitwa z 1815 roku była ostateczną klęską Napoleona?|Waterloo|Austerlitz|Lipsk|Borodino
+Kto był przywódcą powstania w 1794 roku?|Tadeusz Kościuszko|Józef Bem|Romuald Traugutt|Henryk Dąbrowski
+Kto był pierwszą kobietą w kosmosie?|Walentina Tierieszkowa|Sally Ride|Swietłana Sawicka|Mae Jemison
+Jak nazywał się okres napięcia między USA i ZSRR po 1945 roku?|Zimna wojna|Wielki kryzys|Dziwna wojna|Rekonkwista
+Gdzie w 1945 roku spadła pierwsza bomba atomowa użyta bojowo?|Na Hiroszimę|Na Nagasaki|Na Tokio|Na Osakę
+Który prezydent USA został zastrzelony w Dallas?|John F. Kennedy|Abraham Lincoln|Richard Nixon|Lyndon Johnson
+W którym wieku żył Mikołaj Kopernik głównie?|Na przełomie XV i XVI|W XIII|W XVII|W XVIII
+Kto wynalazł druk z ruchomą czcionką w Europie?|Johannes Gutenberg|Leonardo da Vinci|William Caxton|Aldus Manutius
+W którym roku odbyła się bitwa pod Hastings?|1066|1215|966|1099|h
+W którym roku doszło do chrztu Rusi Kijowskiej?|988|966|1000|1054|h
+Kto był pierwszym władcą Polski z dynastii Wazów?|Zygmunt III|Władysław IV|Jan II Kazimierz|Stefan Batory|h
+W którym roku podpisano pokój toruński kończący wojnę trzynastoletnią?|1466|1411|1454|1525|h
+W którym roku wybuchła rewolucja na Węgrzech przeciw ZSRR?|1956|1968|1953|1948|h`,
+"Matematyka":`Ile wynosi 8 razy 9?|72|63|81|74
+Ile wynosi 15 plus 27?|42|32|41|52
+Ile wynosi 90 minus 45?|45|35|55|40
+Ile wynosi 11 razy 11?|121|111|101|131
+Ile to jedna czwarta ze 100?|25|20|40|50
+Ile gramów ma kilogram?|1000|100|10|10000
+Ile boków ma siedmiokąt?|7|6|8|9
+Jak nazywa się wynik dodawania?|Suma|Różnica|Iloczyn|Iloraz
+Jak nazywa się wynik mnożenia?|Iloczyn|Iloraz|Suma|Różnica
+Ile sekund ma godzina?|3600|360|6000|1440
+Ile wynosi 20% ze 150?|30|20|25|35
+Jak nazywa się odcinek łączący środek okręgu z punktem na nim?|Promień|Średnica|Cięciwa|Styczna
+Ile wynosi pole prostokąta 4 na 7?|28|22|11|32
+Ile wynosi 2 plus 2 razy 2?|6|8|4|10
+Jak nazywa się trójkąt o trzech równych bokach?|Równoboczny|Równoramienny|Prostokątny|Różnoboczny
+Ile to jest 1000 razy 1000?|Milion|Miliard|Sto tysięcy|Dziesięć milionów
+Ile wynosi logarytm dziesiętny z 1000?|3|2|10|100|h
+Ile krawędzi ma czworościan?|6|4|8|12|h
+Ile liczb pierwszych jest mniejszych od 20?|8|7|9|10|h
+Jaka jest pochodna funkcji x²?|2x|x|x³|2|h
+Ile wynosi suma liczb od 1 do 100?|5050|5000|5500|10100|h`,
+"Sport":`Jakiego kształtu jest piłka do rugby?|Owalnego|Kulistego|Płaskiego|Sześciennego
+Ile graczy liczy para deblowa w tenisie?|2|1|3|4
+Czym uderza się piłkę w golfie?|Kijem|Rakietą|Paletką|Młotkiem
+W którym sporcie jest slalom gigant?|Narciarstwo alpejskie|Biathlon|Łyżwiarstwo|Bobsleje
+Który sport łączy biegi narciarskie i strzelanie?|Biathlon|Triathlon|Kombinacja norweska|Pięciobój
+Z jakich trzech części składa się triathlon?|Pływanie, rower, bieg|Bieg, skok, rzut|Pływanie, wiosła, bieg|Rower, rolki, bieg
+Jak nazywa się mata do judo?|Tatami|Ring|Dohyo|Plansza
+W którym sporcie używa się krążka?|Hokej na lodzie|Hokej na trawie|Curling|Polo
+W którym sporcie szczotkuje się lód?|Curling|Hokej|Bobsleje|Saneczkarstwo
+Z którym sportem kojarzy się Michael Jordan?|Koszykówka|Baseball|Boks|Lekkoatletyka
+Z którym sportem kojarzy się Michael Schumacher?|Formuła 1|Żużel|Kolarstwo|Skoki
+Z którego kraju pochodzi piłkarz Pelé?|Brazylia|Portugalia|Argentyna|Hiszpania
+Jak nazywa się w tenisie wynik zero?|Love|Deuce|Ace|Let
+Jak nazywa się punkt zdobyty bezpośrednio z serwisu?|As|Smecz|Lob|Wolej
+Ile okrążeń stadionu 400 m to bieg na 1600 m?|4|3|5|6
+Jaka dyscyplina ma styl „flop Fosbury’ego”?|Skok wzwyż|Skok w dal|Skok o tyczce|Trójskok
+Ile minut trwa jedna kwarta w NBA?|12|10|15|8
+Które miasto gościło zimowe igrzyska w 2022 roku?|Pekin|Soczi|Pjongczang|Vancouver
+W którym roku Polska i Ukraina były gospodarzami Euro?|2012|2008|2016|2010
+Jak nazywa się główne trofeum w NHL?|Puchar Stanleya|Puchar Davisa|Puchar Ameryki|Super Bowl|h
+W jakim sporcie rozgrywa się Puchar Davisa?|Tenis|Golf|Żeglarstwo|Krykiet|h
+Kto zdobył złoto w skoku wzwyż na igrzyskach w 1976 roku jako Polak?|Jacek Wszoła|Władysław Kozakiewicz|Tadeusz Ślusarski|Józef Szmidt|h
+Ile konkurencji dziesięcioboju rozgrywa się pierwszego dnia?|5|4|6|10|h`,
+"Wiedza ogólna":`Ile jest pór roku w Polsce według kalendarza?|4|2|3|6
+Jaki kolor ma śnieg?|Biały|Szary|Niebieski|Żółty
+Ile boków ma kwadrat?|4|3|5|6
+Która jest pierwsza litera alfabetu greckiego?|Alfa|Beta|Omega|Gamma
+Jaki dzień następuje po piątku?|Sobota|Czwartek|Niedziela|Środa
+Ile jest stron świata głównych?|4|2|6|8
+Czym się pisze po tablicy szkolnej tradycyjnie?|Kredą|Węglem|Ołówkiem|Tuszem
+Co pokazuje kompas?|Północ|Godzinę|Wysokość|Temperaturę
+Ile zer ma tysiąc?|3|2|4|5
+Jak nazywa się książka z mapami?|Atlas|Leksykon|Almanach|Album
+Jak nazywa się zbiór haseł ułożonych alfabetycznie z wiedzą o świecie?|Encyklopedia|Atlas|Kronika|Antologia
+Który miesiąc ma najmniej dni?|Luty|Styczeń|Kwiecień|Listopad
+Jakim językiem mówi najwięcej ludzi jako ojczystym?|Mandaryńskim|Angielskim|Hiszpańskim|Hindi
+Jaka waluta obowiązuje w USA?|Dolar|Funt|Euro|Peso
+Jaka waluta obowiązuje w Czechach?|Korona czeska|Euro|Złoty|Forint
+Ile kolorów ma talia kart?|4|2|3|5
+Który dzień w roku przestępnym jest dodatkowy?|29 lutego|31 kwietnia|30 lutego|1 marca
+Gdzie mieści się Parlament Europejski w czasie sesji plenarnych zwykle?|W Strasburgu|W Genewie|W Hadze|W Rzymie
+Jak nazywa się alfabet dla niewidomych?|Braille’a|Morse’a|Cyrylica|Runiczny
+Jakim kodem z kropek i kresek nadawano wiadomości?|Morse’a|Braille’a|ASCII|Cezara
+Która organizacja ma skrót WHO?|Światowa Organizacja Zdrowia|Światowa Organizacja Handlu|UNESCO|Czerwony Krzyż
+Jak nazywa się osoba, która nie je mięsa?|Wegetarianin|Abstynent|Asceta|Smakosz
+Co oznacza sygnał SOS?|Wołanie o pomoc|Koniec nadawania|Potwierdzenie odbioru|Prośbę o ciszę
+Ile to jest mendel?|15|12|60|20|h
+Jak nazywa się nauka o herbach?|Heraldyka|Numizmatyka|Filatelistyka|Sfragistyka|h
+Jak nazywa się zbieranie monet?|Numizmatyka|Filatelistyka|Filumenistyka|Heraldyka|h`,
+"Film i TV":`Jak ma na imię Myszka z Disneya w czerwonych spodenkach?|Miki|Jerry|Stuart|Speedy
+Jak nazywa się kot, który goni mysz Jerry’ego?|Tom|Sylwester|Garfield|Filemon
+Jaki kolor skóry mają Smerfy?|Niebieski|Zielony|Żółty|Różowy
+Jak nazywa się zły czarownik ścigający Smerfy?|Gargamel|Klakier|Sauron|Jafar
+Jak ma na imię przyjaciółka Bolka i Lolka?|Tola|Ola|Ala|Hela
+Jak nazywa się pies, który mieszka w budzie w polskiej kreskówce z Bielska-Białej?|Reksio|Szarik|Cywil|Pankracy
+Kto zagrał Indianę Jonesa?|Harrison Ford|Mel Gibson|Kurt Russell|Michael Douglas
+Kto zagrał Terminatora?|Arnold Schwarzenegger|Sylvester Stallone|Bruce Willis|Jean-Claude Van Damme
+Kto zagrał Rocky’ego Balboę?|Sylvester Stallone|Robert De Niro|Al Pacino|Dolph Lundgren
+W jakim filmie pada imię niebieskich mieszkańców Pandory, Na’vi?|Avatar|Diuna|Interstellar|Prometeusz
+Jaki park z dinozaurami stworzył Spielberg w filmie?|Park Jurajski|Park Kredowy|Wyspa Czaszki|Zaginiony świat King Konga
+Jak ma na imię lalka-chłopiec, któremu rośnie nos?|Pinokio|Plastuś|Piotruś|Pikuś
+W którym serialu jest kawiarnia Central Perk?|Przyjaciele|Seinfeld|Frasier|Jak poznałem waszą matkę
+Który serial opowiada o walce o Żelazny Tron?|Gra o tron|Wikingowie|Wiedźmin|Rzym
+Jak nazywa się szkoła magii Harry’ego Pottera?|Hogwart|Narnia|Beauxbatons|Durmstrang
+Kto grał Franka Dolasa w „Jak rozpętałem II wojnę światową”?|Marian Kociniak|Bogumił Kobiela|Jan Kobuszewski|Wiesław Gołas
+Który teleturniej polega na odgadywaniu haseł i kręceniu kołem?|Koło fortuny|Familiada|Jeden z dziesięciu|Milionerzy
+Kto przez lata prowadził „Jeden z dziesięciu”?|Tadeusz Sznuk|Karol Strasburger|Hubert Urbański|Krzysztof Ibisz
+Kto kojarzy się z prowadzeniem „Familiady”?|Karol Strasburger|Tadeusz Sznuk|Zygmunt Chajzer|Robert Janowski
+Kto wyreżyserował „Avatara”?|James Cameron|Peter Jackson|George Lucas|Denis Villeneuve
+Kto wyreżyserował ekranizację „Władcy Pierścieni” z lat 2001–2003?|Peter Jackson|Chris Columbus|Guillermo del Toro|Sam Raimi
+Kto wyreżyserował „Gladiatora”?|Ridley Scott|Mel Gibson|Oliver Stone|Wolfgang Petersen
+Kto wyreżyserował „Forresta Gumpa”?|Robert Zemeckis|Steven Spielberg|Ron Howard|Frank Darabont|h
+Kto wyreżyserował „Siedmiu samurajów”?|Akira Kurosawa|Yasujirō Ozu|Hayao Miyazaki|Takeshi Kitano|h
+Kto wyreżyserował „Spirited Away: W krainie bogów”?|Hayao Miyazaki|Isao Takahata|Satoshi Kon|Makoto Shinkai|h
+Kto wyreżyserował „Nic śmiesznego”?|Marek Koterski|Juliusz Machulski|Olaf Lubaszenko|Władysław Pasikowski|h`};
+const NEW6={
+"Dinozaury":`Co oznacza słowo „dinozaur”?|Straszny jaszczur|Wielki gad|Stary smok|Dawny potwór
+Który dinozaur miał trzy rogi na głowie?|Triceratops|Stegozaur|Diplodok|Iguanodon
+Który dinozaur miał płyty kostne wzdłuż grzbietu?|Stegozaur|Triceratops|Welociraptor|Gallimim
+W którym okresie żył tyranozaur?|W kredzie|W jurze|W triasie|W permie
+Ile palców miała przednia łapa tyranozaura?|2|3|4|5
+Ile mniej więcej lat temu wyginęły nieptasie dinozaury?|66 mln|6 mln|200 mln|500 mln
+Która era obejmuje czasy dinozaurów?|Mezozoik|Paleozoik|Kenozoik|Prekambr
+Które dzisiejsze zwierzęta są potomkami dinozaurów?|Ptaki|Jaszczurki|Krokodyle|Żółwie
+Jak nazywa się nauka badająca dinozaury ze skamieniałości?|Paleontologia|Archeologia|Etnologia|Zoologia
+Który dinozaur miał maczugę na końcu ogona?|Ankylozaur|Allozaur|Brachiozaur|Parazaurolof
+Który drapieżnik miał „żagiel” na grzbiecie?|Spinozaur|Karnotaur|Allozaur|Deinonych
+Co jadł głównie diplodok?|Rośliny|Ryby|Mięso|Padlinę
+Jak nazywa się roślinożerca?|Herbiwor|Karniwor|Omniwor|Insektiwor
+Który dinozaur słynął z bardzo długiej szyi?|Brachiozaur|Ankylozaur|Pachycefalozaur|Karnotaur
+W jakich okresach dzieli się mezozoik?|Trias, jura, kreda|Kambr, jura, kreda|Trias, perm, jura|Jura, kreda, neogen
+Który okres mezozoiku był pierwszy?|Trias|Jura|Kreda|Perm
+Co najczęściej uznaje się za przyczynę wyginięcia dinozaurów?|Uderzenie asteroidy|Epokę lodowcową|Polowania ludzi|Potop
+Czy ludzie żyli razem z nieptasimi dinozaurami?|Nie, nigdy|Tak, krótko|Tak, w jaskiniach|Tylko w Afryce
+Który dinozaur miał bardzo grubą czaszkę w kształcie kopuły?|Pachycefalozaur|Stegozaur|Diplodok|Kompsognat
+Który dinozaur miał długi rurkowaty grzebień na głowie?|Parazaurolof|Triceratops|Ankylozaur|Allozaur
+Który film z 1993 roku ożywił dinozaury?|Park Jurajski|Godzilla|King Kong|Epoka lodowcowa
+Z czego w tym filmie pozyskano DNA dinozaurów?|Z komara w bursztynie|Z jaja w lodzie|Z kości w smole|Z pióra w skale
+Czym był pteranodon?|Latającym gadem|Dinozaurem morskim|Wczesnym ptakiem|Nietoperzem
+Czym był plezjozaur?|Gadem morskim|Dinozaurem lądowym|Rybą pancerną|Płazem
+Jakiej wielkości był prawdziwy welociraptor?|Indyka|Słonia|Konia|Żyrafy
+Gdzie znaleziono szczątki welociraptora?|W Mongolii|W Kanadzie|W Brazylii|W Polsce
+Który praptak ma cechy dinozaura i ptaka?|Archeopteryks|Pteranodon|Dodo|Moa
+Co miał iguanodon zamiast zwykłego kciuka?|Kolec|Płetwę|Róg|Przyssawkę|h
+Jak nazywa się dinozaur z Opolszczyzny, z Krasiejowa?|Silezaur|Allozaur|Bawarozaur|Polonozaur|h
+Jak nazwano drapieżnego gada odkrytego w Lisowicach?|Smok wawelski|Bazyliszek śląski|Gad lisowicki|Wiwern polski|h
+Kto w 1842 roku wprowadził nazwę „Dinosauria”?|Richard Owen|Karol Darwin|Georges Cuvier|Othniel Marsh|h
+Która Angielka zasłynęła znajdowaniem skamieniałości w Lyme Regis?|Mary Anning|Jane Goodall|Dian Fossey|Mary Leakey|h
+Co oznacza nazwa „welociraptor”?|Szybki rabuś|Mały łowca|Ostry pazur|Nocny złodziej|h
+Co oznacza nazwa „triceratops”?|Trójrogie oblicze|Trzy kolce|Trzy tarcze|Potrójny ząb|h
+Co oznacza „owiraptor”?|Złodziej jaj|Łowca owiec|Jajowaty gad|Szybki ptak|h
+Co oznacza nazwa „majazaura”?|Dobra matka-jaszczur|Majowy gad|Wielka jaszczurka|Gad Majów|h
+Który dinozaur miał ogromne, długie pazury przednich łap?|Terizinozaur|Kompsognat|Parazaurolof|Stegozaur|h
+Na którym półwyspie leży krater Chicxulub?|Jukatan|Kamczatka|Iberyjski|Arabski|h
+Który dinozaur miał rogi nad oczami i bardzo krótkie ręce?|Karnotaur|Gallimim|Iguanodon|Diplodok|h
+Który dinozaur miał dwa grzebienie na czaszce?|Dilofozaur|Allozaur|Spinozaur|Protoceratops|h
+Który mały dinozaur miał „cztery skrzydła”?|Mikroraptor|Eoraptor|Kompsognat|Celofyz|h
+W którym kraju odkryto argentynozaura?|W Argentynie|W Chile|W Peru|W USA
+W którym okresie żył stegozaur?|W jurze|W triasie|W kredzie|W permie
+Który dinozaur kojarzy się z sierpowatym pazurem na stopie?|Deinonych|Diplodok|Stegozaur|Iguanodon
+Co dinozaury składały, by się rozmnażać?|Jaja|Ikrę|Skrzek|Kokony
+Czym są koprolity?|Skamieniałymi odchodami|Skamieniałymi jajami|Odciskami stóp|Zębami
+Jak nazywa się skamieniała żywica?|Bursztyn|Krzemień|Opal|Gagat
+Który dinozaur przypominał strusia i szybko biegał?|Gallimim|Ankylozaur|Stegozaur|Brachiozaur
+Która grupa dinozaurów obejmuje tyranozaura?|Teropody|Zauropody|Ceratopsy|Hadrozaury
+Która grupa obejmuje długoszyje olbrzymy?|Zauropody|Teropody|Stegozaury|Ankylozaury
+Jaki superkontynent istniał na początku ery dinozaurów?|Pangea|Atlantyda|Eurazja|Laurentia
+Co wyróżniało przednie nogi brachiozaura?|Były dłuższe niż tylne|Miały skrzydła|Były szczątkowe|Miały po dwa palce|h
+Jak nazywa się dziobate „kaczodziobe” dinozaury?|Hadrozaury|Zauropody|Dromeozaury|Pliozaury|h
+Który jurajski drapieżnik polował m.in. w Ameryce Północnej przed tyranozaurem?|Allozaur|Karnotaur|Welociraptor|Tarbozaur|h
+Czym żywił się głównie spinozaur?|Rybami|Trawą|Owocami|Owadami
+Który azjatycki krewniak tyranozaura nosi nazwę na „T”?|Tarbozaur|Triceratops|Terizinozaur|Tenontozaur|h
+Co ma na szyi triceratops z tyłu głowy?|Kostną kryzę|Grzywę|Worek|Skrzela
+Który gad morski przypominał delfina?|Ichtiozaur|Mozazaur|Plezjozaur|Pliozaur|h
+Jakie dinozaury miały pióra?|Wiele teropodów|Tylko zauropody|Żadne|Tylko ankylozaury
+Który ogromny gad morski pojawia się w „Jurassic World”?|Mozazaur|Ichtiozaur|Nothozaur|Elasmozaur`,
+"Harry Potter":`Jak ma na imię sowa Harry’ego?|Hedwiga|Errol|Świstoświnka|Hermes
+Do którego domu trafił Harry?|Gryffindor|Slytherin|Ravenclaw|Hufflepuff
+Kto jest dyrektorem Hogwartu w pierwszym tomie?|Albus Dumbledore|Severus Snape|Minerwa McGonagall|Rubeus Hagrid
+Z którego peronu odjeżdża pociąg do Hogwartu?|9 i ¾|7 i ½|10 i ¼|8 i ¾
+Jaki kształt ma blizna Harry’ego?|Błyskawicy|Gwiazdy|Księżyca|Węża
+Ile jest tomów głównej serii?|7|6|8|5
+Jaki jest tytuł pierwszego tomu?|Kamień Filozoficzny|Komnata Tajemnic|Czara Ognia|Więzień Azkabanu
+Jak nazywa się bank czarodziejów?|Gringotta|Olivandera|Borgina|Zonka
+Kto sprzedał Harry’emu różdżkę?|Ollivander|Slughorn|Flitwick|Borgin
+Jak nazywa się gra na miotłach?|Quidditch|Gargulki|Eksplodujący dureń|Turniej Trójmagiczny
+Ile punktów daje złapanie złotego znicza?|150|100|50|200
+Na jakiej pozycji gra Harry?|Szukający|Obrońca|Pałkarz|Ścigający
+Jak ma na imię skrzat, którego Harry uwalnia?|Zgredek|Stworek|Mrużka|Gryfek
+Jak nazywa się szczur Rona?|Parszywek|Krzywołap|Teodora|Arnold
+Jak nazywa się kot Hermiony?|Krzywołap|Pani Norris|Parszywek|Kieł
+Jak nazywa się pies Hagrida?|Kieł|Puszek|Łapa|Burek
+Jak nazywa się trójgłowy pies strzegący kamienia?|Puszek|Kieł|Aragog|Norbert
+Które zaklęcie rozbraja przeciwnika?|Expelliarmus|Lumos|Accio|Alohomora
+Które zaklęcie zapala światło na różdżce?|Lumos|Nox|Reparo|Accio
+Które zaklęcie otwiera zamki?|Alohomora|Obliviate|Reducto|Protego
+Które zaklęcie przywołuje przedmioty?|Accio|Stupefy|Reparo|Sonorus
+Które zaklęcie wywołuje patronusa?|Expecto Patronum|Riddikulus|Protego|Petrificus Totalus
+Kto uczy eliksirów w pierwszym tomie?|Severus Snape|Horacy Slughorn|Quirinus Quirrell|Filius Flitwick
+Kto jest gajowym Hogwartu?|Rubeus Hagrid|Argus Filch|Remus Lupin|Alastor Moody
+Kto jest woźnym w Hogwarcie?|Argus Filch|Rubeus Hagrid|Stan Shunpike|Ludo Bagman
+Jak nazywa się więzienie czarodziejów?|Azkaban|Nurmengard|Godryk|Durmstrang
+Kto strzeże Azkabanu przez większość serii?|Dementorzy|Trolle|Centaury|Gobliny
+Jak brzmi pierwotne nazwisko Voldemorta?|Riddle|Gaunt|Grindelwald|Malfoy
+Jak nazywa się wąż Voldemorta?|Nagini|Bazyliszek|Naja|Salazar
+Jak nazywa się feniks Dumbledore’a?|Fawkes|Errol|Norbert|Hardodziob
+Jak nazywa się hipogryf Hagrida?|Hardodziob|Testral|Aragog|Graup
+Kto jest ojcem chrzestnym Harry’ego?|Syriusz Black|Remus Lupin|Artur Weasley|Peter Pettigrew
+Który nauczyciel jest wilkołakiem?|Remus Lupin|Gilderoy Lockhart|Quirinus Quirrell|Horacy Slughorn
+Co przydziela uczniów do domów?|Tiara Przydziału|Czara Ognia|Myślodsiewnia|Mapa Huncwotów
+Jak nazywa się zwierciadło pokazujące pragnienia?|Ain Eingarp|Lustro Merlina|Specjalis Revelio|Oko Prawdy
+Jak brzmi zaklęcie uśmiercające?|Avada Kedavra|Crucio|Imperio|Sectumsempra
+Który potwór mieszka w Komnacie Tajemnic?|Bazyliszek|Smok|Troll|Akromantula
+Kto gra Harry’ego w filmach?|Daniel Radcliffe|Rupert Grint|Tom Felton|Matthew Lewis
+Kto gra Hermionę?|Emma Watson|Bonnie Wright|Evanna Lynch|Emma Stone
+Kto grał Snape’a?|Alan Rickman|Gary Oldman|Ralph Fiennes|Jason Isaacs
+Kto wyreżyserował pierwszy film serii?|Chris Columbus|David Yates|Alfonso Cuarón|Mike Newell
+Jak nazywa się wioska czarodziejów obok Hogwartu?|Hogsmeade|Dolina Godryka|Little Whinging|Ottery
+Jak ma na imię kuzyn Harry’ego?|Dudley|Vernon|Piers|Draco
+Jaki patronus ma Harry?|Jelenia|Łanię|Wydrę|Psa
+Jaki patronus ma Hermiona?|Wydrę|Kota|Zająca|Łabędzia|h
+Jaki patronus ma Snape?|Łanię|Węża|Nietoperza|Kruka|h
+Kto jest opiekunką Hufflepuffu?|Pomona Sprout|Rolanda Hooch|Sybilla Trelawney|Poppy Pomfrey|h
+Kto jest opiekunem Ravenclawu?|Filius Flitwick|Horacy Slughorn|Cuthbert Binns|Septima Vector|h
+Który duch uczy historii magii?|Profesor Binns|Prawie Bezgłowy Nick|Irytek|Gruby Mnich|h
+Jak nazywa się kamień z żołądka kozy, który jest odtrutką?|Bezoar|Bursztyn|Ametyst|Jaspis|h
+Jak nazywa się eliksir dający szczęście?|Felix Felicis|Amortencja|Veritaserum|Eliksir wielosokowy|h
+Jak nazywa się serum prawdy?|Veritaserum|Amortencja|Felix Felicis|Szkiele-Wzro|h
+Które zaklęcie usuwa pamięć?|Obliviate|Confundo|Imperio|Silencio|h
+Jakie zaklęcie pokonuje bogina?|Riddikulus|Protego|Impedimenta|Diffindo|h
+Jak ma na imię smok wykluty u Hagrida?|Norbert|Aragog|Graup|Hardodziob|h
+Jak nazywa się olbrzymi pająk przyjaciel Hagrida?|Aragog|Mosag|Fluffy|Firenzo|h
+Który uczeń ginie na końcu Turnieju Trójmagicznego?|Cedrik Diggory|Wiktor Krum|Seamus Finnigan|Colin Creevey
+Jak ma na imię matka Harry’ego?|Lily|Petunia|Molly|Narcyza
+Jak ma na imię ojciec Harry’ego?|James|Syriusz|Artur|Lucjusz
+Jak nazywa się sklep żartów bliźniaków Weasley?|Magiczne Dowcipy Weasleyów|Miodowe Królestwo|Zonko|Esy i Floresy`,
+"Polski rap":`Z którym zespołem kojarzy się album „Kinematografia”?|Paktofonika|Kaliber 44|Molesta|Grammatik
+Jaki film z 2012 roku opowiada o Paktofonice?|Jesteś Bogiem|Blokersi|Chłopaki nie płaczą|Skazany na bluesa
+Kto wyreżyserował film „Jesteś Bogiem”?|Leszek Dawid|Sylwester Latkowski|Wojciech Smarzowski|Jan Komasa|h
+W którym składzie, oprócz Paktofoniki, rapował Magik?|Kaliber 44|WWO|Slums Attack|Grammatik
+Z którego miasta pochodzi Kaliber 44?|Z Katowic|Z Poznania|Z Łodzi|Z Gdańska
+Który raper należał do Kalibra 44?|Abradab|Peja|Tede|Łona
+Z którego miasta pochodzi Peja?|Z Poznania|Z Warszawy|Z Kielc|Z Wrocławia
+Z jakim składem kojarzy się Peja?|Slums Attack|Hemp Gru|Zipera|Firma
+Z którego miasta pochodzi O.S.T.R.?|Z Łodzi|Ze Szczecina|Z Radomia|Z Krakowa
+Na jakim instrumencie klasycznym kształcił się O.S.T.R.?|Na skrzypcach|Na flecie|Na harfie|Na puzonie|h
+Z którego miasta pochodzi Liroy?|Z Kielc|Z Lublina|Z Opola|Z Torunia
+Jak nazywał się album Liroya z 1995 roku?|Alboom|Skandal|Egzotyka|Marmur|h
+Jaka grupa wydała album „Skandal”?|Molesta Ewenement|Wzgórze Ya-Pa 3|Grammatik|Pokahontaz
+Jak ma na imię i nazwisko Taco Hemingway?|Filip Szcześniak|Kuba Grabowski|Michał Matczak|Borys Przybylski
+Jak nazywa się duet Taco Hemingwaya i Quebonafide?|Taconafide|Gang Albanii|PRO8L3M|Flexxip
+Który utwór nagrał duet Taconafide?|Tamagotchi|Szklanki|Patointeligencja|Scyzoryk
+Jaki tytuł miał album Taconafide z 2018 roku?|Soma 0,5 mg|Trójkąt warszawski|Egzotyka|Art Brut|h
+Z którego miasta pochodzi Quebonafide?|Z Ciechanowa|Z Opoczna|Z Elbląga|Z Płocka
+Który album Quebonafide inspirowały podróże?|Egzotyka|Marmur|Alboom|Kinematografia
+Jak ma na imię i nazwisko Mata?|Michał Matczak|Filip Szcześniak|Adam Ostrowski|Jacek Graniecki
+Który utwór z 2019 roku rozsławił Matę?|Patointeligencja|Tamagotchi|Scyzoryk|Szklanki
+Z której wytwórni wywodzi się sukces Maty?|SBM Label|Prosto|Asfalt|Alkopoligamia|h
+Który duet raperów stworzył SBM Label?|Solar i Białas|Sokół i Pono|Włodi i Vienio|Fokus i Rahim|h
+Kto jest założycielem marki i wytwórni Prosto?|Sokół|Tede|Peja|Paluch
+Z którym zespołem kojarzy się Sokół?|WWO|Kaliber 44|Slums Attack|Paktofonika
+Jak ma na imię i nazwisko Tede?|Jacek Graniecki|Ryszard Andrzejewski|Piotr Łuszcz|Paweł Kapliński|h
+Który raper to Ryszard Andrzejewski?|Peja|Pezet|Paluch|Pih
+Który raper nosił imię i nazwisko Piotr Łuszcz?|Magik|Rahim|Fokus|Joka
+Kto wyprodukował „Muzykę klasyczną” Pezeta?|Noon|Webber|Emade|Magiera|h
+Kto jest bratem i producentem Fisza?|Emade|Noon|Steez83|DJ 600V
+Kto jest ojcem Fisza i Emade?|Wojciech Waglewski|Kazik Staszewski|Muniek Staszczyk|Lech Janerka|h
+Z którego miasta pochodzi Łona?|Ze Szczecina|Z Gdyni|Z Bydgoszczy|Z Rzeszowa
+Z którego miasta pochodzi Bedoes?|Z Bydgoszczy|Z Białegostoku|Z Gliwic|Z Tarnowa
+Z którego miasta pochodzi KęKę?|Z Radomia|Z Kielc|Z Częstochowy|Z Koszalina
+Kto tworzy duet PRO8L3M?|Oskar i Steez83|Solar i Białas|Pezet i Noon|Łona i Webber|h
+Które dwie osoby z Paktofoniki tworzą Pokahontaz?|Fokus i Rahim|Abradab i Joka|Włodi i Pelson|Eldo i Jotuze
+Który zespół nagrał album „Światła miasta”?|Grammatik|Molesta|WWO|Zipera|h
+Który raper był członkiem Grammatika?|Eldo|Vienio|Borixon|Słoń
+Który raper w 2015 roku został posłem?|Liroy|Peja|Tede|Sokół
+Kto tworzył Gang Albanii obok Borixona i Rozbójnika Alibaby?|Popek|Paluch|Kali|Bonus RPK
+Kto śpiewa i rapuje w przeboju „Szklanki”?|Young Leosia|Oliwka Brazil|Wdowa|Lilu|h
+Który katowicki raper nagrał koncert z Jimkiem i NOSPR?|Miuosh|Abradab|Rahim|Gutek|h
+Jak nazywa się osoba tworząca podkłady do rapu?|Producent|Suflerka|Dyrygent|Lektor
+Jak nazywa się improwizowany rap na żywo?|Freestyle|Beatbox|Sampling|Featuring
+Jak nazywa się gościnny udział rapera w utworze?|Featuring|Freestyle|Diss|Skit`};
+const NEW7={
+"Dinozaury":`Który dinozaur jest często skracany do „T. rex”?|Tyrannosaurus rex|Triceratops rex|Titanozaur rex|Tarbozaur rex
+Czym dinozaury roślinożerne najczęściej zrywały pokarm?|Dziobem lub zębami|Trąbą|Szczypcami|Ssawką
+Co paleontolodzy wykopują, by poznać dinozaury?|Skamieniałości|Monety|Gliniane garnki|Papirusy
+Które odciski mówią, jak dinozaur chodził?|Tropy|Linie papilarne|Muszle|Słoje
+Jak nazywa się dinozaur jedzący mięso?|Mięsożerca|Roślinożerca|Planktonożerca|Nektarożerca
+Czy triceratops był roślinożercą?|Tak|Nie, jadł ryby|Nie, jadł mięso|Nie, jadł owady
+Który okres nastąpił po jurze?|Kreda|Trias|Perm|Karbon
+Co miał stegozaur na końcu ogona?|Kolce|Maczugę|Płetwę|Pióropusz
+Który z nich był drapieżnikiem?|Allozaur|Diplodok|Stegozaur|Parazaurolof
+Jak ma na imię welociraptor wytresowany w „Jurassic World”?|Blue|Rexy|Rocky|Spike
+Kto napisał powieść „Park Jurajski”?|Michael Crichton|Stephen King|Arthur C. Clarke|Dan Brown|h
+Na jakiej pustyni odkryto słynne jaja dinozaurów w latach 20. XX wieku?|Gobi|Sahara|Kalahari|Atakama|h
+Gdzie w Polsce jest park nauki z tropami i modelami dinozaurów, koło Ostrowca?|W Bałtowie|W Biskupinie|W Ojcowie|W Łebie|h
+W jakich skałach w Niemczech znaleziono archeopteryksa?|W wapieniach z Solnhofen|W bazaltach Eifel|W łupkach Harzu|W piaskach Rugii|h
+Który dinozaur dał nazwę „ząb iguany”?|Iguanodon|Megalozaur|Hyleozaur|Allozaur|h
+Który dinozaur jako jeden z pierwszych dostał naukową nazwę w 1824 roku?|Megalozaur|Tyranozaur|Triceratops|Diplodok|h
+Jak nazywał się wczesny triasowy teropod znany z Ghost Ranch?|Celofyz|Karnotaur|Spinozaur|Gigantozaur|h`,
+"Harry Potter":`Jak ma na imię najlepszy przyjaciel Harry’ego z rudymi włosami?|Ron|Neville|Dean|Seamus
+Jaki kolor kojarzy się ze Slytherinem?|Zielony|Czerwony|Żółty|Niebieski
+Jakie zwierzę jest w herbie Gryffindoru?|Lew|Orzeł|Borsuk|Wąż
+Jakie zwierzę jest w herbie Ravenclawu?|Orzeł|Kruk|Borsuk|Lew
+Jakie zwierzę jest w herbie Hufflepuffu?|Borsuk|Bóbr|Lis|Jeż
+Jak nazywa się osoba bez magicznych zdolności?|Mugol|Charłak|Animag|Auror
+Jak ma na imię rywal Harry’ego ze Slytherinu?|Draco|Blaise|Percy|Oliver
+Kto jest młodszą siostrą Rona?|Ginny|Luna|Cho|Lavender
+Jak nazywa się dom rodziny Weasleyów?|Nora|Muszelka|Grimmauld Place|Dwór Malfoyów
+Jak nazywa się gazeta czarodziejów?|Prorok Codzienny|Żongler Poranny|Kurier Hogwartu|Czarownik
+Który przedmiot czyni noszącego niewidzialnym?|Peleryna-niewidka|Zmieniacz czasu|Myślodsiewnia|Wygaszacz
+Czym Hermiona cofała czas?|Zmieniaczem czasu|Wygaszaczem|Świstoklikiem|Proszkiem Fiuu
+Jak nazywa się przedmiot przenoszący po dotknięciu w inne miejsce?|Świstoklik|Przypominajka|Fałszoskop|Wygaszacz|h
+Kto napisał podręcznik „Fantastyczne zwierzęta”?|Newt Scamander|Bathilda Bagshot|Gilderoy Lockhart|Miranda Goshawk|h
+Czym Neville niszczy Nagini?|Mieczem Gryffindora|Kłem bazyliszka|Różdżką|Kamieniem|h
+Jak nazywa się tajna grupa uczniów z piątego tomu?|Gwardia Dumbledore’a|Zakon Feniksa|Brygada Inkwizycyjna|Klub Ślimaka|h
+Kto jest bratem Albusa Dumbledore’a?|Aberforth|Elphias|Gellert|Kingsley|h`,
+"Polski rap":`Jak nazywa się tekst lub utwór atakujący innego rapera?|Diss|Skit|Outro|Intro
+Jak nazywa się podkład muzyczny w rapie?|Beat|Wers|Refren|Rym
+Jak nazywa się sposób płynięcia rapera po podkładzie?|Flow|Mastering|Riff|Aranż
+Jak nazywa się konflikt między raperami?|Beef|Feat|Drop|Loop
+Jak nazywa się błyskotliwa, celna linijka?|Punchline|Bassline|Deadline|Skyline
+Jak nazywa się wykorzystanie fragmentu cudzego nagrania w podkładzie?|Sampling|Mastering|Dubbing|Playback
+Które z tych jest jednym z czterech elementów hip-hopu?|Graffiti|Balet|Pantomima|Karaoke
+W której dzielnicy Nowego Jorku narodził się hip-hop?|Bronx|Manhattan|Queens|Staten Island
+Jaki przydomek artystyczny ma Michał Matczak?|Mata|Taco|Bedoes|Żabson
+Jak brzmi pseudonim Adama Ostrowskiego?|O.S.T.R.|VNM|Pih|Te-Tris
+Który raper wykonywał utwór „Scyzoryk”?|Liroy|Peja|Tede|Włodi
+Jaki utwór Paktofoniki dał pomysł na tytuł filmu o zespole?|Jestem Bogiem|Chwile ulotne|Priorytety|Powierzchnie tnące
+Z którego miasta pochodzi Paluch?|Z Poznania|Z Warszawy|Z Krakowa|Z Łodzi
+Z którego miasta pochodzi Donguralesko?|Z Poznania|Z Katowic|Z Gdańska|Z Lublina
+Z którego miasta jest skład Hemp Gru?|Z Warszawy|Z Wrocławia|Z Kielc|Z Torunia
+Z którego miasta jest skład Firma?|Z Krakowa|Z Poznania|Z Olsztyna|Z Zielonej Góry
+Skąd pochodzi Wzgórze Ya-Pa 3?|Z Kielc|Z Katowic|Z Płocka|Z Opola
+Z którego miasta pochodzi Popek?|Z Legnicy|Z Radomia|Z Sosnowca|Ze Słupska|h
+Z którego miasta pochodzi VNM?|Z Elbląga|Z Ełku|Z Bytomia|Z Kalisza|h
+Kto jest bratem Pezeta i też rapuje?|Małolat|Eldo|Pono|Onar
+Z kim Tede tworzył Warszafski Deszcz?|Z Numerem Raz|Z Jędkerem|Z Pono|Z Włodim|h
+Z kim Sokół tworzył WWO?|Z Jędkerem|Z Numerem Raz|Z Vieniem|Z Koro|h
+Który producent stale współpracuje z Łoną?|Webber|Magiera|Donatan|Matheo|h
+Który album Taco Hemingwaya ukazał się w 2016 roku?|Marmur|Jarmark|Café Belga|Art Brut|h
+Który album Taco Hemingwaya ukazał się w 2020 roku?|Jarmark|Marmur|Szprycer|Umowa o dzieło|h
+Który album Quebonafide ukazał się w 2020 roku?|Romantic Psycho|Egzotyka|Ezoteryka|Eklektyka|h
+Który album Maty ukazał się w 2021 roku?|Młody Matczak|Jarmark|100 dni do matury|Kwiat polskiej młodzieży|h
+Który skład założył Borixon z młodszymi raperami?|Chillwagon|2115|Gang Słoni|Baba Hassan
+Który raper jest kojarzony z ekipą 2115?|Bedoes|Peja|Łona|Eldo
+Kto nakręcił dokument „Blokersi” o hip-hopie?|Sylwester Latkowski|Leszek Dawid|Tomasz Sekielski|Marcin Koszałka|h
+Jaki zespół nagrał przebój „Jak zapomnieć”?|Jeden Osiem L|Verba|Mezo|Trzeci Wymiar|h
+Jak nazywa się słynny polski cykl bitew freestyle’owych, w skrócie WBW?|Wielka Bitwa Warszawska|Wrocławska Bitwa Wersów|Wolna Bitwa Wokalna|Wakacyjny Bieg Wersów|h`};
+const NEW3={
+"Geografia":`Stolica Finlandii?|Helsinki|Turku|Tampere|Oulu
+Stolica Danii?|Kopenhaga|Aarhus|Odense|Aalborg
+Stolica Kuby?|Hawana|Santiago de Cuba|San Juan|Kingston
+Stolica Bułgarii?|Sofia|Warna|Płowdiw|Burgas
+W którym kraju leży Marrakesz?|W Maroku|W Tunezji|W Algierii|W Jordanii
+Jakie góry dzielą Europę od Azji?|Ural|Alpy|Karpaty|Atlas
+Na jakiej wyspie leży Palermo?|Na Sycylii|Na Sardynii|Na Korsyce|Na Krecie
+Stolica australijskiego stanu Nowa Południowa Walia?|Sydney|Canberra|Brisbane|Perth|h
+Stolica Mjanmy?|Naypyidaw|Rangun|Mandalaj|Wientian|h
+Najwyższy szczyt Afryki?|Kilimandżaro|Kenia|Ruwenzori|Toubkal|h`,
+"Historia":`W którym roku odbyła się bitwa pod Grunwaldem?|1410|1385|1466|1525
+Kto był pierwszym historycznym władcą Polski?|Mieszko I|Bolesław Chrobry|Siemowit|Piast
+Kto w 1969 roku jako pierwszy stanął na Księżycu?|Neil Armstrong|Buzz Aldrin|Michael Collins|Jurij Gagarin
+W którym kraju rządzili faraonowie?|W Egipcie|W Persji|W Grecji|W Rzymie
+W którym roku wybuchło Powstanie Warszawskie?|1944|1943|1939|1945
+Kto przybił 95 tez w Wittenberdze według tradycji?|Marcin Luter|Jan Kalwin|Jan Hus|Erazm z Rotterdamu
+W którym roku wybuchła I wojna światowa?|1914|1912|1917|1918
+W którym roku wybuchło powstanie listopadowe?|1830|1794|1846|1863|h
+Kto odkrył morską drogę do Indii wokół Afryki?|Vasco da Gama|Magellan|Bartolomeu Dias|Amerigo Vespucci|h
+W którym roku podpisano Wielką Kartę Swobód?|1215|1066|1295|1348|h`,
+"Nauka i przyroda":`Jakim symbolem oznacza się srebro?|Ag|Au|Sr|Si
+Który narząd pompuje krew?|Serce|Wątroba|Śledziona|Nerka
+Jaka siła przyciąga przedmioty ku Ziemi?|Grawitacja|Tarcie|Wypór|Magnetyzm
+Ile zębów ma zwykle dorosły człowiek z ósemkami?|32|28|30|36
+W co zamienia się woda w 0°C?|W lód|W parę|W szron|W mgłę
+Który narząd filtruje krew i tworzy mocz?|Nerka|Trzustka|Żołądek|Płuco
+Jak nazywa się zielony barwnik roślin?|Chlorofil|Hemoglobina|Melanina|Karoten
+Jak nazywa się jednostka częstotliwości?|Herc|Dżul|Paskal|Niuton|h
+Kto sformułował teorię ewolucji przez dobór naturalny obok Wallace’a?|Karol Darwin|Gregor Mendel|Jean Lamarck|Karol Linneusz|h
+Który gaz szlachetny ma symbol Xe?|Ksenon|Krypton|Radon|Argon|h`,
+"Sport":`Ile trwa jedna połowa meczu piłkarskiego?|45 minut|30 minut|40 minut|60 minut
+Jakiego koloru kartka usuwa piłkarza z boiska?|Czerwonego|Żółtego|Niebieskiego|Czarnego
+W jakim sporcie walczy się na ringu w rękawicach?|Boks|Judo|Zapasy|Szermierka
+Z którym sportem kojarzy się Robert Kubica?|Wyścigi samochodowe|Żużel|Kolarstwo|Narciarstwo
+W jakim sporcie występuje styl motylkowy?|Pływanie|Wioślarstwo|Gimnastyka|Łyżwiarstwo
+Co ile lat odbywają się letnie igrzyska?|Co 4|Co 2|Co 3|Co 5
+W której dyscyplinie startowała Justyna Kowalczyk?|Biegi narciarskie|Biathlon|Skoki narciarskie|Snowboard
+W którym mieście gra klub Juventus?|Turyn|Mediolan|Rzym|Neapol|h
+Ile bierek ma każdy gracz na początku partii szachów?|16|12|14|18|h
+Kto był trenerem polskich siatkarzy na mundialu w 2014 roku?|Stéphane Antiga|Vital Heynen|Nikola Grbić|Raúl Lozano|h`,
+"Kultura i sztuka":`Kto napisał „Pinokia”?|Carlo Collodi|Gianni Rodari|Lewis Carroll|James Barrie
+Kto napisał „W pustyni i w puszczy”?|Henryk Sienkiewicz|Alfred Szklarski|Bolesław Prus|Arkady Fiedler
+Kto napisał wiersz „Lokomotywa”?|Julian Tuwim|Jan Brzechwa|Maria Konopnicka|Aleksander Fredro
+Kto stworzył postać Pippi?|Astrid Lindgren|Tove Jansson|Selma Lagerlöf|Beatrix Potter
+Kto namalował „Słoneczniki”?|Vincent van Gogh|Claude Monet|Paul Cézanne|Henri Matisse
+Kto napisał „Akademię pana Kleksa”?|Jan Brzechwa|Julian Tuwim|Kornel Makuszyński|Janusz Korczak
+Z jakiego kraju pochodzi haiku?|Z Japonii|Z Chin|Z Korei|Z Indii
+Kto napisał „Don Kichota”?|Miguel de Cervantes|Lope de Vega|Dante|Boccaccio|h
+Kto namalował „Narodziny Wenus”?|Sandro Botticelli|Tycjan|Rafael|Giorgione|h
+Kto napisał „Czarodziejską górę”?|Thomas Mann|Hermann Hesse|Robert Musil|Franz Kafka|h`,
+"Matematyka":`Ile wynosi 9 razy 9?|81|72|99|89
+Ile to połowa ze 150?|75|70|65|80
+Ile wynosi 45 plus 38?|83|73|93|81
+Ile minut ma półtorej godziny?|90|75|100|150
+Ile to 10% z 450?|45|4,5|40|55
+Ile boków ma pięciokąt?|5|4|6|7
+Ile wynosi 72 podzielone przez 6?|12|11|13|14
+Ile wynosi pierwiastek sześcienny z 27?|3|9|6|4|h
+Ile to jest 7 do kwadratu minus 5 do kwadratu?|24|4|12|14|h
+Ile przekątnych ma pięciokąt?|5|2|7|10|h`,
+"Film i TV":`Jak ma na imię zielony ogr z bajki?|Shrek|Fiona|Osioł|Sully
+Kto mieszka w ananasie pod wodą?|SpongeBob|Patryk|Nemo|Skalmar
+Jak nazywa się pies z kreskówek Disneya?|Pluto|Goofy|Garfield|Feliks
+Który polski bohater bajek mieszka w Pacanowie lub tam zmierza?|Koziołek Matołek|Reksio|Miś Uszatek|Bolek
+Jak nazywa się kowboj z „Toy Story”?|Chudy|Buzz|Rex|Cienki
+W którym serialu występuje Ferdynand Kiepski?|Świat według Kiepskich|Miodowe lata|13 posterunek|Rodzina zastępcza
+Kto gra Jamesa Bonda w „Casino Royale” z 2006 roku?|Daniel Craig|Pierce Brosnan|Sean Connery|Roger Moore
+Kto wyreżyserował „Ziemię obiecaną”?|Andrzej Wajda|Jerzy Hoffman|Wojciech Has|Andrzej Munk|h
+Kto wyreżyserował „Potop”?|Jerzy Hoffman|Andrzej Wajda|Aleksander Ford|Jerzy Kawalerowicz|h
+Który film koreański dostał Oscara za najlepszy film w 2020 roku?|Parasite|Oldboy|Minari|Służąca|h`,
+"Muzyka":`Jaki instrument ma smyczek i jest większy od altówki?|Wiolonczela|Skrzypce|Harfa|Lutnia
+Ile jest podstawowych nazw dźwięków w gamie?|7|5|8|12
+Jak nazywa się śpiew bez instrumentów?|A cappella|Legato|Solfeż|Aria
+Który instrument ma miechy i klawisze lub guziki?|Akordeon|Obój|Banjo|Fagot
+Z którym gatunkiem kojarzy się Bob Marley?|Reggae|Jazz|Punk|Country
+Kto śpiewał „Sen o Warszawie”?|Czesław Niemen|Krzysztof Klenczon|Mieczysław Fogg|Zbigniew Wodecki
+Kto śpiewał piosenkę o Pszczółce Mai po polsku?|Zbigniew Wodecki|Krzysztof Krawczyk|Andrzej Rosiewicz|Jerzy Połomski
+Co w muzyce oznacza „piano”?|Cicho|Głośno|Wolno|Szybko|h
+Kto skomponował operę „Aida”?|Giuseppe Verdi|Puccini|Rossini|Donizetti|h
+Z którego miasta pochodził zespół Nirvana (okolice Seattle)?|Aberdeen|Portland|Tacoma|Olympia|h`,
+"Jedzenie i napoje":`Z czego robi się mąkę żytnią?|Z żyta|Z owsa|Z pszenicy|Z gryki
+Co daje kura oprócz mięsa?|Jajka|Mleko|Miód|Wełnę
+Z czego głównie robi się ketchup?|Z pomidorów|Z papryki|Z buraków|Z marchwi
+Jaki owoc jest żółty i bardzo kwaśny?|Cytryna|Banan|Gruszka|Melon
+Z czego robi się twaróg?|Z mleka|Z jaj|Z soi|Z mąki
+Co jest nadzieniem ruskich pierogów obok ziemniaków?|Twaróg|Mięso|Kapusta|Grzyby
+Z jakiego kraju pochodzi paella?|Hiszpania|Włochy|Portugalia|Meksyk
+Z jakiej rośliny pochodzi wanilia?|Z orchidei|Z palmy|Z lilii|Z irysa|h
+Z którego regionu pochodzi prawdziwy szampan?|Z Szampanii|Z Burgundii|Z Bordeaux|Z Alzacji|h
+Jaki biały ser jest podstawą tiramisu?|Mascarpone|Ricotta|Burrata|Stracciatella|h`,
+"Technologia":`Na czym wpisuje się tekst w komputerze?|Na klawiaturze|Na skanerze|Na głośniku|Na routerze
+Co wyświetla obraz z komputera?|Monitor|Mikrofon|Zasilacz|Modem
+Jaki znak występuje w każdym adresie e-mail?|@|#|&|%
+Które urządzenie rozdziela internet w domu?|Router|Drukarka|Kamera|Pendrive
+Która firma stworzyła system Windows?|Microsoft|Apple|IBM|Intel
+Jak nazywa się mała przenośna pamięć USB?|Pendrive|Dyskietka|Płyta CD|Karta SIM
+Który skrót w Windows wkleja?|Ctrl+V|Ctrl+C|Ctrl+P|Ctrl+A
+Co oznacza skrót GPU?|Procesor graficzny|Pamięć stała|Zasilacz awaryjny|Karta sieciowa|h
+Kto wynalazł telefon i opatentował go w 1876 roku?|Alexander Graham Bell|Thomas Edison|Guglielmo Marconi|Samuel Morse|h
+Ile mebibajtów (MiB) ma 1 GiB?|1024|1000|512|2048|h`,
+"Zwierzęta":`Które zwierzę muczy?|Krowa|Owca|Koza|Świnia
+Jak nazywa się młode kota?|Kocię|Szczenię|Źrebię|Prosię
+Które zwierzę ma garby?|Wielbłąd|Lama|Żubr|Osioł
+Który ptak nocny kojarzy się z mądrością?|Sowa|Kruk|Sroka|Paw
+Które zwierzę nazywa się królem dżungli?|Lew|Tygrys|Goryl|Słoń
+Jak nazywa się dom pszczół stworzony przez człowieka?|Ul|Gawra|Nora|Dziupla
+Gdzie niedźwiedź przesypia zimę?|W gawrze|W ulu|W żeremiu|W kopcu
+Jak nazywa się dom bobra?|Żeremie|Gawra|Barłóg|Mrowisko|h
+Który ssak ma długi róg będący zębem?|Narwal|Mors|Nosorożec|Delfin|h
+Jak nazywa się samica jelenia?|Łania|Klępa|Locha|Sarna|h`,
+"Polska":`Jaki ptak widnieje w godle Polski?|Orzeł|Sokół|Jastrząb|Bocian
+W którym mieście jest Pałac Kultury i Nauki?|W Warszawie|W Łodzi|W Katowicach|W Krakowie
+Jakie góry są najwyższe w Polsce?|Tatry|Sudety|Bieszczady|Pieniny
+Która kraina słynie z tysięcy jezior?|Mazury|Podhale|Kujawy|Roztocze
+Z którego miasta pochodzi legenda o smoku wawelskim?|Z Krakowa|Z Poznania|Z Gniezna|Z Sandomierza
+Co według legendy jest herbem Warszawy?|Syrenka|Smok|Koziołek|Gryf
+W którym mieście urodził się Jan Paweł II?|W Wadowicach|W Krakowie|W Zakopanem|W Tarnowie
+Która pustynia leży na Wyżynie Śląsko-Krakowskiej?|Błędowska|Kozłowska|Siedlecka|Starczynowska|h
+Które miasto nazywano polskim Manchesterem?|Łódź|Białystok|Bielsko|Żyrardów|h
+W którym województwie leży Biskupin?|Kujawsko-pomorskim|Wielkopolskim|Łódzkim|Pomorskim|h`,
+"Wiedza ogólna":`Ile godzin ma doba?|24|12|36|48
+Ile miesięcy ma rok?|12|10|11|13
+Jaki kolor powstaje z czerwonego i białego?|Różowy|Fioletowy|Brązowy|Pomarańczowy
+Ile sekund ma minuta?|60|100|30|90
+W którą stronę świata wschodzi słońce?|Na wschodzie|Na zachodzie|Na północy|Na południu
+Który miesiąc jest ostatni w roku?|Grudzień|Listopad|Styczeń|Październik
+Ile kolorów ma flaga Francji?|3|2|4|5
+Jaki metal świętuje się w 50. rocznicę ślubu?|Złoto|Srebro|Platynę|Brąz|h
+Ile lat to dekada?|10|100|5|20|h
+Którą literą alfabetu greckiego oznacza się ostatnią?|Omega|Alfa|Sigma|Delta|h`};
+for(const[category,txt]of Object.entries(NEW3).concat(Object.entries(NEW4),Object.entries(NEW5),Object.entries(NEW6),Object.entries(NEW7)))txt.split("\n").forEach(l=>{const p=l.split("|"),r=rng(Q.length*7919+13),o=p.slice(1,5);for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}Q.push({q:p[0],a:o,c:o.indexOf(p[1]),category,...(p[5]&&{h:1})})});
 const DIFFS={easy:"Łatwe",hard:"Trudne",mix:"Mieszane"};
 const okDiff=(q,d)=>d==="hard"?!!q.h:d==="easy"?!q.h:true;
 const diffRow=cur=>`<p class="lbl" style="margin-top:14px">Poziom pytań</p><div class="row" style="justify-content:center">${Object.entries(DIFFS).map(([k,v])=>`<button type="button" data-df="${k}" style="${k===cur?"outline:3px solid var(--gold)":""}">${v}</button>`).join("")}</div>`;
@@ -903,7 +1711,7 @@ function end(){
  const order=ps.length>=3?[1,0,2]:[1,0];
  const top=ps.filter(p=>p.money===ps[0].money);
  const title=top.length>1?`🤝 Remis: ${top.map(p=>esc(p.name)).join(", ")}`:`🏆 ${esc(ps[0].name)} wygrywa!`;
- app.innerHTML=logo+`<div class="card center"><div class="win">${title}</div>
+ app.innerHTML=logo+`<div class="card center end-screen"><div class="win">${title}</div>
  <div class="pod">${order.map(i=>ps[i]?`<div><div style="font-size:15px;margin-bottom:6px"><b>${esc(ps[i].name)}</b><br><span style="color:var(--gold)">${fm(ps[i].money)}</span></div><div class="blk" style="height:${h[i]}px;background:${pcol(ps[i])};color:${ink(pcol(ps[i]))}">${i+1}</div></div>`:"").join("")}</div>
  <button class="go" id="ag">Zagraj jeszcze raz</button></div>`;
  $("#ag").onclick=()=>toHome();
