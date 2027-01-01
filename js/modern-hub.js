@@ -107,7 +107,8 @@ plIn.addEventListener('input',function(){var v=parseInt(plIn.value,10);curPlayer
 pp.querySelector('.mh-pl-clear').onclick=function(){plIn.value='';curPlayers=0;filter()};
 chips.appendChild(pb);
 var left=el('div','mh-left');left.appendChild(feat);left.appendChild(chips);left.appendChild(pp);
-hero.appendChild(left);hero.appendChild(side);hero.appendChild(find);hero.appendChild(recent);
+hero.appendChild(left);hero.appendChild(side);hero.appendChild(find);
+sg.insertBefore(recent,catSec);
 sg.parentNode.insertBefore(hero,sg);
 
 /* ulubione: serduszko w lewym górnym rogu kafelka (po najechaniu), zapis w przeglądarce */
@@ -123,7 +124,8 @@ function snap(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;
   h.classList.remove('pop');h.classList.add('breaking');h.appendChild(w);
   setTimeout(function(){w.remove();h.classList.remove('breaking')},750)}
 function beat(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;h.classList.remove('pop');void h.offsetWidth;h.classList.add('pop');setTimeout(function(){h.classList.remove('pop')},800)}
-function paintFav(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;var on=isFav(n);h.classList.toggle('on',on);h.setAttribute('aria-pressed',on?'true':'false');h.setAttribute('aria-label',(on?'Usuń z ulubionych: ':'Dodaj do ulubionych: ')+nameOf(btn[n]));h.title=on?'Usuń z ulubionych':'Dodaj do ulubionych'}
+function paintFav(n){var h=btn[n]&&btn[n].querySelector('.mh-heart');if(!h)return;var on=isFav(n);h.classList.toggle('on',on);h.setAttribute('aria-pressed',on?'true':'false');h.setAttribute('aria-label',(on?'Usuń z ulubionych: ':'Dodaj do ulubionych: ')+nameOf(btn[n]));h.title=on?'Usuń z ulubionych':'Dodaj do ulubionych';
+  [].forEach.call(recent.querySelectorAll('button[data-n="'+n+'"] .mh-heart'),function(c){c.classList.toggle('on',on);c.setAttribute('aria-pressed',on?'true':'false');c.setAttribute('aria-label',h.getAttribute('aria-label'));c.title=h.title})}
 all.forEach(function(b){
   var pl=PLAYERS[b.dataset.n];if(pl){b.dataset.min=pl[0];b.dataset.max=pl[1];b.title=(b.title?b.title+' · ':'')+'Liczba graczy: '+plLabel(b.dataset.n)}
   var h=el('span','mh-heart','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>');
@@ -172,13 +174,23 @@ function drawRecent(){
   pruneRecent();recent.innerHTML='';var list=rec.map(function(x){return x.n}).filter(function(n){return btn[n]}).slice(0,6);
   recent.classList.toggle('has',list.length>0);if(!list.length)return;
   recent.appendChild(el('h3',null,'Ostatnio grane'));
-  list.forEach(function(n){var b=btn[n],t=b.querySelector('.tp'),m=el('div','mh-mini','<span class="tp">'+(t?t.innerHTML:'')+'</span><span class="mh-mn"></span><span class="mh-mt"></span>');
-    m.children[1].textContent=nameOf(b);
+  var row=el('div','mh-row');recent.appendChild(row);
+  list.forEach(function(n){var b=btn[n],m=b.cloneNode(true);   /* pełna kopia kafelka ze wszystkimi elementami */
+    m.classList.remove('on','mh-hide','random-pick-active');
+    ['onclick','id','role','aria-selected'].forEach(function(a){m.removeAttribute(a)});
+    m.type='button';
+    var br=m.querySelector('.mh-break');if(br)br.remove();
+    var h=m.querySelector('.mh-heart');
+    if(h){h.classList.remove('pop','breaking');h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleFav(n)}})}
     var secs=window.PLAYTIME?window.PLAYTIME.seconds(n):0;
-    m.children[2].textContent=secs>0?'⏱ '+window.PLAYTIME.fmt(secs):'';
-    m.tabIndex=0;m.setAttribute('role','button');
-    m.onclick=function(){b.click()};m.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}};recent.appendChild(m)});
+    if(secs>0){var mt=el('span','mh-mt');mt.textContent='⏱ '+window.PLAYTIME.fmt(secs);m.appendChild(mt)}
+    m.onclick=function(e){e.stopPropagation();b.click()};
+    row.appendChild(m)});
 }
+/* inne skrypty mogą dodać coś do kafelków później – wtedy odśwież kopie */
+var recentTimer;
+new MutationObserver(function(){clearTimeout(recentTimer);recentTimer=setTimeout(drawRecent,100)}).observe(catRow,{childList:true,subtree:true,characterData:true});
+window.addEventListener('load',drawRecent);
 /* do „Ostatnio grane” gra trafia dopiero po kliknięciu „Graj” (wejście do właściwej gry), nie po samym wybraniu kafelka */
 document.addEventListener('click',function(e){
   if(!(e.target.closest&&e.target.closest('.hubgo')))return;
