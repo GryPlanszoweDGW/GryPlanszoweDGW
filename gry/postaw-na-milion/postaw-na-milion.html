@@ -1582,7 +1582,7 @@ function lobby(){
  const ps=sorted();
  app.innerHTML=logo+`<div class="card center"><p class="lbl">Kod pokoju – podaj go znajomym</p><div class="code">${S.code}</div>
  ${ps.map(p=>`<div class="pl">${av(p)}<b style="font-size:20px">${esc(p.name)}</b></div>`).join("")}
- <p class="note">Każdy zaczyna z ${fm(START)}. Rozdziel kasę na odpowiedzi – pieniądze na złych znikają!</p>
+ <p class="note">Każdy zaczyna z ${fm(START)}. Rozdziel kasę na odpowiedzi – pieniądze na złych znikają! Wygrywa ten, kto przetrwa najdłużej.</p>
  ${diffRow(S.game.diff||"mix")}
  <button class="go" id="st" style="margin-top:14px" ${ps.length<2?"disabled":""}>${ps.length<2?"Czekam na graczy…":"Start gry"}</button>
  <div class="row" style="justify-content:center;margin-top:12px"><button id="cc">📋 Kopiuj kod</button><button id="lv">← Wyjdź z pokoju</button></div></div>`;
@@ -1667,7 +1667,7 @@ function play(){
  h+=`</div>`;
  if(rev){
   h+=`<div class="card center" style="margin-top:16px"><p class="lbl">Poprawna odpowiedź: ${"ABCD"[q.c]}. ${esc(q.a[q.c])}</p>${sorted().map(p=>{const bet=p.lastBets[q.c]||0,tot=p.lastBets.reduce((a,b)=>a+b,0);return `<div class="pl">${av(p)}<b>${esc(p.name)}</b><span style="margin-left:auto;color:${p.money>0?"var(--ok)":"var(--bad)"}">${p.money>0?"zostaje "+fm(p.money):"odpada"}${tot-bet>0?` · przegrane ${fm(tot-bet)}`:""}</span></div>`}).join("")}
-  <button class="go" id="nx" style="margin-top:14px">${g.q+1>=ROUNDS?"Wyniki":"Następne pytanie"}</button></div>`;
+  <button class="go" id="nx" style="margin-top:14px">${g.q+1>=ROUNDS||S.players.filter(p=>p.money>0).length<=1?"Wyniki":"Następne pytanie"}</button></div>`;
  }else if(me.money<=0){h+=`<p class="note">Odpadłeś – kibicuj pozostałym!</p>`}
  else if(!locked){
   h+=`<div class="bar"><div class="left">Do postawienia: <b>${fm(left)}</b></div><div class="steps row">${[10000,50000,100000,250000].map(s=>`<button data-s="${s}" class="${S.step===s?"on":""}">${s/1000} tys.</button>`).join("")}</div></div>
@@ -1684,7 +1684,7 @@ function play(){
 async function next(){
  const g=S.game;
  const alive=S.players.filter(p=>p.money>0).length;
- if(g.q+1>=ROUNDS||alive===0)return db.doc("rooms/"+S.code).update({phase:"end"});
+ if(g.q+1>=ROUNDS||alive<=1)return db.doc("rooms/"+S.code).update({phase:"end"});
  for(const p of S.players)await db.doc("rooms/"+S.code+"/players/"+p.id).update({categoryVote:null});
   S.ready=null;
   await db.doc("rooms/"+S.code).update({phase:"vote",q:g.q+1,chosenCategory:null,deadline:0});
@@ -1701,24 +1701,44 @@ async function reveal(){
    let b=p.bets;
    if(!p.locked&&p.money>0){const e=Math.floor(p.money/3/1000)*1000,skip=Math.random()*4|0,k=[0,1,2,3].filter(i=>i!==skip);b=[0,0,0,0];b[k[0]]=e;b[k[1]]=e;b[k[2]]=p.money-2*e}
    if(p.money<=0)b=[0,0,0,0];
-   await db.doc("rooms/"+S.code+"/players/"+p.id).update({lastBets:b,money:b[q.c],bets:[0,0,0,0],locked:false});
+   await db.doc("rooms/"+S.code+"/players/"+p.id).update({lastBets:b,money:b[q.c],bets:[0,0,0,0],locked:false,...(p.money>0&&b[q.c]<=0&&{out:g.q+1})});
   }
   await db.doc("rooms/"+S.code).update({phase:"reveal"});
  }catch(e){S.revealing=false}
 }
+/* remis o 1. miejsce: 10 pączków dla każdego zalogowanego z remisu, raz na partię (także po odświeżeniu) */
+const TIE_DONUTS=10;
+async function tieDonuts(key){
+ try{
+  const E=window.parent!==window&&window.parent.ECON;if(!E)return;
+  const k="pnm_tie_paid",paid=JSON.parse(localStorage.getItem(k)||"[]");
+  if(paid.includes(key))return;
+  localStorage.setItem(k,JSON.stringify([...paid,key].slice(-100)));
+  await E.addDonuts(TIE_DONUTS,"remis");
+ }catch(e){console.warn("pączki za remis:",e)}
+}
 function end(){
- const ps=[...S.players].sort((a,b)=>b.money-a.money),h=[150,110,80];
- const order=ps.length>=3?[1,0,2]:[1,0];
- const top=ps.filter(p=>p.money===ps[0].money);
+ /* miejsce zależy tylko od tego, jak długo ktoś przetrwał; ci sami „odpadli” = to samo miejsce */
+ const life=p=>p.money>0?ROUNDS+1:(p.out||0);
+ const ps=[...S.players].sort((a,b)=>life(b)-life(a)||(a.joined||0)-(b.joined||0));
+ const place=p=>1+ps.filter(x=>life(x)>life(p)).length;
+ const top=ps.filter(p=>place(p)===1);
  const title=top.length>1?`🤝 Remis: ${top.map(p=>esc(p.name)).join(", ")}`:`🏆 ${esc(ps[0].name)} wygrywa!`;
+ const row=[];ps.forEach((p,i)=>i%2?row.unshift(p):row.push(p));
+ const height=n=>[150,110,80][n-1]||55;
  app.innerHTML=logo+`<div class="card center end-screen"><div class="win">${title}</div>
- <div class="pod">${order.map(i=>ps[i]?`<div><div style="font-size:15px;margin-bottom:6px"><b>${esc(ps[i].name)}</b><br><span style="color:var(--gold)">${fm(ps[i].money)}</span></div><div class="blk" style="height:${h[i]}px;background:${pcol(ps[i])};color:${ink(pcol(ps[i]))}">${i+1}</div></div>`:"").join("")}</div>
+ <div class="pod" style="gap:8px">${row.map(p=>`<div style="flex:1;min-width:0;max-width:120px;width:auto"><div style="width:100%;font-size:15px;margin-bottom:6px;overflow-wrap:anywhere"><b>${esc(p.name)}</b><br><span style="color:var(--gold)">${p.money>0?fm(p.money):"odpada: pyt. "+(p.out||"?")}</span></div><div class="blk" style="width:100%;height:${height(place(p))}px;background:${pcol(p)};color:${ink(pcol(p))}">${place(p)}</div></div>`).join("")}</div>
  <button class="go" id="ag">Zagraj jeszcze raz</button></div>`;
  $("#ag").onclick=()=>toHome();
  if(!S.local&&NETC&&!S.statDone){
   S.statDone=1;
   const me=ps.find(p=>p.id===ME),gid=S.game&&S.game.gid;
-  if(me&&gid&&ps.length>=2)window.__pnStats(S.code,gid,ps.map(p=>({uid:p.id,name:p.name})),me.money===ps[0].money?(top.length>1?"d":"w"):"l");
+  if(me&&gid&&ps.length>=2)window.__pnStats(S.code,gid,ps.map(p=>({uid:p.id,name:p.name})),place(me)===1?(top.length>1?"d":"w"):"l");
+ }
+ if(!S.local&&!S.donutDone){
+  S.donutDone=1;
+  const gid=S.game&&S.game.gid,mine=ps.find(p=>p.id===ME);
+  if(mine&&gid&&top.length>1&&place(mine)===1)tieDonuts(S.code+"_"+gid+"_"+ME);
  }
  if(!S.conf){S.conf=1;for(let i=0;i<70;i++){const c=document.createElement("i");c.className="conf";c.style.cssText=`left:${Math.random()*100}vw;background:${PC[i%3]};animation-duration:${2+Math.random()*3}s;animation-delay:${Math.random()*1.5}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),7000)}}
 }
