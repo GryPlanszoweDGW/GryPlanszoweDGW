@@ -133,6 +133,14 @@ function snakeExit(){__gameCall('snkFrame','__leave');__gameHide('snk')}
 function naoOpen(){__gameOpen('nao','naoFrame','gry/na-oko/na-oko.html')}
 function naoExit(){__gameCall('naoFrame','__leave');__gameHide('nao')}
 
+/* --- Piłkarzyki (gry/pilkarzyki/pilkarzyki.html) --- */
+function pilOpen(){__gameShow('pil');__gameLoad('pilFrame','gry/pilkarzyki/pilkarzyki.html')}
+function pilExit(){
+  const f=document.getElementById('pilFrame');
+  f.src='about:blank';delete f.dataset.loaded; /* zatrzymaj mecz i zegar */
+  __gameHide('pil');
+}
+
 /* --- Monopoly piłkarskie (gry/monopoly/monopoly.html) --- */
 function monoOpen(){__gameOpen('mono','monoFrame','gry/monopoly/monopoly.html')}
 function monoExit(){
