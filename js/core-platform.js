@@ -219,7 +219,7 @@ const accErr=e=>({
 }[e&&e.code]||('Błąd: '+((e&&e.message)||e)));
 const accCleanNick=s=>String(s||'').replace(/[<>&]/g,'').trim().slice(0,14);
 /* ----- AWATAR: zdjęcie profilowe (przycięte do kwadratu 128×128, JPEG, zapisane jako data URL w bazie) ----- */
-const accAvatarOk=a=>typeof a==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a)&&a.length<=60000?a:'';
+const accAvatarOk=a=>typeof a==='string'&&((/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a)&&a.length<=60000)||(/^data:image\/gif;base64,[A-Za-z0-9+\/=]+$/.test(a)&&a.length<=700000))?a:'';
 const HAT_PUB={}; /* czapki innych graczy: uid -> id czapki (z publicUsers/{uid}/hat) */
 const hatOk=h=>typeof h==='string'&&/^[a-z]{3,12}$/.test(h)?h:'';
 function accAvatarHTML(src,color,size,name,hat){
