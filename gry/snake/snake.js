@@ -191,7 +191,7 @@ function draw(){
  if(!S||S.ph==='lobby'){
   stopView();
   const pl=viewers();root.hidden=false;root.className='tb-home tb-room again';
-  root.innerHTML=head+`<button class="tb-back" data-a="leave">← Wyjdź z pokoju</button><div class="tb-wrap">${logo}<div class="tb-lobby"><div class="tb-codewrap">Kod pokoju<div class="tb-code">${esc(code)}</div></div>
+  root.innerHTML=head+`<div class="tb-wrap">${logo}<div class="tb-lobby"><div class="tb-codewrap">Kod pokoju<div class="tb-code">${esc(code)}</div></div>
   <div class="tb-status">${gone?'Host opuścił pokój.':`Gracze: ${pl.length}. ${host?'Zagrać mogą 2–8 osób albo Ty z botami.':'Czekaj, aż host rozpocznie grę.'}`}</div>
   <div class="tb-players">${pl.map(p=>`<div class="tb-player">${tbPav(p.peer,p.presence.col,38,p.presence.name,p.presence.avatar,p.presence.hat)}<span>${esc(p.presence.name)}</span><span class="tb-player-tags">${p.presence.host?'<b class="tb-host">(host)</b>':''}${p.peer===R.uid?'<b>(Ty)</b>':''}</span></div>`).join('')}</div>
   <div class="tb-modeinfo">Boty: ${S?S.bn:0}${S&&S.bn?(S.br?' (odradzają się)':' (giną na stałe)'):''}</div>
