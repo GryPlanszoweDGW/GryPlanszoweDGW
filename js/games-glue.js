@@ -84,7 +84,7 @@ function __gameJoin(openFn,frameId,code){
     if(ready())go();else f.addEventListener('load',()=>setTimeout(go,60),{once:true});
   });
 }
-const __GAME_FRAMES_NICK=['lgFrame','kodFrame','czFrame','monoFrame','kolFrame'],__GAME_FRAMES_ROOM=['lgFrame','czFrame','monoFrame','kolFrame'];
+const __GAME_FRAMES_NICK=['lgFrame','kodFrame','czFrame','monoFrame','kolFrame','naoFrame'],__GAME_FRAMES_ROOM=['lgFrame','czFrame','monoFrame','kolFrame','naoFrame'];
 function __gamesSetNick(n){__GAME_FRAMES_NICK.forEach(id=>{try{const f=document.getElementById(id);if(f&&f.contentWindow&&f.contentWindow.__setNick)f.contentWindow.__setNick(n)}catch(e){}})}
 function __gamesSetCol(c){__GAME_FRAMES_NICK.forEach(id=>{try{const f=document.getElementById(id);if(f&&f.contentWindow&&f.contentWindow.__setCol)f.contentWindow.__setCol(c)}catch(e){}})}
 function __gamesInRoom(){return __GAME_FRAMES_ROOM.some(id=>{try{const f=document.getElementById(id);return !!(f&&f.contentWindow&&f.contentWindow.__inRoom&&f.contentWindow.__inRoom())}catch(e){return false}})}
@@ -128,6 +128,10 @@ function snakeOpen(){
   focus();f.addEventListener('load',focus,{once:true});
 }
 function snakeExit(){__gameCall('snkFrame','__leave');__gameHide('snk')}
+
+/* --- Na oko (gry/na-oko/na-oko.html) --- */
+function naoOpen(){__gameOpen('nao','naoFrame','gry/na-oko/na-oko.html')}
+function naoExit(){__gameCall('naoFrame','__leave');__gameHide('nao')}
 
 /* --- Monopoly piłkarskie (gry/monopoly/monopoly.html) --- */
 function monoOpen(){__gameOpen('mono','monoFrame','gry/monopoly/monopoly.html')}
