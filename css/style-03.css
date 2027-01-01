@@ -15,6 +15,8 @@
 #msgpop #logsroot.logbox>.lghead{flex:0 0 auto;position:relative;top:auto;margin:-16px -18px 8px;padding:14px 18px 10px;background:#183c2b;border-bottom:1px solid #ffffff33;border-radius:8px 8px 0 0}
 #msgpop #logsroot.logbox>.lglist{display:block;flex:1 1 auto;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:contain;padding:2px 8px 12px 2px;scrollbar-gutter:stable; -webkit-overflow-scrolling:touch}
 #msgpop #logsroot.logbox>.lglist>*{max-width:100%}
+/* statystyki: pasek przewijania tylko wtedy, gdy naprawdę jest co przewijać */
+#msgpop #logsroot.logbox>.lglist:has(>.lgs){overflow-y:auto!important;scrollbar-gutter:auto}
 .logbox .lghead{position:sticky;top:0;z-index:5;margin:-16px -18px 8px;padding:14px 18px 10px;background:#183c2b;border-bottom:1px solid #ffffff33;border-radius:8px 8px 0 0}
 .logbox .lgsave{position:sticky;bottom:0;z-index:4;margin:10px -12px -12px;padding:10px 12px;background:#14301f;border-top:1px solid #ffffff33;border-radius:0 0 8px 8px}
 .lghead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}.lghead h2{margin:0!important}
