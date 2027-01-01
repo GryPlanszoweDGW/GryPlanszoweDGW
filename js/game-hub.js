@@ -119,7 +119,8 @@ const PV={
  [[60,100],[105,55],[105,145]].forEach(([x,y])=>{s+=K(x,y,15,'#d93a3a','stroke="#fff" stroke-width="3"')+K(320-x,y,15,'#2f6fe0','stroke="#fff" stroke-width="3"')});
  return s+`<g ${FL}>`+T(160,111,30,W,'⚽')+'</g>'}],
 43:['#2a1250',()=>{let s=T(160,48,32,Y,'5 SEKUND');s+=`<g ${FL}>`+K(160,124,52,'none','stroke="#22e0ff" stroke-width="10"')+T(160,146,64,W,'5')+'</g>';
- return s+T(60,140,40,W,'⏱️',F2)+T(262,140,40,W,'💥',F2)}]
+ return s+T(60,140,40,W,'⏱️',F2)+T(262,140,40,W,'💥',F2)}],
+44:['#0b1440',()=>{let s=T(160,46,34,Y,'1 z 10');[50,160,270].forEach((x,i)=>{s+=PG(`${x-44},96 ${x+44},96 ${x+30},184 ${x-30},184`,i==1?'#ffc21a':'#2b6be0')+T(x,150,36,W,i+1)});return s}]
 };
 const NAMES={};
 const IMG={};
