@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kolorki</title>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kolorki.css?v=4">
+</head>
+<body>
+<main id="app"></main>
+<script>
+const ROUNDS=10, WAIT=3000, SHOW=5000, PICK=30000, $=s=>document.querySelector(s), app=$('#app');
+let PB=null;try{PB=window.parent!==window?window.parent.PLATFORM_BRIDGE:null}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COLS=['#e63946','#2a9df4','#f2c230','#3a9b62','#b04fe0','#ff8c42'];
+let joining=false, screen='menu', msg='', nick='', col='', joinCode='', ref=null, code='', room=null, local=null, offset=0, view='', hsv={h:0,s:.5,v:.5}, names=['Gracz 1','Gracz 2'];
+const uid=()=>PB&&PB.onlinePlayerId;
+const now=()=>Date.now()+(local?0:offset);
+
+/* ---------- kolory ---------- */
+function hex({h,s,v}){return '#'+[5,3,1].map(n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')}).join('')}
+const randomColor=()=>hex({h:Math.random()*360,s:.25+Math.random()*.75,v:.3+Math.random()*.7});
+/* podobieństwo: CIEDE2000, standardowa miara różnicy kolorów widzianej przez człowieka */
+function lab(x){
+  const [r,g,b]=[1,3,5].map(i=>{const c=parseInt(x.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});
+  const f=t=>t>216/24389?Math.cbrt(t):(24389/27*t+16)/116;
+  const X=f((.4124564*r+.3575761*g+.1804375*b)/.95047),Y=f(.2126729*r+.7151522*g+.072175*b),Z=f((.0193339*r+.119192*g+.9503041*b)/1.08883);
+  return [116*Y-16,500*(X-Y),200*(Y-Z)];
+}
+function deltaE([L1,a1,b1],[L2,a2,b2]){
+  const R=Math.PI/180,p7=c=>Math.sqrt(c**7/(c**7+25**7));
+  const G=.5*(1-p7((Math.hypot(a1,b1)+Math.hypot(a2,b2))/2));
+  const A1=a1*(1+G),A2=a2*(1+G),C1=Math.hypot(A1,b1),C2=Math.hypot(A2,b2);
+  const hue=(b,a)=>(Math.atan2(b,a)/R+360)%360,h1=hue(b1,A1),h2=hue(b2,A2);
+  let dh=C1*C2?h2-h1:0;if(dh>180)dh-=360;if(dh<-180)dh+=360;
+  const dL=L2-L1,dC=C2-C1,dH=2*Math.sqrt(C1*C2)*Math.sin(dh*R/2);
+  const L=(L1+L2)/2,C=(C1+C2)/2;
+  let H=h1+h2;if(C1*C2)H=Math.abs(h1-h2)<=180?H/2:H<360?(H+360)/2:(H-360)/2;
+  const T=1-.17*Math.cos((H-30)*R)+.24*Math.cos(2*H*R)+.32*Math.cos((3*H+6)*R)-.2*Math.cos((4*H-63)*R);
+  const SL=1+.015*(L-50)**2/Math.sqrt(20+(L-50)**2),SC=1+.045*C,SH=1+.015*C*T;
+  const RT=-2*p7(C)*Math.sin(60*R*Math.exp(-(((H-275)/25)**2)));
+  return Math.sqrt((dL/SL)**2+(dC/SC)**2+(dH/SH)**2+RT*(dC/SC)*(dH/SH));
+}
+const similarity=(a,b)=>Math.round(Math.max(0,1-deltaE(lab(a),lab(b))/50)*1000)/10;
+
+/* ---------- wspólna logika ---------- */
+const newRound=(round,scores)=>({round,color:randomColor(),at:now(),reveal:false,scores,res:{}});
+function score(st,guesses,list){
+  const res={},scores={...(st.scores||{})};
+  list.forEach(p=>{const g=guesses[p.id];res[p.id]={hex:g||'',p:g?similarity(st.color,g):0}});
+  const best=Math.max(...list.map(p=>res[p.id].p));
+  if(best>0)list.forEach(p=>{if(res[p.id].p===best){res[p.id].win=true;scores[p.id]=(scores[p.id]||0)+1}});
+  return {...st,reveal:true,res,scores};
+}
+const players=()=>local?local.players:Object.values(room&&room.players||{}).sort((a,b)=>a.order-b.order);
+const state=()=>local?local.state:room&&room.state;
+const guesses=()=>local?local.guesses:((room.guesses||{})[state().game+'_'+state().round]||{});
+const me=()=>local?local.players[local.i].id:uid();
+
+/* ---------- online ---------- */
+function myData(order){return {id:uid(),name:(nick||'Gracz').slice(0,14),color:col||COLS[order%6],order,on:true}}
+async function connect(create){
+  try{
+    if(!PB)throw Error('Gra online działa po otwarciu przez platformę (index.html).');
+    await PB.onlineEnsureAuth();
+    const c=create?Math.random().toString(36).slice(2,7).toUpperCase():joinCode.trim().toUpperCase();
+    if(c.length!==5)throw Error('Wpisz pięcioznakowy kod pokoju.');
+    const r=PB.fbDB.ref('kolorRooms/'+c);
+    if(create)await r.set({status:'lobby',host:uid(),createdAt:PB.firebase.database.ServerValue.TIMESTAMP,players:{[uid()]:myData(0)}});
+    else{
+      const v=(await r.once('value')).val();
+      if(!v)throw Error('Nie ma pokoju o takim kodzie.');
+      const all=v.players||{};
+      if(!all[uid()]){
+        if(v.status!=='lobby')throw Error('Ta gra już trwa.');
+        await r.child('players/'+uid()).set(myData(Math.max(-1,...Object.values(all).map(p=>p.order))+1));
+      }
+    }
+    ref=r;code=c;msg='';local=null;joining=false;
+    PB.fbDB.ref('.info/serverTimeOffset').once('value').then(s=>offset=s.val()||0);
+    r.child('players/'+uid()+'/on').set(true);r.child('players/'+uid()+'/on').onDisconnect().set(false);
+    r.on('value',s=>{room=s.val();if(!room)return leave();screen=room.status;claimHost();render()},e=>{msg=e.message;leave()});
+  }catch(e){msg=e.message;render()}
+}
+/* gdy host zniknie, przejmuje pierwszy obecny gracz */
+function claimHost(){
+  const l=players(),h=l.find(p=>p.id===room.host);
+  if((!h||!h.on)&&l.find(p=>p.on)?.id===uid())ref.child('host').set(uid());
+}
+function leave(){
+  if(ref){ref.off();const p=ref.child('players/'+uid());p.child('on').onDisconnect().cancel();if(room)(room.status==='lobby'?p.remove():p.child('on').set(false))}
+  ref=room=local=null;screen='menu';view='';render();
+}
+function start(){
+  const scores={},st={...newRound(1,scores),game:Date.now().toString(36)};
+  if(local){local.state=st;local.i=0;local.guesses={};local.ready=false;screen='game';render()}
+  else{if(players().length<2){msg='Potrzeba co najmniej 2 graczy.';return render()}ref.update({status:'game',state:st,guesses:null,serverClosed:null,serverClosedAt:null})}
+}
+function next(){
+  const s=state();
+  if(s.round>=ROUNDS){if(local){screen='end';render()}else ref.update({status:'end'});return}
+  const st={...newRound(s.round+1,s.scores||{}),game:s.game||''};
+  if(local){local.state=st;local.i=0;local.guesses={};local.ready=false;render()}else ref.child('state').set(st);
+}
+function submit(){
+  const s=state();
+  if(local){
+    local.guesses[me()]=hex(hsv);hsv={h:0,s:.5,v:.5};
+    if(++local.i>=local.players.length){local.i=0;local.state=score(s,local.guesses,local.players)}
+    local.ready=false;render();
+  }else ref.child('guesses/'+s.game+'_'+s.round+'/'+uid()).set(hex(hsv));
+}
+
+/* ---------- widoki ---------- */
+const btn=(t,fn,cls='',off='')=>`<button class="${cls}" onclick="${fn}" ${off}>${t}</button>`;
+const title=`<h1 aria-label="Kolorki">${[...'KOLORKI'].map((c,i)=>`<b style="--i:${i}">${c}</b>`).join('')}</h1>`;
+const row=(p,extra='')=>`<div class="row"><i style="background:${/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#888'}"></i><span>${esc(p.name)}</span>${extra}</div>`;
+function phase(){
+  const s=state();if(s.reveal)return 'res';
+  if(local&&!local.ready)return 'pass';
+  if(!local&&guesses()[uid()])return 'wait';
+  const t=now()-(local?local.at:s.at);
+  return local?(t<SHOW?'show':'pick'):t<WAIT?'count':t<WAIT+SHOW?'show':'pick';
+}
+function render(){
+  const err=msg?`<p class="err" role="alert">${esc(msg)}</p>`:'';
+  if(screen!=='game')view='';
+  document.body.className=screen;
+  if(screen==='menu')app.innerHTML=`<div class="menu-bg"><div class="stage"><div class="art" role="img" aria-label="Kolorki"></div>
+    <button class="hot create" onclick="connect(true)"><span>🏠 Utwórz pokój</span></button>
+    <button class="hot join" onclick="joining=true;msg='';render()"><span>👤 Dołącz do znajomego</span></button>
+    <button class="hot solo" onclick="screen='setup';msg='';render()"><span>🎲 Gra lokalnie na jednym urządzeniu</span></button></div>
+    ${joining?`<div class="modal"><div class="card"><h2>Dołącz</h2><input aria-label="Twój nick" placeholder="Twój nick" maxlength="14" value="${esc(nick)}" oninput="nick=this.value">
+      <input aria-label="Kod pokoju" placeholder="Kod od znajomego" maxlength="5" value="${esc(joinCode)}" oninput="joinCode=this.value">${btn('Dołącz do pokoju','connect(false)')}${btn('Zamknij',"joining=false;msg='';render()",'ghost')}${err}</div></div>`:msg?`<div class="toast">${err}</div>`:''}</div>`;
+  else if(screen==='setup')app.innerHTML=`<h2>Kto gra?</h2><div class="card">${names.map((n,i)=>`<input aria-label="Gracz ${i+1}" maxlength="14" value="${esc(n)}" oninput="names[${i}]=this.value">`).join('')}
+    ${btn('Dodaj gracza',"names.push('Gracz '+(names.length+1));render()",'ghost')}${names.length>2?btn('Usuń ostatniego','names.pop();render()','ghost'):''}</div>${btn('Rozpocznij grę','startLocal()')}${btn('Wróć','leave()','ghost')}`;
+  else if(screen==='lobby'){const host=room.host===uid();app.innerHTML=`${title}<div class="card"><p>Kod pokoju</p><div class="code">${esc(code)}</div>${btn('Kopiuj kod','navigator.clipboard?.writeText(code)','ghost')}</div>
+    <div class="card">${players().map(p=>row(p,p.id===room.host?'host':'')).join('')}</div>${host?btn('Rozpocznij grę','start()','',players().length<2?'disabled':''):'<p>Czekaj, aż host rozpocznie grę.</p>'}${btn('Wyjdź z pokoju','leave()','ghost')}${err}`}
+  else if(screen==='end'){const sc=state().scores||{},l=[...players()].sort((a,b)=>(sc[b.id]||0)-(sc[a.id]||0)),best=sc[l[0].id]||0,w=l.filter(p=>(sc[p.id]||0)===best);
+    /* statystyki konta: tylko gry online, statsRecord sam pomija powtórki */
+    if(!local&&PB.statsRecord)PB.statsRecord('kolorki_'+code+'_'+state().game,'kolorki',w.some(p=>p.id===uid())?(w.length>1?'d':'w'):'l',l.map(p=>({uid:p.id,name:p.name})));
+    app.innerHTML=`<h2>🏆 ${w.length>1?'Remis: ':'Wygrywa '}${w.map(p=>esc(p.name)).join(', ')}!</h2><div class="card">${l.map(p=>row(p,`<b>${sc[p.id]||0} pkt</b>`)).join('')}</div>
+    ${local||room.host===uid()?btn('Zagraj jeszcze raz','start()'):'<p>Host może zacząć nową grę.</p>'}${btn('Menu główne','leave()','ghost')}`}
+  tick();
+}
+function startLocal(){local={players:names.map((n,i)=>({id:'p'+i,name:n.trim()||'Gracz '+(i+1),color:COLS[i%6]}))};start()}
+
+function tick(){
+  if(screen!=='game')return;
+  const s=state(),ph=phase(),g=guesses(),l=players(),host=!local&&room.host===uid();
+  const t=now()-(local?local.at||0:s.at)-(local?0:WAIT);
+  /* host kończy rundę, gdy wszyscy obecni oddali kolor albo minął czas */
+  if(host&&!s.reveal&&(l.every(p=>g[p.id]||!p.on)||t>SHOW+PICK+1500)){
+    ref.child('state').transaction(c=>!c?c:c.reveal||c.round!==s.round?undefined:score(c,g,l));return;
+  }
+  if(ph==='pick'&&t>=SHOW+PICK&&(local||!s.reveal))return submit();
+  const key=[ph,s.round,s.game,local?local.i:'',ph==='res'?host:''].join();
+  if(key!==view){view=key;draw(ph,s,l)}
+  const left=ph==='count'?-t:ph==='show'?SHOW-t:SHOW+PICK-t;
+  if($('#num'))$('#num').textContent=Math.max(1,Math.ceil(left/1000));
+  if($('#time'))$('#time').style.width=Math.max(0,left/PICK*100)+'%';
+  if($('#done'))$('#done').textContent=`Gotowe: ${Object.keys(g).length} z ${l.length}`;
+}
+function draw(ph,s,l){
+  const head=`<p>Runda ${s.round} z ${ROUNDS}</p>`;
+  if(ph==='pass')app.innerHTML=`${head}<h2>Teraz: ${esc(l[local.i].name)}</h2><p>Reszta nie patrzy.</p>${btn('Pokaż kolor','local.ready=true;local.at=Date.now();tick()')}${btn('Menu główne','leave()','ghost')}`;
+  else if(ph==='count')app.innerHTML=`${head}<h2>Przygotuj się</h2><h1 id="num"></h1>`;
+  else if(ph==='show')app.innerHTML=`<div class="flood" style="background:${s.color}"><div id="num"></div><small>Zapamiętaj ten kolor</small></div>`;
+  else if(ph==='wait')app.innerHTML=`${head}<h2>Kolor oddany</h2><p id="done"></p>`;
+  else if(ph==='pick'){
+    app.innerHTML=`${head}<div class="bar"><i id="time"></i></div><div id="sv" tabindex="0" role="application" aria-label="Nasycenie i jasność, użyj strzałek"><div id="dot"></div></div>
+      <input type="range" id="hue" min="0" max="359" value="${hsv.h}" aria-label="Barwa"><div id="preview"></div>${btn('Zatwierdź kolor','submit()')}`;
+    const sv=$('#sv'),clamp=v=>Math.min(1,Math.max(0,v));
+    const paint=()=>{sv.style.background=`linear-gradient(transparent,#000),linear-gradient(90deg,#fff,hsl(${hsv.h} 100% 50%))`;$('#dot').style.left=hsv.s*100+'%';$('#dot').style.top=(1-hsv.v)*100+'%';$('#dot').style.background=$('#preview').style.background=hex(hsv)};
+    const move=e=>{const r=sv.getBoundingClientRect();hsv.s=clamp((e.clientX-r.left)/r.width);hsv.v=1-clamp((e.clientY-r.top)/r.height);paint()};
+    sv.onpointerdown=e=>{sv.setPointerCapture(e.pointerId);move(e)};
+    sv.onpointermove=e=>{if(sv.hasPointerCapture(e.pointerId))move(e)};
+    sv.onkeydown=e=>{const d={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,.02],ArrowDown:[0,-.02]}[e.key];if(d){e.preventDefault();hsv.s=clamp(hsv.s+d[0]);hsv.v=clamp(hsv.v+d[1]);paint()}};
+    $('#hue').oninput=e=>{hsv.h=+e.target.value;paint()};paint();
+  }else{
+    hsv={h:0,s:.5,v:.5};
+    const res=s.res||{},sc=s.scores||{},list=l.filter(p=>res[p.id]),n=list.length;
+    /* kolejność: pasy graczy, potem wzorzec, na końcu procenty */
+    const tRef=(n-1)*.7+2.4,tPct=tRef+1.7,tEnd=tPct+n*.25+.6;
+    app.innerHTML=`${head}<div class="stage"><div class="cols" style="--n:${n}">
+      <div class="ref" style="background:${s.color};--d:${tRef}s"><span>Ten kolor</span></div>
+      ${list.map((p,i)=>{const r=res[p.id];return `<div class="col ${r.win?'win':''}" style="--d:${i*.7}s;--p:${tPct+i*.25}s;--w:${tEnd}s">
+        <div class="stripe"><em style="${r.hex?'background:'+r.hex:''}">${r.hex?'':'brak'}</em></div>
+        <div class="info"><b>${r.p.toFixed(1)}%</b></div>
+        <span>${esc(p.name)}</span><small>${sc[p.id]||0} pkt${r.win?' (+1)':''}</small></div>`}).join('')}
+      </div></div><div class="after" style="--w:${tEnd}s">
+      ${local||room.host===uid()?btn(s.round<ROUNDS?'Następna runda':'Zobacz zwycięzcę','next()'):'<p>Czekamy na hosta.</p>'}${btn('Menu główne','leave()','ghost')}</div>`;
+  }
+}
+setInterval(tick,100);
+/* te same haki, których używa platforma w pozostałych grach */
+window.__show=()=>{if(!ref)render()};window.__leave=()=>leave();window.__inRoom=()=>!!ref;
+window.__setNick=n=>{nick=n;if(screen==='menu')render()};window.__setCol=c=>col=c;
+window.__joinFromHub=c=>{if(ref&&code!==c)leave();joinCode=c;return connect(false)};
+if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'gmenu-lobby',lobby:screen==='menu'||screen==='lobby'},'*'),250);
+try{nick=PB.ACC.nick||'';col=PB.ACC.col||''}catch(e){}
+render();
+</script>
+</body>
+</html>
