@@ -1185,7 +1185,7 @@ async function frRemove(id){
   frRender();
 }
 /* ===== STATYSTYKI (zapisywane na koncie) ===== */
-const ST_GAMES={monopoly:'Monopoly piłkarskie',litery:'Zgadywanie literek',isla:'Tukan',czolko:'Czółko',panstwa:'Państwa Miasta',podboj:'Podbój',statki:'Statki',kod:'Łamanie kodu',imperia:'Imperia',kj:'Kim jestem?',ttt:'Kółko i krzyżyk',kulki:'Kulki',snl:'Węże i drabiny',dobble:'Dobble',grzyb:'Grzybobranie',wisielec:'Wisielec',gofish:'Go Fish',kropki:'Kropki i Kwadraty',uno:'UNO',bierze:'6 bierze!',chinczyk:'Chińczyk',holearena:'Hole Arena',postaw:'Postaw na milion',szept:'Szept',guessr:'GuessR',darksweep:'Dark Sweep',krzyzowka:'Krzyżówka',tabu:'Tabu',kolorki:'Kolorki',naoko:'Na oko',sek5:'5 sekund',j10:'1 z 10'};
+const ST_GAMES={monopoly:'Monopoly piłkarskie',litery:'Zgadywanie literek',isla:'Tukan',czolko:'Czółko',panstwa:'Państwa Miasta',podboj:'Podbój',statki:'Statki',kod:'Łamanie kodu',imperia:'Imperia',kj:'Kim jestem?',ttt:'Kółko i krzyżyk',kulki:'Kulki',snl:'Węże i drabiny',dobble:'Dobble',grzyb:'Grzybobranie',wisielec:'Wisielec',gofish:'Go Fish',kropki:'Kropki i Kwadraty',uno:'UNO',bierze:'6 bierze!',chinczyk:'Chińczyk',holearena:'Hole Arena',postaw:'Postaw na milion',szept:'Szept',guessr:'GuessR',darksweep:'Dark Sweep',krzyzowka:'Krzyżówka',tabu:'Tabu',kolorki:'Kolorki',naoko:'Na oko',sek5:'5 sekund',j10:'1 z 10',snake:'Snake'};
 let STS={done:new Set(),data:null,ref:null,listener:null,game:'all',sel:new Set(),msg:''};
 /* ===== GRA TESTOWA (admin): wyniki takiej gry nie wchodzą do statystyk ani do najlepszych wyników ===== */
 function tgBox(refExpr,isTest){
@@ -1665,7 +1665,7 @@ function serversRenderList(){
       let gameName=game;
       if(root==='tttRooms'){
         const prefix=String(code).split('-')[0].toLowerCase();
-        const labels={szept:'Szept',holearena:'Hole Arena',darksweep:'Dark Sweep',guessr:'GuessR',panstwa:'Państwa Miasta',kro:'Kropki i Kwadraty',krzyzowka:'Krzyżówka',tabu:'Tabu',dobble:'Dobble',kulki:'Kulki',waz:'Węże i drabiny',chinczyk:'Chińczyk',bie:'6 bierze!',gof:'Go Fish',ttt:'Kółko i krzyżyk'};
+        const labels={snake:'Snake',szept:'Szept',holearena:'Hole Arena',darksweep:'Dark Sweep',guessr:'GuessR',panstwa:'Państwa Miasta',kro:'Kropki i Kwadraty',krzyzowka:'Krzyżówka',tabu:'Tabu',dobble:'Dobble',kulki:'Kulki',waz:'Węże i drabiny',chinczyk:'Chińczyk',bie:'6 bierze!',gof:'Go Fish',ttt:'Kółko i krzyżyk'};
         gameName=labels[prefix]||gameName;
       }
       const created=Number(room.createdAt||0);
@@ -1696,6 +1696,7 @@ async function serversJoinLobby(root,code){
     if(root==='j10Rooms'){await __gameJoin(jzdOpen,'jzdFrame',code);return;}
     if(root==='pmRooms'){await __gameJoin(pmOpen,'pmFrame',code);return;}
     if(root==='statkiRooms'){await __gameJoin(stkOpen,'stkFrame',code);return;}
+    if(root==='tttRooms'&&String(code).startsWith('snake-')){await __gameJoin(snakeOpen,'snkFrame',code);return;}
     if(root==='unoRooms'||root==='imperiaRooms'||root==='tttRooms'){
       const openers={unoRooms:'unoOpen',imperiaRooms:'impOpen'};
       const tttMap={szept:'szeptOpen',holearena:'holeOpen',darksweep:'darksweepOpen',guessr:'guessrOpen',panstwa:'pmOpen',kro:'kroOpen',krzyzowka:'krzyzowkaOpen',tabu:'tabuOpen',dobble:'dblOpen',kulki:'kulkiOpen',waz:'snlOpen',chinczyk:'chinOpen',bie:'bierzeOpen',gof:'gofOpen',ttt:'tttOpen'};
