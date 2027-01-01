@@ -210,3 +210,5 @@ h1.tb-logo{background:linear-gradient(180deg,#a8754b,#694127);border-color:#fff1
 /* ciemnozielona tabliczka z napisem */
 .tb-home h1.tb-logo{background:linear-gradient(180deg,#1f6a30,#0f3d1b);box-shadow:0 0 0 clamp(3px,.7vw,5px) #061a0b,0 14px 0 #08280f,0 26px 40px #0008}
 .tb-home .tb-logo b{text-shadow:0 3px 0 #08280f,0 6px 0 #041707,0 9px 14px #0008}
+/* niewidoczne nakładki nie obciążają telefonu rozmyciem */
+.overlay.hide{visibility:hidden}

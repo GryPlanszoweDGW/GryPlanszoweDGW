@@ -44,7 +44,12 @@ window.__tbJoin=async function(name){
   var onMsg=q.on('child_added',function(s){var v=s.val();if(!v||!v.t)return;var fs=h[v.t];if(!fs)return;
     var m={peer:v.peer,isMe:v.peer===uid,ts:+v.ts||Date.now(),data:v.data===undefined?null:v.data};
     fs.slice().forEach(function(f){try{f(m)}catch(e){console.error(e)}})});
+  var sref=ref.child('state'),scb=null,busyW=false,next=null;
+  /* jeden nadpisywany stan; nowy zapis dopiero po poprzednim, żeby nie rosła kolejka na słabym łączu */
+  function flush(){if(busyW||next===null||gone)return;var v=next;next=null;busyW=true;sref.set(v).catch(function(){}).then(function(){busyW=false;flush()})}
   return{
+    setState:function(v){next=v;flush()},
+    onState:function(f){scb=sref.on('value',function(s){var v=s.val();if(v)f(v)})},
     uid:uid,
     peers:function(){return Object.keys(cache).map(function(k){return{peer:k,isMe:k===uid,presence:cache[k]||{}}})},
     presence:function(o){cache[uid]=o;return pr.child(uid).set({t:B.ts,p:o})},
@@ -52,7 +57,7 @@ window.__tbJoin=async function(name){
     onPeers:function(f){pc.push(f);return function(){pc=pc.filter(function(x){return x!==f})}},
     onReconnect:function(f){rc.push(f)},
     emit:function(t,d){if(gone)return Promise.resolve();var r=ms.push();var p=r.set({t:t,peer:uid,data:d===undefined?null:d,ts:B.ts});setTimeout(function(){r.remove().catch(function(){})},20000);return p},
-    leave:function(){if(gone)return Promise.resolve();gone=true;try{pr.off('value',onVal);q.off('child_added',onMsg);cref.off('value',onConn)}catch(e){}
+    leave:function(){if(gone)return Promise.resolve();gone=true;try{if(scb)sref.off('value',scb);pr.off('value',onVal);q.off('child_added',onMsg);cref.off('value',onConn)}catch(e){}
       try{pr.child(uid).onDisconnect().cancel()}catch(e){}
       return pr.child(uid).remove().then(function(){return pr.once('value')}).then(function(s){if(!s.val())return ref.remove()}).catch(function(){})}
   };
@@ -107,7 +112,7 @@ async function enter(c,h){
  const others=r.peers().filter(p=>!p.isMe).length;
  if(h?others>0:others===0){await r.leave();fail(h?'Kod był zajęty, spróbuj jeszcze raz.':'Nie znaleziono pokoju o takim kodzie.');return}
  R=r;host=h;code=c;err='';S=HS=h?{ph:'lobby',bn:botsN,br:resp}:null;
- r.on('st',m=>{if(R!==r||m.isMe)return;const p=peers.find(x=>x.peer===m.peer);if(p&&p.presence.host){S=m.data;draw()}});
+ if(!h)r.onState(v=>{if(R!==r)return;S=JSON.parse(v);draw()});
  r.on('act',m=>{if(R===r&&host)steer(m.peer,m.data&&m.data.d)});
  r.on('req',()=>{if(R===r&&host)push()});
  r.onPeers(()=>{if(R!==r)return;peers=r.peers();if(host)push();else draw()});
@@ -117,6 +122,9 @@ async function enter(c,h){
 }
 function leave(){clearTimeout(tm);clearInterval(tm);const r=R;R=S=HS=null;peers=[];err='';if(r)r.leave();stopView();join()}
 const viewers=()=>peers.filter(p=>p.presence.name).sort((a,b)=>a.peer<b.peer?-1:1);
+/* wąż jako tekst: głowa + po jednym znaku na segment */
+const pack=s=>idx(s[0]).toString(36)+','+s.slice(1).map((c,i)=>DIRS.findIndex(d=>d.x===c.x-s[i].x&&d.y===c.y-s[i].y)).join('');
+function unpack(t){if(!t)return[];const[h,m]=t.split(',');let c=cell(parseInt(h,36));return[c,...[...m].map(k=>c={x:c.x+DIRS[k].x,y:c.y+DIRS[k].y})]}
 function push(){if(!HS)return;S=HS;R.emit('st',HS);draw()}
 const cell=c=>({x:c%N,y:c/N|0}),idx=p=>p.y*N+p.x;
 const taken=()=>new Set(HS.q.filter(p=>!p.dead).flatMap(p=>p.s.map(idx)));
@@ -146,7 +154,7 @@ function start(){
  pl.forEach(p=>add(p.peer,clean(p.presence.name),false));
  for(let i=1;i<=botsN;i++)add('bot'+i,'Bot '+i,true);
  foods=[];feed();clearTimeout(tm);clearInterval(tm);push();
- tm=setTimeout(()=>{tm=setInterval(step,160)},1500);
+ tm=setTimeout(()=>{tm=setInterval(step,170)},1500);
 }
 function steer(id,d){const q=dirs[id],p=HS&&HS.q&&HS.q.find(x=>x.id===id);if(!q||!p||!DIRS[d]||q.length>2)return;const l=q.length?q[q.length-1]:p.d;if(d!==l&&(d^1)!==l)q.push(d)}
 function step(){
@@ -174,8 +182,8 @@ function step(){
 }
 function push(){
  if(!HS)return;
- S=HS.ph==='lobby'?HS:{ph:HS.ph,gid:HS.gid,f:foods.map(idx),q:HS.q.map(p=>({id:p.id,name:p.name,bot:p.bot,c:p.c,t:p.t,d:p.d,sc:p.sc,dead:p.dead,s:p.dead?[]:p.s.map(idx)}))};
- R.emit('st',S);draw();
+ S=HS.ph==='lobby'?HS:{ph:HS.ph,gid:HS.gid,f:foods.map(idx),q:HS.q.map(p=>({id:p.id,name:p.name,bot:p.bot,c:p.c,t:p.t,d:p.d,sc:p.sc,dead:p.dead,s:p.dead?'':pack(p.s)}))};
+ R.setState(JSON.stringify(S));draw();
 }
 function draw(){
  if(!R)return;
@@ -199,7 +207,7 @@ function view(){
  const q=S.q||[],mine=q.find(p=>p.id===R.uid);
  if(state!=='online'){if(!prefs)prefs={color,theme,fruit};applyMap(60);walls=[];crash=null;ripples=[];hOff={x:0,y:0};state='online';shown='';seen={}}
  root.hidden=true;quit.hidden=false;$('ov').classList.add('hide');
- const conv=p=>{const s=(p.s||[]).map(cell),old=seen[p.id]||s;return{id:p.id,name:p.name,c:p.c,t:p.t,s,p:s.map((_,i)=>old[Math.min(i,old.length-1)]),d:DIRS[p.d],pd:DIRS[p.d],dead:p.dead}};
+ const conv=p=>{const s=unpack(p.s),old=seen[p.id]||s;return{id:p.id,name:p.name,c:p.c,t:p.t,s,p:s.map((_,i)=>old[Math.min(i,old.length-1)]),d:DIRS[p.d],pd:DIRS[p.d],dead:p.dead}};
  const live=q.filter(p=>!p.dead).map(conv),cam0=live.find(p=>p.id===R.uid)||live.slice().sort((a,b)=>b.s.length-a.s.length)[0];
  if(cam0){
   const jump=shown!==cam0.id;shown=cam0.id;
@@ -209,9 +217,9 @@ function view(){
  }else{snake=null}
  bots=live.filter(p=>p!==cam0);foods=(S.f||[]).map(cell);
  seen={};live.forEach(p=>seen[p.id]=p.s);
- netAt=performance.now();
+ const now=performance.now();netMs=Math.max(160,Math.min(400,netMs*.8+(now-netAt)*.2));netAt=now;
  const sc=mine?mine.sc:0;if(sc>+$('sc').textContent)bite();$('sc').textContent=sc;
- window.__netHud=q.filter(p=>!p.dead).map(p=>({n:p.id===R.uid?'Ty':p.name,l:(p.s||[]).length,c:COLORS[p.c].b,me:p.id===R.uid}));
+ window.__netHud=q.filter(p=>!p.dead).map(p=>({n:p.id===R.uid?'Ty':p.name,l:unpack(p.s).length,c:COLORS[p.c].b,me:p.id===R.uid}));
  const over=S.ph==='end',gone=!host&&!peers.some(p=>p.presence.host),out=mine&&mine.dead;
  end.classList.toggle('hide',!over&&!gone);
  if(over||gone){
