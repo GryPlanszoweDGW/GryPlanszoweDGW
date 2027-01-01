@@ -84,7 +84,7 @@ function __gameJoin(openFn,frameId,code){
     if(ready())go();else f.addEventListener('load',()=>setTimeout(go,60),{once:true});
   });
 }
-const __GAME_FRAMES_NICK=['lgFrame','kodFrame','czFrame','monoFrame'],__GAME_FRAMES_ROOM=['lgFrame','czFrame','monoFrame'];
+const __GAME_FRAMES_NICK=['lgFrame','kodFrame','czFrame','monoFrame','kolFrame'],__GAME_FRAMES_ROOM=['lgFrame','czFrame','monoFrame','kolFrame'];
 function __gamesSetNick(n){__GAME_FRAMES_NICK.forEach(id=>{try{const f=document.getElementById(id);if(f&&f.contentWindow&&f.contentWindow.__setNick)f.contentWindow.__setNick(n)}catch(e){}})}
 function __gamesSetCol(c){__GAME_FRAMES_NICK.forEach(id=>{try{const f=document.getElementById(id);if(f&&f.contentWindow&&f.contentWindow.__setCol)f.contentWindow.__setCol(c)}catch(e){}})}
 function __gamesInRoom(){return __GAME_FRAMES_ROOM.some(id=>{try{const f=document.getElementById(id);return !!(f&&f.contentWindow&&f.contentWindow.__inRoom&&f.contentWindow.__inRoom())}catch(e){return false}})}
@@ -116,6 +116,10 @@ function stkExit(){__gameCall('stkFrame','__leave');__gameHide('stk')}
 /* --- UNO (gry/uno/uno.html) --- */
 function unoOpen(){__gameOpen('uno','unoFrame','gry/uno/uno.html')}
 function unoExit(){__gameCall('unoFrame','__leave');__gameHide('uno')}
+
+/* --- Kolorki (gry/kolorki/kolorki.html) --- */
+function kolOpen(){__gameOpen('kol','kolFrame','gry/kolorki/kolorki.html')}
+function kolExit(){__gameCall('kolFrame','__leave');__gameHide('kol')}
 
 /* --- Monopoly piłkarskie (gry/monopoly/monopoly.html) --- */
 function monoOpen(){__gameOpen('mono','monoFrame','gry/monopoly/monopoly.html')}

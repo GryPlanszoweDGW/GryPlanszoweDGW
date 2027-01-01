@@ -103,7 +103,7 @@ const PV={
  s+='</g>'+R(10,20,60,22,'#0009',11)+T(40,36,13,Y,'⏳ 0:42')+R(250,20,60,22,M,11)+T(280,36,13,D,'3 : 2')+T(40,150,28,O,'🔔',F2);return s}]
 };
 const NAMES={};
-const IMG={};
+const IMG={39:['gry/kolorki/kolorki-menu.jpg','Kolorki']};
 function svg(n){const im=IMG[n];if(im)return `<img class="pv-img" src="${im[0]}" alt="${im[1]}" draggable="false">`;const p=PV[n];if(!p)return '';return `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" font-family="Fredoka,system-ui,sans-serif" aria-hidden="true">${R(0,0,320,200,p[0])}${K(280,10,60,'#ffffff0d')}${K(20,200,70,'#ffffff0a')}${p[1]()}</svg>`}
 function init(){
   const sg=document.getElementById('hubsubg');if(!sg||sg.dataset.v2)return;sg.dataset.v2=1;
